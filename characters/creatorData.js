@@ -1,14 +1,17 @@
 /* Character creator content: backgrounds, origins and focuses.
    This is data, not logic. The creator module adds the chosen entries' stat changes
-   together, then grants their equipment keys through equipment:add.
-   `resourceStartPercent` sets how full HP/Stamina/Mana start, leaving room for both
-   positive and negative starting changes. `maxStartingItems` caps the granted kit.
+   together, adds their skill training, then grants their equipment keys through
+   equipment:add.
+   - `stats` uses the spendable stat keys from characters/statsData.js (hp, str, dex,
+     int, cun, cha, wil). Armor is derived and can never be a starting change.
+   - `skills` adds hidden 0-100 skill points, e.g. { "swords": 12 }.
+   - `maxStartingItems` caps the granted kit.
    Keep the object below strict JSON (quoted keys, no comments, no trailing commas);
    put notes in this header instead. Edited by editor.html. */
 window.CharacterCreatorData = {
   "settings": {
-    "resourceStartPercent": 80,
-    "maxStartingItems": 6
+    "maxStartingItems": 6,
+    "startingGold": 25
   },
   "backgrounds": [
     {
@@ -16,11 +19,12 @@ window.CharacterCreatorData = {
       "name": "Soldier",
       "description": "You served in a lord's levy and learned to hold a line.",
       "stats": [
-        { "stat": "strength", "delta": 2 },
-        { "stat": "personalCombat", "delta": 2 },
-        { "stat": "war", "delta": 1 },
-        { "stat": "stamina", "delta": -5 }
+        { "stat": "str", "delta": 2 },
+        { "stat": "hp", "delta": 1 },
+        { "stat": "wil", "delta": 1 },
+        { "stat": "cha", "delta": -1 }
       ],
+      "skills": { "swords": 12, "shield": 8 },
       "equipment": ["chain_shirt", "iron_shortsword"]
     },
     {
@@ -28,11 +32,12 @@ window.CharacterCreatorData = {
       "name": "Hunter",
       "description": "You know the quiet paths and how to read a trail.",
       "stats": [
-        { "stat": "stamina", "delta": 6 },
-        { "stat": "personalCombat", "delta": 1 },
-        { "stat": "intelligence", "delta": 1 },
-        { "stat": "moneyManagement", "delta": -1 }
+        { "stat": "dex", "delta": 2 },
+        { "stat": "str", "delta": 1 },
+        { "stat": "int", "delta": 1 },
+        { "stat": "cha", "delta": -1 }
       ],
+      "skills": { "bow": 12, "spears": 4 },
       "equipment": ["leather_cuirass", "ashwood_spear"]
     },
     {
@@ -40,12 +45,11 @@ window.CharacterCreatorData = {
       "name": "Scholar",
       "description": "You studied old books until the world outside became a question.",
       "stats": [
-        { "stat": "intelligence", "delta": 3 },
-        { "stat": "mana", "delta": 5 },
-        { "stat": "diplomacy", "delta": 1 },
-        { "stat": "strength", "delta": -2 },
-        { "stat": "stamina", "delta": -4 }
+        { "stat": "int", "delta": 3 },
+        { "stat": "wil", "delta": 1 },
+        { "stat": "str", "delta": -2 }
       ],
+      "skills": { "stewardship": 8, "farming": 4 },
       "equipment": ["traveler_cloak", "wooden_club"]
     },
     {
@@ -53,11 +57,12 @@ window.CharacterCreatorData = {
       "name": "Thief",
       "description": "You learned which doors are watched and which windows are not.",
       "stats": [
-        { "stat": "intrigue", "delta": 2 },
-        { "stat": "personalCombat", "delta": 1 },
-        { "stat": "stamina", "delta": 3 },
-        { "stat": "diplomacy", "delta": -1 }
+        { "stat": "dex", "delta": 2 },
+        { "stat": "cun", "delta": 2 },
+        { "stat": "str", "delta": -1 },
+        { "stat": "cha", "delta": -1 }
       ],
+      "skills": { "swords": 6, "bow": 4 },
       "equipment": ["scavenged_leather", "iron_shortsword"]
     },
     {
@@ -65,11 +70,11 @@ window.CharacterCreatorData = {
       "name": "Merchant",
       "description": "You can price a horse, a favour and a silence.",
       "stats": [
-        { "stat": "moneyManagement", "delta": 3 },
-        { "stat": "diplomacy", "delta": 2 },
-        { "stat": "war", "delta": -1 },
-        { "stat": "stamina", "delta": -3 }
+        { "stat": "cha", "delta": 3 },
+        { "stat": "int", "delta": 1 },
+        { "stat": "str", "delta": -1 }
       ],
+      "skills": { "stewardship": 10 },
       "equipment": ["padded_gambeson", "wooden_club"]
     },
     {
@@ -77,11 +82,12 @@ window.CharacterCreatorData = {
       "name": "Outlander",
       "description": "You grew up beyond the roads, where a bad day is a long walk home.",
       "stats": [
-        { "stat": "stamina", "delta": 4 },
-        { "stat": "strength", "delta": 1 },
-        { "stat": "war", "delta": 1 },
-        { "stat": "intelligence", "delta": -1 }
+        { "stat": "hp", "delta": 2 },
+        { "stat": "str", "delta": 1 },
+        { "stat": "dex", "delta": 1 },
+        { "stat": "int", "delta": -1 }
       ],
+      "skills": { "bow": 8, "farming": 6 },
       "equipment": ["scavenged_leather", "woodcutter_axe"]
     }
   ],
@@ -91,9 +97,10 @@ window.CharacterCreatorData = {
       "name": "Village",
       "description": "A small place where everyone knew your name and your business.",
       "stats": [
-        { "stat": "stamina", "delta": 3 },
-        { "stat": "diplomacy", "delta": 1 }
+        { "stat": "hp", "delta": 1 },
+        { "stat": "wil", "delta": 1 }
       ],
+      "skills": { "farming": 6, "stewardship": 3 },
       "equipment": ["traveler_boots"]
     },
     {
@@ -101,9 +108,10 @@ window.CharacterCreatorData = {
       "name": "City",
       "description": "Crowded streets taught you to read people quickly.",
       "stats": [
-        { "stat": "intelligence", "delta": 1 },
-        { "stat": "moneyManagement", "delta": 1 }
+        { "stat": "cun", "delta": 1 },
+        { "stat": "int", "delta": 1 }
       ],
+      "skills": { "stewardship": 4 },
       "equipment": ["work_gloves"]
     },
     {
@@ -111,9 +119,10 @@ window.CharacterCreatorData = {
       "name": "Frontier",
       "description": "The edge of settled land, where help was always a day away.",
       "stats": [
-        { "stat": "stamina", "delta": 2 },
-        { "stat": "strength", "delta": 1 }
+        { "stat": "dex", "delta": 1 },
+        { "stat": "wil", "delta": 1 }
       ],
+      "skills": { "bow": 5, "farming": 4 },
       "equipment": ["leather_cap"]
     },
     {
@@ -121,9 +130,10 @@ window.CharacterCreatorData = {
       "name": "Court",
       "description": "You grew up among careful smiles and carefully kept secrets.",
       "stats": [
-        { "stat": "diplomacy", "delta": 2 },
-        { "stat": "intrigue", "delta": 1 }
+        { "stat": "cha", "delta": 2 },
+        { "stat": "cun", "delta": 1 }
       ],
+      "skills": { "stewardship": 5 },
       "equipment": []
     }
   ],
@@ -133,9 +143,10 @@ window.CharacterCreatorData = {
       "name": "Blade",
       "description": "You spend your free hours drilling with a weapon.",
       "stats": [
-        { "stat": "personalCombat", "delta": 2 },
-        { "stat": "strength", "delta": 1 }
+        { "stat": "str", "delta": 2 },
+        { "stat": "dex", "delta": 1 }
       ],
+      "skills": { "swords": 8, "shield": 4 },
       "equipment": []
     },
     {
@@ -143,9 +154,10 @@ window.CharacterCreatorData = {
       "name": "Lore",
       "description": "You collect fragments of old knowledge wherever you find them.",
       "stats": [
-        { "stat": "intelligence", "delta": 2 },
-        { "stat": "mana", "delta": 4 }
+        { "stat": "int", "delta": 2 },
+        { "stat": "wil", "delta": 1 }
       ],
+      "skills": { "stewardship": 6 },
       "equipment": []
     },
     {
@@ -153,9 +165,10 @@ window.CharacterCreatorData = {
       "name": "Trade",
       "description": "You know what things cost and how to make a deal stick.",
       "stats": [
-        { "stat": "moneyManagement", "delta": 2 },
-        { "stat": "diplomacy", "delta": 1 }
+        { "stat": "cha", "delta": 2 },
+        { "stat": "int", "delta": 1 }
       ],
+      "skills": { "stewardship": 8 },
       "equipment": []
     },
     {
@@ -163,9 +176,10 @@ window.CharacterCreatorData = {
       "name": "Wild",
       "description": "You are most at ease with mud on your boots and a long road ahead.",
       "stats": [
-        { "stat": "stamina", "delta": 3 },
-        { "stat": "strength", "delta": 1 }
+        { "stat": "dex", "delta": 2 },
+        { "stat": "hp", "delta": 1 }
       ],
+      "skills": { "bow": 6, "farming": 6 },
       "equipment": ["leather_greaves"]
     }
   ]

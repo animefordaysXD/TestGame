@@ -44,6 +44,8 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-01 | Starting town v1.0: added `hunters_guild` and `greywatch_backstreets` sites one league from Greywatch Village. New `town` module with venue panels, gold (character currency starting at 25), room rental for 10 gold, sleep that restores HP and advances one day, data-driven NPC dialogue, and basic quests (accept/progress/turn-in). Backstreets "look for trouble" spawns 1-3 weak bandits that count toward a bounty. Tavern quests, guild trial and a cross-venue errand ship in `town/data.js`. | `town/*`, `map/data.js`, `game/data.js`, `characters/mainCharacter.js`, `characters/creatorData.js`, `characters/creator.js`, `index.html`, `debug.html`, `status.html`, tests, docs |
+| 2026-12-01 | Character overhaul (Arc 1, Step 1): replaced the old ten-stat block with seven spendable stats (HP, STR, DEX, INT, CUN, CHA, WIL), a Current HP resource and derived Max HP/Armor. Added race data (Humans: 100 base HP, 0 base armor), hidden stats (reputation, hiddenReputation, NPC-only corruption), six hidden 0-100 skills with display tiers and diminishing returns, 3 points per level and four data-driven NPC archetypes. `characters/stats.js` is the new shared rule layer; characters, mainCharacter and creator migrate through it. Combat now uses STR for damage and DEX for speed/crit/dodge. Actions, travel and biome events use `hpCurrent`/new keys. | `characters/*`, `combat/*`, `actions/data.js`, `travel/data.js`, `locations/events/*`, `index.html`, `debug.html`, `status.html`, `editor/schemas.js`, tests, docs |
 | 2026-11-24 | Game page and debug split: `index.html` is now a dark medieval game UI with a creator landing screen, HUD, journal, scene, actions, map roads, enemies, combat, inventory and known places. The old all-panels sandbox moved to `debug.html`. Added `game` v0.1 with authored journal objectives (visit/action/victory, `after` gates), visited sites, victory/defeat counts and `game:progress`. The game page drives travel and combat, re-rolls encounters with **Look around**, and shows the starting kit in the inventory. Old Stone Road is slightly more hostile so the first fight is reachable. | `index.html`, `debug.html`, `game/*`, `map/data.js`, `status.html`, tests, docs |
 | 2026-11-24 | Tutorial v0.1 and the opening flow: the game page starts on the character creator, creates the character, loads the static map, visits `world.start` (Greywatch Village), and shows a persistent four-step tutorial (create, arrive, first action, tavern). The tutorial module stores progress in a JSON-safe slice, updates from `creator:created`/`mainCharacter:saved`, `location:visited`, `action:resolved` and `travel:completed`, and emits `tutorial:progress`. The map gains `world.start` and `startKey()`/`startSite()`; travel defaults to the tavern from the starting town; the inventory heading and starting-kit text are clearer. | `index.html`, `map/*`, `tutorial/*`, `status.html`, `test/map.test.cjs`, `test/tutorial.test.cjs`, `test/save.test.cjs`, `package.json`, docs |
 | 2026-11-23 | Creator v0.1: a data-driven character creator chooses a background, origin and focus that add starting stats and equipment. `creator:create` previews/validates a draft, fires `mainCharacter:create` with the computed stats, grants the kit through `equipment:add`, then emits `creator:created`. MainCharacter v0.7 accepts `data.stats`/`data.creator` and stores the build summary. The UI gains three selects and a live preview; the editor edits `characters/creatorData.js` (settings, backgrounds, origins, focuses). | `characters/creatorData.js`, `characters/creator.js`, `characters/mainCharacter.js`, `editor/schemas.js`, `index.html`, `status.html`, `test/creator.test.cjs`, docs |
@@ -124,35 +126,40 @@ invalidates `ENGINE_SPEC.md` v1.4 and every test's assumptions.
 
 ---
 
-## Shared character stats (`characters/statsData.js`)
+## Shared character stats (`characters/statsData.js` + `characters/stats.js`)
 
-`CharacterStatsData.stats` is read by both the characters and mainCharacter modules
-and by the UI. It is the single definition of the stat block.
+`CharacterStatsData` is the single content source: races, stat definitions, hidden stats,
+skills, skill tiers and NPC archetypes. `characters/stats.js` is the only rule layer;
+characters, mainCharacter and creator call it.
 
-Each entry:
+Stat entries:
 
 | Field | Meaning |
 |---|---|
 | `key` | Property name in `character.stats`; also the `{ stat }` key used by events/actions |
 | `label`, `short` | Full and compact UI labels |
-| `kind` | `resource` (paired `<key>Max`, starts full), `skill` (fixed max), `equipment` (written by equipment) |
+| `kind` | `spendable` (level-up pool), `resource` (`hpCurrent`, tracks `hpMax`), `derived` (`hpMax`, `armor`) |
 | `min`, `max` | Clamp range |
-| `start` | Main-character starting value (NPCs use `npcRange`) |
-| `npcRange` | `[low, high]` rolled for NPCs |
-| `npcBell` | Average three rolls for a mid-range cluster |
+| `start` | Race fallback starting value |
+| `track` | Resource only: the derived key that caps it (`hpMax`) |
 
-Current block: HP, Stamina, Mana (resources), Strength (skill), Armor (equipment), then
-War, Diplomacy, Personal Combat, Money Management, Intrigue, Intelligence (skills 1-20).
+Current block: `hp`, `str`, `dex`, `int`, `cun`, `cha`, `wil` (spendable),
+`hpCurrent` (resource), `hpMax` and `armor` (derived).
 
-**Adding a stat:** add one entry here. Stat grids, clamping, NPC rolls, save/load and
-event effects iterate the list automatically. If `kind` is `equipment`, also add a
-bridge that writes it (see `mainCharacter.applyEquipment`); effects deliberately skip
-equipment stats. **Changing an existing key** is a save migration: update both
-`normaliseStats` functions and the legacy migration in mainCharacter.
+**Adding a stat:** add one entry here. Stat grids and clamping iterate the list. Derived
+stats need a rule in `stats.js`; spendable stats are automatically eligible for level
+allocation. If NPC archetypes should weight it, add it to their `weights`.
 
-**Armor max lives in three places:** `statsData.js` (`armor.max`),
-`equipment/data.js` (`maxArmor`) and the UI/status text (`/100`, `"now ${value}/100"`).
-Change all of them together.
+**Skills:** append to `skills`. Tiers live in `skillTiers` and must stay contiguous.
+
+**Adding a race:** append to `races` with `baseHp`, `baseArmor` and `startingStats`.
+
+**Changing an existing key** is a save migration: update the legacy mapping in
+`stats.js > normalise` and the related tests.
+
+**Armor is derived:** `race.baseArmor + character.equippedArmor`. The equipment module
+announces worn armor and `mainCharacter.applyEquipment` mirrors it; events never write it.
+The equipment cap stays in `equipment/data.js` (`maxArmor`).
 
 ---
 
@@ -330,7 +337,7 @@ for a first build.
 
 | Symbol | What it does |
 |---|---|
-| `normaliseStats(source, legacy)` | Builds/clamps the full stat block; migrates old top-level stamina |
+| `normaliseStats(character)` | Delegates to `CharacterStats.normalise` for stats, skills, hidden stats, race, level and legacy migration |
 | `defaultStats()` | `normaliseStats(null)` - start values |
 | `cleanCreator(raw)` | Keeps only the JSON-safe starting-build summary |
 | `normaliseCharacter()` | Runs stats + body + creator normalisation on init/load |
@@ -552,7 +559,7 @@ stat. It never reads or writes another module's slice.
 
 ### Role
 
-Runs a deterministic, player-first duel between the main character and one NPC.
+Runs a deterministic duel between the main character and one NPC. DEX decides the first turn, STR sets damage and DEX above the baseline adds crit/dodge.
 Combatant snapshots arrive from the UI so the module never reads another slice.
 Damage is announced; the character modules apply it to the real characters.
 
@@ -562,16 +569,16 @@ Damage is announced; the character modules apply it to the real characters.
   `enemyAction` AI hook, log limit.
 - Slice: `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`,
   `loser*`, `startedAt*`, `endedAt*`, `log[]`.
-- Snapshots: `{ id, name, hp, hpMax, personalCombat, strength, armor, weapon }`.
+- Snapshots: `{ id, name, hp, hpMax, str, dex, armor, weapon }` (`hp` is Current HP).
   `weapon` is `null` or `{ key, name, damage, strength, armorPiercing, rarity, weaponType? }`.
 
 ### Code map
 
 | Symbol | What it does |
 |---|---|
-| `cleanCombatant(raw, fallback)` | Validates a snapshot, clamps Strength/armor, cleans the weapon; rejects missing ids and 0 HP |
+| `cleanCombatant(raw, fallback)` | Validates a snapshot, clamps STR/DEX/armor, cleans the weapon; rejects missing ids and 0 HP |
 | `cleanWeapon(raw)` | Validates a weapon snapshot; returns null without damage |
-| `weaponInHand(combatant)` | Returns the weapon only when Strength meets its requirement |
+| `weaponInHand(combatant)` | Returns the weapon only when STR meets its requirement |
 | `attackDamage(attacker)` | `max(minDamage, round(stat * multiplier) + weaponDamage)` |
 | `resolveHit(attacker, defender, defending)` | Base damage, piercing, effective armor, reduction and final amount |
 | `finish(winner, depth)` | Stores winner/loser, logs, emits `combat:ended` |
@@ -588,7 +595,7 @@ Damage is announced; the character modules apply it to the real characters.
 - Emits at `depth + 1` (one deeper for the enemy response): `combat:started`,
   `combat:damage`, `combat:defended`, `combat:ended`.
 - `combat:damage` includes `amount`, `base`, `hpBefore`, `hpAfter`, `hpMax`, `defended`,
-  `armor`, `effectiveArmor`, `armorMultiplier`, `reduction`, `armorPiercing`, `strength`,
+  `armor`, `effectiveArmor`, `armorMultiplier`, `reduction`, `armorPiercing`, `str`, `dex`,
   `weapon`, `weaponDamage` and `tooHeavy`.
 
 ### Adjust it
@@ -612,7 +619,7 @@ Damage is announced; the character modules apply it to the real characters.
 - Armor reduces every hit: `effectiveArmor = round(armor * (100 - piercing) / 100)` and
   `reduction = round(effectiveArmor * armorMultiplier)`. `armorMultiplier` is 1 normally
   and 2 while Defend is active.
-- A weapon only works at or above its Strength requirement. Otherwise the log says it is
+- A weapon only works at or above its STR requirement. Otherwise the log says it is
   too heavy and `combat:damage.tooHeavy` is true.
 - The player snapshot weapon comes from `equipmentModule.weaponFor("main")`. NPC
   snapshots may carry a weapon, so the counterattack path is ready for NPC loadouts.
@@ -1031,6 +1038,54 @@ progress arrives through events. `debug.html` exposes the old all-panels sandbox
   the map, encounters or equipment.
 - The landing screen and game shell both live in `index.html`. The old debug panels are
   intentionally not part of the player UI.
+
+---
+
+## Town (`town/town.js` v1.0)
+
+### Role
+
+The starting-town layer: venue services, gold spending, room rental and sleep, NPC dialogue
+and a small quest system. It owns the `town` slice and reads content only from
+`town/data.js`. It never edits another module's slice: gold, healing, skill training and
+reputation go through `mainCharacter` methods, and bandits spawn through
+`character:spawn`.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `venueFor(siteKey)` / `venueView(siteKey)` | Finds the authored venue for a map site and returns public panel data |
+| `service(siteKey, id)` | Rent a room, sleep, or spawn backstreet trouble |
+| `talk(npcId)` / `topic(npcId, key)` / `closeDialogue()` | Dialogue tree state and `town:dialogue`/`town:topic` events |
+| `acceptQuest(id)` / `turnInQuest(id)` | Quest lifecycle, site-gated, grants rewards |
+| `advance(match)` | Shared kill/visit/talk progress and ready detection |
+| `enemiesFor(siteKey)` | Backstreet spawn ids still present in Temporary Spawn |
+| `status()` | Deep copy for the status page and save inspection |
+
+### Content
+
+- `venues[]` — site key, services, NPC ids, quest ids.
+- `services` — `rent_room`, `sleep`, `look_for_trouble`.
+- `npcs[]` — greeting plus topics; a topic may reference a quest.
+- `quests[]` — objectives (`kill`/`visit`/`talk`), rewards, `readyText`.
+
+### Events
+
+`town:dialogue`, `town:topic`, `town:dialogueClosed`, `town:roomRented`, `town:slept`,
+`town:trouble`, `town:message`, `quest:accepted`, `quest:progress`, `quest:ready`,
+`quest:completed`.
+
+### Getting it wrong
+
+- **Quest site vs current site.** Accept and turn-in require `currentSiteKey()` to equal
+  the quest's `site`. A test that accepts a tavern quest from the backstreets gets `null`.
+- **Sleep advances real ticks.** It calls `engine.step(ceil(1440 / tickMinutes))`; at the
+  default 10-minute tick that is 144 ticks and exactly one day.
+- **Spawn metadata.** Kill objectives match `character:spawned` metadata (source + map
+  site), not NPC names. `look_for_trouble` uses source `backstreets`.
+- **Gold is on the character.** Use `mainCharacter.spendGold` for transactions; do not edit
+  `character.gold` from another module.
 
 ---
 

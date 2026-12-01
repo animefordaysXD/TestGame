@@ -35,7 +35,7 @@ window.TravelData = {
       "weight": 3,
       "enabled": true,
       "text": "The trail turns to broken stone and you lose your footing more than once.",
-      "effects": [{ "stat": "stamina", "delta": -5 }]
+      "effects": [{ "stat": "hpCurrent", "delta": -5 }]
     },
     {
       "id": "cold_rain",
@@ -43,7 +43,7 @@ window.TravelData = {
       "weight": 2,
       "enabled": true,
       "text": "A cold rain settles in. By the time it passes you are soaked and shivering.",
-      "effects": [{ "stat": "stamina", "delta": -4 }, { "stat": "hp", "delta": -2 }]
+      "effects": [{ "stat": "hpCurrent", "delta": -4 }, { "stat": "hpCurrent", "delta": -2 }]
     },
     {
       "id": "game_trail",
@@ -51,7 +51,7 @@ window.TravelData = {
       "weight": 2,
       "enabled": true,
       "text": "You find a clean game trail that cuts a long bend out of the road.",
-      "effects": [{ "stat": "stamina", "delta": 4 }]
+      "effects": [{ "stat": "hpCurrent", "delta": 4 }]
     },
     {
       "id": "wayside_shrine",
@@ -59,7 +59,7 @@ window.TravelData = {
       "weight": 1,
       "enabled": true,
       "text": "A small shrine stands beside the road. You leave an offering and steady yourself.",
-      "effects": [{ "stat": "mana", "delta": 5 }]
+      "effects": [{ "stat": "int", "delta": 5 }]
     },
     {
       "id": "turned_ankle",
@@ -67,7 +67,7 @@ window.TravelData = {
       "weight": 1,
       "enabled": true,
       "text": "A loose stone rolls under your boot. You hobble on, bruised.",
-      "effects": [{ "stat": "hp", "delta": -4 }]
+      "effects": [{ "stat": "hpCurrent", "delta": -4 }]
     },
     {
       "id": "friendly_trader",
@@ -75,7 +75,7 @@ window.TravelData = {
       "weight": 2,
       "enabled": true,
       "text": "A trader heading the other way shares water and news before moving on.",
-      "effects": [{ "stat": "stamina", "delta": 5 }, { "stat": "mana", "delta": 2 }]
+      "effects": [{ "stat": "hpCurrent", "delta": 5 }, { "stat": "int", "delta": 2 }]
     }
   ]
 };

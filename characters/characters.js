@@ -12,13 +12,12 @@
 (function (global) {
   "use strict";
   const D = global.CharacterData;
-  const SD = global.CharacterStatsData;
+  const CS = global.CharacterStats;
   const B = global.CharacterBody;
   const pick = (rng, arr) => arr[Math.floor(rng.next() * arr.length)];
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-  if (!SD || !Array.isArray(SD.stats) || !SD.stats.length)
-    throw new Error("characters/statsData.js must define CharacterStatsData.stats");
+  if (!CS) throw new Error("characters/stats.js must define CharacterStats (load it after statsData.js)");
   if (!B) throw new Error("characters/bodyData.js and characters/body.js must define CharacterBody");
   if (!Array.isArray(D.personalities) || !D.personalities.length)
     throw new Error("characters/data.js must define CharacterData.personalities");
@@ -28,7 +27,8 @@
     throw new Error("characters/data.js must define CharacterData.relations.bands");
   if (!Array.isArray(D.relations.types) || !D.relations.types.length)
     throw new Error("characters/data.js must define CharacterData.relations.types");
-  const STAT_DEFS = SD.stats;
+  const STAT_DEFS = CS.statDefs;
+  const ARCHETYPES = CS.archetypes;
   const BEHAVIOR_AXES = D.behaviorAxes;
   const PERSONALITIES = D.personalities;
   const RELATIONS = D.relations;
@@ -49,25 +49,6 @@
     Number.isFinite(Number(LEVELS.default)) ? Math.round(Number(LEVELS.default)) : LEVEL_MIN,
     LEVEL_MIN, LEVEL_MAX
   );
-
-  // Roll one NPC stat. Bell-curved skills stay near the middle of their range.
-  const rollStat = (rng, def) => {
-    const range = Array.isArray(def.npcRange) ? def.npcRange : [def.min, def.max];
-    const lo = clamp(Math.round(Number(range[0])), def.min, def.max);
-    const hi = clamp(Math.round(Number(range[1])), def.min, def.max);
-    const top = Math.max(lo, hi);
-    const t = def.npcBell ? (rng.next() + rng.next() + rng.next()) / 3 : rng.next();
-    return clamp(Math.round(lo + t * (top - lo)), def.min, def.max);
-  };
-
-  const makeStats = (rng) => {
-    const stats = {};
-    for (const def of STAT_DEFS) {
-      stats[def.key] = rollStat(rng, def);
-      if (def.kind === "resource") stats[def.key + "Max"] = def.max;
-    }
-    return stats;
-  };
 
   const personalityById = (id) => PERSONALITIES.find((profile) => profile.id === id) || null;
 
@@ -106,19 +87,11 @@
     return character;
   };
 
-  // Fill missing/partial stats deterministically for old saves. New NPCs roll in generate().
+  // Fill the new schema (spendable stats, derived HP/armor, skills, hidden stats, race and
+  // archetype) from a current or legacy save. Delegates to characters/stats.js so NPCs and
+  // the main character share one migration path.
   const normaliseStats = (character) => {
-    const source = character.stats && typeof character.stats === "object" ? character.stats : {};
-    const stats = {};
-    for (const def of STAT_DEFS) {
-      const max = def.kind === "resource"
-        ? clamp(Math.round(Number(source[def.key + "Max"]) || def.max), def.min + 1, def.max)
-        : def.max;
-      const raw = Number(source[def.key]);
-      stats[def.key] = clamp(Number.isFinite(raw) ? Math.round(raw) : def.start, def.min, max);
-      if (def.kind === "resource") stats[def.key + "Max"] = max;
-    }
-    character.stats = stats;
+    CS.normalise(character, { npc: true });
     return character;
   };
 
@@ -189,7 +162,15 @@
         const profile = personalityById(char.personality.id) || PERSONALITIES[0];
         return makeBehavior(profile);
     } },
-    { key: "stats",  generate: ({ rng }) => makeStats(rng) },
+    { key: "race", generate: ({ options }) => CS.raceFor(options.race).key },
+    { key: "archetype", generate: ({ rng, options }) => {
+        const chosen = ARCHETYPES.find((entry) => entry.key === options.archetype) || pick(rng, ARCHETYPES);
+        return { key: chosen.key, label: chosen.label };
+    } },
+    { key: "stats", generate: ({ char }) => CS.createBase(char.race, { npc: true }).stats },
+    { key: "equippedArmor", generate: () => 0 },
+    { key: "skills", generate: ({ char }) => CS.startingSkills(char.archetype && char.archetype.key) },
+    { key: "hiddenStats", generate: () => CS.hiddenStatsFor(true) },
     { key: "body",   generate: () => B.create() }
   ];
 
@@ -234,24 +215,33 @@
         normaliseAll();
       },
 
-      generate(rng) { const char = {}; for (const a of ATTRIBUTES) char[a.key] = a.generate({ rng: rng, char, engine }); return char; },
+      generate(rng, options = {}) {
+        const char = {};
+        for (const a of ATTRIBUTES) char[a.key] = a.generate({ rng, char, engine, options });
+        return char;
+      },
 
       spawn(depth = 0, overrides = {}) {
         const s = S(), n = engine.now;
         const options = overrides && typeof overrides === "object" ? overrides : {};
+        const level = levelValue(options.level);
         const c = {
           id: "npc_" + String(s.nextId++).padStart(4, "0"),
-          ...mod.generate(engine.rng),
-          level: levelValue(options.level),
+          ...mod.generate(engine.rng, options),
+          level: 1,
           relation: relationValue(options.relation),
           source: typeof options.source === "string" ? options.source : "",
+          locationId: options.locationId === undefined ? "" : String(options.locationId),
           createdAtTick: n.tick, createdAt: n.text
         };
+        CS.levelCharacter(c, level, c.archetype && c.archetype.key, { allocate: true });
+        c.stats.hpCurrent = c.stats.hpMax;
         s.temp[c.id] = c;
         if (disk) put(disk.temp, c);
         const info = relationInfo(c.relation.value, c.relation.type);
         const data = {
           id: c.id, name: c.name, source: c.source, level: c.level,
+          race: c.race, archetype: c.archetype ? { ...c.archetype } : null,
           relation: { ...c.relation }, relationLabel: info.label, band: info.band
         };
         if (options.locationId !== undefined) data.locationId = options.locationId;
@@ -259,7 +249,7 @@
         if (options.encounter !== undefined) data.encounter = options.encounter;
         engine.fire({
           type: "character:spawned",
-          text: `${c.name} (${c.age}, ${c.gender}, ${c.personality.name}, level ${c.level}) appears.`,
+          text: `${c.name} (${c.age}, ${c.gender}, ${c.personality.name}, level ${c.level} ${c.archetype ? c.archetype.label : "wanderer"}) appears.`,
           data
         }, depth);
         return c;
@@ -281,8 +271,8 @@
         if (!amount) return null;
 
         const max = Math.max(1, Math.round(Number(c.stats.hpMax) || 1));
-        c.stats.hp = clamp(c.stats.hp - amount, 0, max);
-        return c.stats.hp;
+        c.stats.hpCurrent = clamp(c.stats.hpCurrent - amount, 0, max);
+        return c.stats.hpCurrent;
       },
 
       // Relations are stored as { value, type }. Relations are data; no rule acts on them yet.

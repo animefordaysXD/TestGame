@@ -10,11 +10,11 @@
       "text": "The air shimmers and the horizon doubles. You press on through the heat, but the sun takes its toll.",
       "effects": [
         {
-          "stat": "stamina",
+          "stat": "hpCurrent",
           "delta": -10
         },
         {
-          "stat": "hp",
+          "stat": "hpCurrent",
           "delta": -3
         }
       ]

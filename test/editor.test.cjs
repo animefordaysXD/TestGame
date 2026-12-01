@@ -94,7 +94,8 @@ assert.deepEqual(S.validateAll(loaded, refs).filter((i) => /band/.test(i.message
 
 // ----- sections cover the files and previews work -----
 const ctx = S.buildContext(loaded, refs);
-assert.ok(ctx.statKeys.includes("stamina") && !ctx.statKeys.includes("armor"), "armor is not a valid effect target");
+assert.ok(ctx.statKeys.includes("str") && ctx.statKeys.includes("hpCurrent") && !ctx.statKeys.includes("armor"),
+  "derived Armor is not a valid effect target");
 assert.equal(ctx.armorMultiplier, 2);
 assert.equal(ctx.bodyPartKeys.length, refs.body.parts.length, "the editor knows every body part");
 assert.ok(ctx.bodyPartKeys.includes("torso") && ctx.bodyPartKeys.includes("leftHand"));

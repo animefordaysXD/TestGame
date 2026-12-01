@@ -14,7 +14,7 @@ costs, an outcome, time and (for Travel) a destination.
   name: "Scout",
   description: "Survey the area for landmarks and danger.",
   timeMinutes: 30,
-  costs: [{ stat: "stamina", delta: -5 }],
+  costs: [{ stat: "hpCurrent", delta: -5 }],
   outcomes: [
     { id: "scout_ok", name: "Useful landmarks", weight: 2, text: "...", effects: [] }
   ],

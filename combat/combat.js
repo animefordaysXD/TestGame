@@ -1,15 +1,20 @@
-/* Combat module v0.2 — turn-based duels between the main character and one NPC.
+/* Combat module v0.3 — turn-based duels between the main character and one NPC.
    The UI sends combatant snapshots in combat:start and an action in combat:action.
    This module owns the combat slice and emits combat:started / combat:damage /
-   combat:defended / combat:ended. The mainCharacter and characters modules apply
-   combat:damage to their own slices, so the real characters keep the resulting HP.
+   combat:defended / combat:ended (plus combat:dodged). The mainCharacter and characters
+   modules apply combat:damage to their own slices, so the real characters keep the
+   resulting HP.
 
-   A snapshot carries personalCombat, strength, armor and an optional equipped weapon
-   ({ key, name, damage, strength, armorPiercing, rarity, weaponType? }). A weapon adds
-   its damage and its armor piercing only when the attacker's Strength meets
-   weapon.strength; otherwise
-   it is "too heavy" and contributes nothing. Armor reduces every hit, and Defend doubles
-   that reduction. See ENGINE_SPEC.md and combat/README.md. */
+   A snapshot carries str, dex, armor and an optional equipped weapon
+   ({ key, name, damage, strength, armorPiercing, rarity, weaponType? }).
+   - STR sets melee damage: damage = max(minDamage, str * multiplier) + weapon.damage.
+   - A weapon only contributes when the attacker's STR meets weapon.strength; otherwise it
+     is "too heavy" and contributes nothing.
+   - DEX is a scaling factor, never a flat bonus: the points above `dex.baseline` add crit
+     chance and dodge chance, and higher DEX acts first. Starting humans sit at the
+     baseline, so they have no crit or dodge until they train DEX.
+   - Armor reduces every hit, and Defend doubles that reduction.
+   See ENGINE_SPEC.md and combat/README.md. */
 (function (global) {
   "use strict";
   const D = global.CombatData;
@@ -21,18 +26,26 @@
   const ACTIONS = new Map(D.actions.map((action) => [action.id, action]));
   const ATTACK = D.attack || {};
   const DEFEND = D.defend || {};
-  const ATTACK_STAT = ATTACK.stat || "personalCombat";
+  const DEX = D.dex || {};
+  const ATTACK_STAT = ATTACK.stat || "str";
   const ATTACK_MULTIPLIER = Number(ATTACK.multiplier) || 1;
   const MIN_DAMAGE = Math.max(1, Math.round(Number(ATTACK.minDamage) || 1));
   const ARMOR_MULTIPLIER = Math.max(1, Number(DEFEND.armorMultiplier) || 2);
-  const DEFAULT_STRENGTH = 10;   // used only when a snapshot omits Strength
+  const DEFAULT_STR = 5;
+  const DEFAULT_DEX = 5;
+  const DEX_BASE = Math.round(Number(DEX.baseline) || DEFAULT_DEX);
+  const CRIT_PER_POINT = Math.max(0, Number(DEX.critPerPoint) || 0);
+  const CRIT_CAP = clamp(Number(DEX.critCap) || 0, 0, 100);
+  const CRIT_MULTIPLIER = Math.max(1, Number(DEX.critMultiplier) || 1.5);
+  const DODGE_PER_POINT = Math.max(0, Number(DEX.dodgePerPoint) || 0);
+  const DODGE_CAP = clamp(Number(DEX.dodgeCap) || 0, 0, 100);
   const LOG_LIMIT = Math.max(1, Math.round(Number(D.logLimit) || 20));
 
   const defaults = () => ({
     active: false,
     round: 0,
     turn: null,             // "player" while waiting for the player, otherwise null
-    player: null,           // snapshot: { id, name, hp, hpMax, personalCombat, strength, armor, weapon }
+    player: null,           // snapshot: { id, name, hp, hpMax, str, dex, armor, weapon }
     enemy: null,
     defending: false,       // set by Defend, consumed by the next enemy attack
     winnerId: null,
@@ -54,7 +67,7 @@
       key: String(raw.key || ""),
       name: String(raw.name || raw.key || "weapon"),
       damage,
-      strength: clamp(Math.round(Number(raw.strength) || 1), 1, 20),
+      strength: clamp(Math.round(Number(raw.strength) || 1), 1, 100),
       armorPiercing: clamp(Math.round(Number(raw.armorPiercing) || 0), 0, 100),
       rarity: String(raw.rarity || ""),
       ...(raw.weaponType ? { weaponType: String(raw.weaponType) } : {})
@@ -71,18 +84,22 @@
     const hp = Number.isFinite(hpRaw) ? clamp(Math.round(hpRaw), 0, hpMax) : hpMax;
     if (hp <= 0) return null;
 
-    const personalCombat = Math.max(1, Math.round(Number(raw.personalCombat) || 1));
-    const strength = clamp(Math.round(Number(raw.strength) || DEFAULT_STRENGTH), 1, 20);
+    // personalCombat is accepted only so old callers keep working during the migration.
+    const str = clamp(Math.round(Number(raw.str ?? raw.personalCombat) || DEFAULT_STR), 1, 100);
+    const dex = clamp(Math.round(Number(raw.dex) || DEFAULT_DEX), 1, 100);
     const armor = Math.max(0, Math.round(Number(raw.armor) || 0));
     return {
-      id, name: String(raw.name || fallbackName || id), hp, hpMax, personalCombat, strength, armor,
+      id, name: String(raw.name || fallbackName || id), hp, hpMax, str, dex, armor,
       weapon: cleanWeapon(raw.weapon)
     };
   }
 
   // A weapon only works when its owner is strong enough to swing it.
   const weaponInHand = (combatant) =>
-    combatant.weapon && combatant.strength >= combatant.weapon.strength ? combatant.weapon : null;
+    combatant.weapon && combatant.str >= combatant.weapon.strength ? combatant.weapon : null;
+
+  const critChance = (dex) => clamp((dex - DEX_BASE) * CRIT_PER_POINT, 0, CRIT_CAP) / 100;
+  const dodgeChance = (dex) => clamp((dex - DEX_BASE) * DODGE_PER_POINT, 0, DODGE_CAP) / 100;
 
   function attackDamage(attacker) {
     const stat = Number(attacker[ATTACK_STAT]);
@@ -91,16 +108,33 @@
     return Math.max(MIN_DAMAGE, personal + (weapon ? weapon.damage : 0));
   }
 
-  // Resolve one hit: base damage, the armor remaining after piercing, and the final loss.
-  function resolveHit(attacker, defender, defending) {
+  // Resolve one hit: dodge, crit, base damage, the armor left after piercing, and the loss.
+  function resolveHit(attacker, defender, defending, random) {
+    const dodge = dodgeChance(defender.dex);
+    if (dodge > 0 && random() < dodge) {
+      return {
+        dodged: true, crit: false, base: 0, amount: 0, reduction: 0,
+        armor: defender.armor, effectiveArmor: 0, armorPiercing: 0, armorMultiplier: 1,
+        weapon: weaponInHand(attacker), weaponDamage: 0,
+        tooHeavy: !!attacker.weapon && !weaponInHand(attacker),
+        dodgeChance: dodge, critChance: critChance(attacker.dex)
+      };
+    }
+
     const weapon = weaponInHand(attacker);
-    const base = attackDamage(attacker);
+    const rawBase = attackDamage(attacker);
+    const crit = critChance(attacker.dex);
+    const critical = crit > 0 && random() < crit;
+    const base = critical ? Math.round(rawBase * CRIT_MULTIPLIER) : rawBase;
+
     const armor = Math.max(0, Math.round(Number(defender.armor) || 0));
     const armorPiercing = weapon ? weapon.armorPiercing : 0;
     const effectiveArmor = Math.max(0, Math.round(armor * (100 - armorPiercing) / 100));
     const armorMultiplier = defending ? ARMOR_MULTIPLIER : 1;
     const reduction = Math.min(base, Math.round(effectiveArmor * armorMultiplier));
     return {
+      dodged: false,
+      crit: critical,
       base,
       amount: Math.max(0, base - reduction),
       reduction,
@@ -110,7 +144,9 @@
       armorMultiplier,
       weapon,
       weaponDamage: weapon ? weapon.damage : 0,
-      tooHeavy: !!attacker.weapon && !weapon
+      tooHeavy: !!attacker.weapon && !weapon,
+      dodgeChance: dodge,
+      critChance: crit
     };
   }
 
@@ -149,12 +185,14 @@
     };
 
     const damageText = (attacker, defender, hit, after, hpMax) => {
+      if (hit.dodged) return `${defender.name} dodges ${attacker.name}'s attack.`;
       const weapon = hit.weapon ? ` with ${hit.weapon.name}` : "";
+      const crit = hit.crit ? " Critical hit!" : "";
       const blocked = hit.reduction ? ` (${hit.reduction} blocked by armor)` : "";
       const heavy = hit.tooHeavy
-        ? ` — ${attacker.name}'s ${attacker.weapon.name} is too heavy (Strength ${attacker.strength}/${attacker.weapon.strength})`
+        ? ` — ${attacker.name}'s ${attacker.weapon.name} is too heavy (STR ${attacker.str}/${attacker.weapon.strength})`
         : "";
-      return `${attacker.name} attacks ${defender.name}${weapon} for ${hit.amount} damage${blocked} (${after}/${hpMax} HP)${heavy}.`;
+      return `${attacker.name} attacks ${defender.name}${weapon} for ${hit.amount} damage${crit}${blocked} (${after}/${hpMax} HP)${heavy}.`;
     };
 
     const damageData = (attacker, defender, hit, before, after, defended) => ({
@@ -163,20 +201,26 @@
       targetId: defender.id, targetName: defender.name,
       amount: hit.amount, base: hit.base, hpBefore: before, hpAfter: after, hpMax: defender.hpMax,
       defended,
+      dodged: !!hit.dodged, crit: !!hit.crit,
+      dodgeChance: hit.dodgeChance, critChance: hit.critChance,
       armor: hit.armor, effectiveArmor: hit.effectiveArmor, armorMultiplier: hit.armorMultiplier,
       reduction: hit.reduction, armorPiercing: hit.armorPiercing,
-      strength: attacker.strength,
+      str: attacker.str, dex: attacker.dex,
       weapon: hit.weapon ? { ...hit.weapon } : null,
       weaponDamage: hit.weaponDamage, tooHeavy: hit.tooHeavy
     });
+
+    const random = () => {
+      const value = Number(engine.rng.next());
+      return Number.isFinite(value) ? value : 1;
+    };
 
     const enemyTurn = (depth) => {
       const s = S();
       if (!s.active) return;
 
-      // Basic AI: the enemy always attacks. CombatData.enemyAction is the future hook.
       const defended = s.defending;
-      const hit = resolveHit(s.enemy, s.player, defended);
+      const hit = resolveHit(s.enemy, s.player, defended, random);
       const before = s.player.hp;
       const after = clamp(before - hit.amount, 0, s.player.hpMax);
       hit.amount = before - after;   // HP cannot drop below 0, so the event shows the real loss
@@ -185,7 +229,11 @@
 
       const line = damageText(s.enemy, s.player, hit, after, s.player.hpMax);
       pushLog(s, line);
-      engine.fire({ type: "combat:damage", text: line, data: damageData(s.enemy, s.player, hit, before, after, defended) }, depth);
+      engine.fire({
+        type: hit.dodged ? "combat:dodged" : "combat:damage",
+        text: line,
+        data: damageData(s.enemy, s.player, hit, before, after, defended)
+      }, depth);
 
       if (after <= 0) {
         finish("enemy", depth + 1);
@@ -199,7 +247,7 @@
     const playerAttack = (depth) => {
       const s = S();
       s.defending = false;
-      const hit = resolveHit(s.player, s.enemy, false);
+      const hit = resolveHit(s.player, s.enemy, false, random);
       const before = s.enemy.hp;
       const after = clamp(before - hit.amount, 0, s.enemy.hpMax);
       hit.amount = before - after;
@@ -207,7 +255,11 @@
 
       const line = damageText(s.player, s.enemy, hit, after, s.enemy.hpMax);
       pushLog(s, line);
-      engine.fire({ type: "combat:damage", text: line, data: damageData(s.player, s.enemy, hit, before, after, false) }, depth);
+      engine.fire({
+        type: hit.dodged ? "combat:dodged" : "combat:damage",
+        text: line,
+        data: damageData(s.player, s.enemy, hit, before, after, false)
+      }, depth);
 
       if (after <= 0) {
         finish("player", depth + 1);
@@ -261,24 +313,30 @@
         const fresh = defaults();
         fresh.active = true;
         fresh.round = 1;
-        fresh.turn = "player";
+        const playerFirst = player.dex >= enemy.dex;
+        fresh.turn = playerFirst ? "player" : "enemy";
         fresh.player = player;
         fresh.enemy = enemy;
         fresh.startedAtTick = engine.now.tick;
         fresh.startedAt = engine.now.text;
-        fresh.log = [`${player.name} faces ${enemy.name}. You move first.`];
+        fresh.log = [playerFirst
+          ? `${player.name} faces ${enemy.name}. You move first.`
+          : `${player.name} faces ${enemy.name}. ${enemy.name} is quicker and moves first.`];
         Object.assign(s, fresh);
 
         engine.fire({
           type: "combat:started",
-          text: `${player.name} faces ${enemy.name}. You move first.`,
+          text: fresh.log[0],
           data: {
             playerId: player.id, playerName: player.name,
             enemyId: enemy.id, enemyName: enemy.name,
+            playerFirst,
             playerWeapon: player.weapon ? { ...player.weapon } : null,
             enemyWeapon: enemy.weapon ? { ...enemy.weapon } : null
           }
         }, depth);
+
+        if (!playerFirst) enemyTurn(depth + 1);
         return s;
       },
 
@@ -292,7 +350,11 @@
         else if (action.id === "defend") playerDefend(depth);
         else return null;
         return s;
-      }
+      },
+
+      // Exposed for tests and future UI: the chance tables DEX produces.
+      critChance,
+      dodgeChance
     };
     return mod;
   }

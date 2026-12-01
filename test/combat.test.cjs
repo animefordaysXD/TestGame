@@ -7,6 +7,7 @@ const path = require("node:path");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/data.js");
@@ -19,10 +20,10 @@ require("../combat/combat.js");
 const snap = (character, weapon = null) => ({
   id: character.id,
   name: character.name,
-  hp: character.stats.hp,
+  hp: character.stats.hpCurrent,
   hpMax: character.stats.hpMax,
-  personalCombat: character.stats.personalCombat,
-  strength: character.stats.strength ?? 10,
+  str: character.stats.str,
+  dex: character.stats.dex,
   armor: character.stats.armor,
   weapon
 });
@@ -50,20 +51,20 @@ function makeWorld(seed) {
 
 function prepare(world, options = {}) {
   const {
-    playerHp = 100, playerArmor = 0, playerPc = 10, playerStrength = 10, playerWeapon = null,
-    enemyHp = 100, enemyArmor = 0, enemyPc = 8, enemyStrength = 10, enemyWeapon = null
+    playerHp = 100, playerArmor = 0, playerStr = 10, playerDex = 5, playerWeapon = null,
+    enemyHp = 100, enemyArmor = 0, enemyStr = 8, enemyDex = 5, enemyWeapon = null
   } = options;
 
-  world.player.stats.hp = playerHp;
+  world.player.stats.hpCurrent = playerHp;
   world.player.stats.hpMax = 100;
-  world.player.stats.personalCombat = playerPc;
-  world.player.stats.strength = playerStrength;
+  world.player.stats.str = playerStr;
+  world.player.stats.dex = playerDex;
   world.player.stats.armor = playerArmor;
 
-  world.npc.stats.hp = enemyHp;
+  world.npc.stats.hpCurrent = enemyHp;
   world.npc.stats.hpMax = 100;
-  world.npc.stats.personalCombat = enemyPc;
-  world.npc.stats.strength = enemyStrength;
+  world.npc.stats.str = enemyStr;
+  world.npc.stats.dex = enemyDex;
   world.npc.stats.armor = enemyArmor;
 
   world.engine.fire({
@@ -83,7 +84,7 @@ function state(world) { return world.engine.state.modules.combat; }
 
   assert.equal(s.active, true);
   assert.equal(s.round, 1);
-  assert.equal(s.turn, "player", "the player always moves first");
+  assert.equal(s.turn, "player", "equal DEX keeps the player first");
   assert.equal(world.events.filter((event) => event.type === "combat:started").length, 1);
   assert.equal(world.events[0].depth, 1);
 
@@ -91,9 +92,9 @@ function state(world) { return world.engine.state.modules.combat; }
   world.engine.flush();
 
   assert.equal(s.enemy.hp, 90, "player damage equals Personal Combat");
-  assert.equal(world.npc.stats.hp, 90, "the NPC slice receives the damage");
+  assert.equal(world.npc.stats.hpCurrent, 90, "the NPC slice receives the damage");
   assert.equal(s.player.hp, 92, "the enemy counterattacks with its Personal Combat");
-  assert.equal(world.player.stats.hp, 92, "the main character slice receives the damage");
+  assert.equal(world.player.stats.hpCurrent, 92, "the main character slice receives the damage");
   assert.equal(s.round, 2);
   assert.equal(s.turn, "player");
 
@@ -107,10 +108,10 @@ function state(world) { return world.engine.state.modules.combat; }
   assert.equal(damage[1].depth, 2);
 
   // Defend consumes the next enemy attack; with armor 0 it reduces nothing.
-  const hpBeforeDefend = world.player.stats.hp;
+  const hpBeforeDefend = world.player.stats.hpCurrent;
   world.engine.fire({ type: "combat:action", data: { action: "defend" } });
   world.engine.flush();
-  assert.equal(world.player.stats.hp, hpBeforeDefend - 8);
+  assert.equal(world.player.stats.hpCurrent, hpBeforeDefend - 8);
   assert.equal(s.round, 3);
   assert.equal(s.turn, "player");
   assert.equal(s.defending, false);
@@ -118,10 +119,10 @@ function state(world) { return world.engine.state.modules.combat; }
 
   // The provisional defend formula: damage - armor * 2, clamped at zero.
   const armored = makeWorld(1002);
-  prepare(armored, { playerArmor: 3, enemyPc: 8 });
+  prepare(armored, { playerArmor: 3, enemyStr: 8 });
   armored.engine.fire({ type: "combat:action", data: { action: "defend" } });
   armored.engine.flush();
-  assert.equal(armored.player.stats.hp, 98, "3 armor blocks 6 of 8 damage");
+  assert.equal(armored.player.stats.hpCurrent, 98, "3 armor blocks 6 of 8 damage");
   const armoredHit = armored.events.filter((event) => event.type === "combat:damage").at(-1);
   assert.equal(armoredHit.data.amount, 2);
   assert.equal(armoredHit.data.reduction, 6);
@@ -132,7 +133,7 @@ function state(world) { return world.engine.state.modules.combat; }
   prepare(plated, { enemyArmor: 5 });
   plated.engine.fire({ type: "combat:action", data: { action: "attack" } });
   plated.engine.flush();
-  assert.equal(plated.npc.stats.hp, 95, "10 damage - 5 armor on a normal hit");
+  assert.equal(plated.npc.stats.hpCurrent, 95, "10 damage - 5 armor on a normal hit");
   const platedHit = plated.events.filter((event) => event.type === "combat:damage")
     .find((event) => event.data.targetId === plated.npc.id);
   assert.equal(platedHit.data.amount, 5);
@@ -148,7 +149,7 @@ function state(world) { return world.engine.state.modules.combat; }
   prepare(armed, { enemyArmor: 4, playerWeapon: longsword });
   armed.engine.fire({ type: "combat:action", data: { action: "attack" } });
   armed.engine.flush();
-  assert.equal(armed.npc.stats.hp, 87, "10 + 6 damage; 4 armor with 16% piercing rounds to 3");
+  assert.equal(armed.npc.stats.hpCurrent, 87, "10 + 6 damage; 4 armor with 16% piercing rounds to 3");
   const armedHit = armed.events.filter((event) => event.type === "combat:damage")
     .find((event) => event.data.targetId === armed.npc.id);
   assert.equal(armedHit.data.base, 16);
@@ -162,10 +163,10 @@ function state(world) { return world.engine.state.modules.combat; }
 
   // Below the Strength requirement the weapon is too heavy: no damage, no piercing.
   const heavy = makeWorld(1012);
-  prepare(heavy, { playerStrength: 5, enemyArmor: 4, playerWeapon: longsword });
+  prepare(heavy, { playerStr: 5, enemyArmor: 4, playerWeapon: longsword });
   heavy.engine.fire({ type: "combat:action", data: { action: "attack" } });
   heavy.engine.flush();
-  assert.equal(heavy.npc.stats.hp, 94, "a too-heavy weapon adds nothing; 4 armor still blocks");
+  assert.equal(heavy.npc.stats.hpCurrent, 99, "a too-heavy weapon adds nothing; 4 armor blocks 4 of 5 STR");
   const heavyHit = heavy.events.filter((event) => event.type === "combat:damage")
     .find((event) => event.data.targetId === heavy.npc.id);
   assert.equal(heavyHit.data.weapon, null);
@@ -177,12 +178,12 @@ function state(world) { return world.engine.state.modules.combat; }
   // The enemy's weapon works the same way on the counterattack.
   const enemyArmed = makeWorld(1013);
   prepare(enemyArmed, {
-    enemyPc: 8, enemyStrength: 10,
+    enemyStr: 8,
     enemyWeapon: { key: "iron_shortsword", name: "Iron Shortsword", rarity: "common", damage: 3, strength: 4, armorPiercing: 6 }
   });
   enemyArmed.engine.fire({ type: "combat:action", data: { action: "attack" } });
   enemyArmed.engine.flush();
-  assert.equal(enemyArmed.player.stats.hp, 89, "8 + 3 enemy damage");
+  assert.equal(enemyArmed.player.stats.hpCurrent, 89, "8 + 3 enemy damage");
   const counter = enemyArmed.events.filter((event) => event.type === "combat:damage")
     .find((event) => event.data.targetId === "main");
   assert.equal(counter.data.weapon.key, "iron_shortsword");
@@ -190,12 +191,12 @@ function state(world) { return world.engine.state.modules.combat; }
 
 
   const lethal = makeWorld(1003);
-  prepare(lethal, { enemyHp: 10, enemyPc: 8 });
-  const playerHpBeforeKill = lethal.player.stats.hp;
+  prepare(lethal, { enemyHp: 10, enemyStr: 8 });
+  const playerHpBeforeKill = lethal.player.stats.hpCurrent;
   lethal.engine.fire({ type: "combat:action", data: { action: "attack" } });
   lethal.engine.flush();
-  assert.equal(lethal.npc.stats.hp, 0);
-  assert.equal(lethal.player.stats.hp, playerHpBeforeKill, "a dead enemy does not counterattack");
+  assert.equal(lethal.npc.stats.hpCurrent, 0);
+  assert.equal(lethal.player.stats.hpCurrent, playerHpBeforeKill, "a dead enemy does not counterattack");
   assert.equal(state(lethal).active, false);
   assert.equal(state(lethal).winnerId, "main");
   assert.equal(state(lethal).round, 1);
@@ -203,13 +204,26 @@ function state(world) { return world.engine.state.modules.combat; }
 
   // Enemy lethal hit ends combat with the NPC as winner.
   const defeat = makeWorld(1004);
-  prepare(defeat, { playerHp: 5, enemyPc: 8, enemyHp: 100 });
+  prepare(defeat, { playerHp: 5, enemyStr: 8, enemyHp: 100 });
   defeat.engine.fire({ type: "combat:action", data: { action: "attack" } });
   defeat.engine.flush();
-  assert.equal(defeat.player.stats.hp, 0);
+  assert.equal(defeat.player.stats.hpCurrent, 0);
   assert.equal(state(defeat).active, false);
   assert.equal(state(defeat).winnerId, defeat.npc.id);
   assert.equal(state(defeat).winnerName, defeat.npc.name);
+
+  // DEX is a scaling factor: only points above the baseline matter.
+  assert.equal(world.combat.critChance(5), 0, "a starting human has no crit chance");
+  assert.equal(world.combat.dodgeChance(5), 0, "a starting human has no dodge chance");
+  assert.equal(world.combat.critChance(15), 0.2, "10 DEX above baseline is 20% crit");
+  assert.ok(Math.abs(world.combat.dodgeChance(20) - 0.225) < 1e-9, "15 DEX above baseline is 22.5% dodge");
+
+  // A quicker enemy takes the first turn.
+  const quick = makeWorld(1020);
+  prepare(quick, { enemyDex: 20, playerDex: 5 });
+  assert.equal(quick.player.stats.hpCurrent, 92, "the quick enemy attacks before the player");
+  assert.equal(state(quick).round, 2, "the enemy's first turn completes a round");
+  assert.equal(state(quick).turn, "player");
 
   // Invalid starts and actions are ignored.
   const invalid = makeWorld(1005);
@@ -218,7 +232,7 @@ function state(world) { return world.engine.state.modules.combat; }
   invalid.engine.flush();
   assert.equal(invalid.events.length, beforeInvalid, "actions before combat are ignored");
 
-  invalid.player.stats.hp = 0;
+  invalid.player.stats.hpCurrent = 0;
   invalid.engine.fire({
     type: "combat:start",
     data: { player: snap(invalid.player), enemy: snap(invalid.npc) }
@@ -242,7 +256,7 @@ function state(world) { return world.engine.state.modules.combat; }
 
   // Combat state survives save/load, and damage still reaches loaded characters.
   const loaded = makeWorld(1006);
-  prepare(loaded, { enemyHp: 30, enemyPc: 8 });
+  prepare(loaded, { enemyHp: 30, enemyStr: 8 });
   loaded.engine.fire({ type: "combat:action", data: { action: "attack" } });
   loaded.engine.flush();
 
@@ -254,12 +268,12 @@ function state(world) { return world.engine.state.modules.combat; }
   assert.equal(loadedState.modules.combat.player.hp, 92);
   assert.equal(loadedState.modules.combat.enemy.hp, 20);
   const loadedNpc = Object.values(loadedState.modules.characters.temp)[0];
-  assert.equal(loadedNpc.stats.hp, 20);
+  assert.equal(loadedNpc.stats.hpCurrent, 20);
 
   reloaded.engine.fire({ type: "combat:action", data: { action: "attack" } });
   reloaded.engine.flush();
   assert.equal(loadedState.modules.combat.enemy.hp, 10);
-  assert.equal(loadedNpc.stats.hp, 10);
+  assert.equal(loadedNpc.stats.hpCurrent, 10);
 
   // Reset clears combat and does not duplicate subscriptions.
   const beforeResetDamage = reloaded.events.filter((event) => event.type === "combat:damage").length;
@@ -279,11 +293,11 @@ function state(world) { return world.engine.state.modules.combat; }
   reloaded.player = resetPlayer;
   reloaded.npc = resetNpc;
 
-  prepare(reloaded, { enemyHp: 100, enemyPc: 8 });
+  prepare(reloaded, { enemyHp: 100, enemyStr: 8 });
   reloaded.engine.fire({ type: "combat:action", data: { action: "attack" } });
   reloaded.engine.flush();
   assert.equal(state(reloaded).enemy.hp, 90, "combat resolves once after reset");
-  assert.equal(resetNpc.stats.hp, 90, "damage reaches the new NPC");
+  assert.equal(resetNpc.stats.hpCurrent, 90, "damage reaches the new NPC");
   assert.equal(reloaded.events.filter((event) => event.type === "combat:damage").length,
     beforeResetDamage + 2, "one player attack and one enemy counter after reset");
 

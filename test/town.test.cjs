@@ -1,0 +1,259 @@
+/* Node tests for the town module: gold, room rental, sleep, dialogue and quests.
+   Run: node test/town.test.cjs */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+global.window = global;
+require("../engine.js");
+require("../characters/statsData.js");
+require("../characters/stats.js");
+require("../characters/data.js");
+require("../characters/bodyData.js");
+require("../characters/body.js");
+require("../characters/mainCharacterData.js");
+require("../characters/mainCharacter.js");
+require("../characters/characters.js");
+require("../locations/data.js");
+require("../locations/locations.js");
+require("../map/data.js");
+require("../map/map.js");
+require("../town/data.js");
+require("../town/town.js");
+
+const sites = MapData.world.locations;
+const siteKeys = new Set(sites.map((site) => site.key));
+
+// The locations module fetches event JSON relative to the project root.
+global.fetch = async (url) => {
+  const text = await fs.promises.readFile(path.join(__dirname, "..", url), "utf8");
+  return { ok: true, status: 200, json: async () => JSON.parse(text) };
+};
+
+// ----- content sanity -------------------------------------------------------------------
+assert.ok(TownData.venues.length >= 3, "the town has a tavern, guild and backstreets");
+assert.ok(TownData.npcs.length >= 3, "several townsfolk have dialogue");
+assert.ok(TownData.quests.length >= 2, "at least two quests are offered");
+const npcIds = new Set(TownData.npcs.map((npc) => npc.id));
+for (const venue of TownData.venues) {
+  assert.ok(siteKeys.has(venue.site), `${venue.key} points at a real map site`);
+  for (const id of venue.npcs) assert.ok(npcIds.has(id), `${venue.key} lists a known NPC`);
+  for (const id of venue.quests) assert.ok(TownData.quests.some((quest) => quest.id === id), `${venue.key} lists a known quest`);
+  for (const id of venue.services) assert.ok(TownData.services[id], `${venue.key} lists a known service`);
+}
+for (const npc of TownData.npcs) {
+  assert.ok(npc.greeting && npc.topics.length, `${npc.id} has a greeting and topics`);
+  assert.ok(siteKeys.has(npc.site), `${npc.id} stands at a real site`);
+}
+for (const quest of TownData.quests) {
+  assert.ok(siteKeys.has(quest.site), `${quest.id} is turned in at a real site`);
+  assert.ok(npcIds.has(quest.giver), `${quest.id} has a known giver`);
+  assert.ok(quest.objectives.length, `${quest.id} has objectives`);
+  for (const objective of quest.objectives) assert.ok(["kill", "visit", "talk"].includes(objective.type));
+  if (quest.rewards.skill) {
+    assert.ok(CharacterStats.skills.some((skill) => skill.key === quest.rewards.skill.key),
+      `${quest.id} rewards a real skill`);
+  }
+}
+
+function buildEngine(seed = 20261201) {
+  const engine = new Engine({ startDate: "1000-01-01T06:00:00Z", tickMinutes: 10, seed });
+  const main = createMainCharacterModule();
+  const characters = createCharactersModule();
+  const locations = createLocationsModule();
+  const map = createMapModule();
+  const town = createTownModule();
+  engine.register(main);
+  engine.register(characters);
+  engine.register(locations);
+  engine.register(map);
+  engine.register(town);
+  engine.fire({ type: "map:load" });
+  engine.flush();
+  const character = main.save({ name: "Town Tester", gender: "female", age: 26 });
+  engine.flush();
+  return { engine, main, characters, locations, map, town, character };
+}
+
+async function visit(world, siteKey) {
+  const id = world.engine.state.modules.map.sites[siteKey];
+  assert.ok(id, `the map knows ${siteKey}`);
+  await world.locations.visit(id);
+  world.engine.flush();
+}
+
+(async () => {
+  // ----- gold ------------------------------------------------------------------------
+  {
+    const world = buildEngine();
+    assert.equal(world.character.gold, 25, "a new character starts with 25 gold");
+    const events = [];
+    world.engine.on("event:mainCharacter:goldChanged", (e) => events.push(e));
+    world.main.addGold(5, "test");
+    world.engine.flush();
+    assert.equal(world.character.gold, 30);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].data.amount, 5);
+    assert.equal(world.main.spendGold(12, "test"), true);
+    world.engine.flush();
+    assert.equal(world.character.gold, 18);
+    assert.equal(world.main.spendGold(999, "test"), false, "you cannot spend gold you do not have");
+    world.engine.flush();
+    assert.equal(world.character.gold, 18);
+  }
+
+  // ----- rent a room and sleep -------------------------------------------------------
+  {
+    const world = buildEngine(100);
+    await visit(world, "broken_wheel");
+    assert.equal(world.town.venueView("broken_wheel").name, "The Broken Wheel");
+    world.character.stats.hpCurrent = 40;
+    const minutesBefore = world.engine.now.minutes;
+    const rented = [];
+    world.engine.on("event:town:roomRented", (e) => rented.push(e));
+    const rent = world.town.service("broken_wheel", "rent_room");
+    world.engine.flush();
+    assert.equal(rent.ok, true);
+    assert.equal(world.character.gold, 15, "a room costs 10 gold");
+    assert.equal(world.town.roomRented(), true);
+    assert.equal(rented.length, 1);
+
+    const slept = [];
+    world.engine.on("event:town:slept", (e) => slept.push(e));
+    const sleep = world.town.service("broken_wheel", "sleep");
+    world.engine.flush();
+    assert.equal(sleep.ok, true);
+    assert.equal(world.town.roomRented(), false, "sleeping uses the room");
+    assert.equal(world.character.stats.hpCurrent, world.character.stats.hpMax, "sleep restores all health");
+    assert.equal(world.engine.now.minutes - minutesBefore, 1440, "sleeping advances one full day");
+    assert.equal(slept.length, 1);
+    assert.ok(slept[0].data.after > slept[0].data.before);
+  }
+
+  // ----- no room, no sleep; no gold, no room -----------------------------------------
+  {
+    const world = buildEngine(101);
+    await visit(world, "broken_wheel");
+    const early = world.town.service("broken_wheel", "sleep");
+    assert.equal(early.ok, false);
+    assert.equal(early.reason, "no_room");
+
+    world.character.gold = 5;
+    const poor = world.town.service("broken_wheel", "rent_room");
+    world.engine.flush();
+    assert.equal(poor.ok, false);
+    assert.equal(poor.reason, "gold");
+    assert.equal(world.town.roomRented(), false);
+    assert.equal(world.character.gold, 5, "a failed rent spends nothing");
+  }
+
+  // ----- backstreet trouble and the bandit bounty ------------------------------------
+  {
+    const world = buildEngine(202);
+    await visit(world, "broken_wheel");
+    const accepted = world.town.acceptQuest("bandit_bounty");
+    world.engine.flush();
+    assert.equal(accepted.status, "active");
+    await visit(world, "greywatch_backstreets");
+
+    const trouble = world.town.service("greywatch_backstreets", "look_for_trouble");
+    world.engine.flush();
+    assert.equal(trouble.ok, true);
+    assert.ok(trouble.count >= 1, "at least one bandit appears");
+    let enemies = world.town.enemiesFor("greywatch_backstreets");
+    assert.ok(enemies.length >= 1, "the spawned bandits are tracked at the site");
+    for (const enemy of enemies) {
+      const npc = world.engine.state.modules.characters.temp[enemy.id];
+      assert.ok(npc, "the bandit exists in Temporary Spawn");
+      assert.equal(npc.source, "backstreets");
+      assert.ok(npc.level >= 1 && npc.level <= 2, "backstreet bandits are weak");
+      assert.equal(npc.archetype.key, "bandit");
+    }
+
+    let guard = 0;
+    while (world.town.questView("bandit_bounty").status === "active" && guard++ < 6) {
+      for (const enemy of world.town.enemiesFor("greywatch_backstreets")) {
+        world.engine.fire({
+          type: "combat:ended",
+          data: { winnerId: "main", winnerName: "Town Tester", loserId: enemy.id, loserName: enemy.name, rounds: 2 }
+        });
+        world.engine.flush();
+      }
+      if (world.town.questView("bandit_bounty").status === "active") {
+        world.town.service("greywatch_backstreets", "look_for_trouble");
+        world.engine.flush();
+      }
+    }
+    assert.equal(world.town.questView("bandit_bounty").status, "ready", "two kills finish the bounty");
+    await visit(world, "broken_wheel");
+
+    const goldBefore = world.character.gold;
+    const skillBefore = world.character.skills.swords;
+    const done = world.town.turnInQuest("bandit_bounty");
+    world.engine.flush();
+    assert.equal(done.status, "done");
+    assert.equal(world.character.gold, goldBefore + 30, "the bounty pays 30 gold");
+    assert.ok(world.character.skills.swords > skillBefore, "the bounty trains swords");
+    assert.equal(world.town.activeQuests().some((quest) => quest.id === "bandit_bounty"), false);
+  }
+
+  // ----- dialogue and the cross-venue errand -----------------------------------------
+  {
+    const world = buildEngine(303);
+    await visit(world, "greywatch_backstreets");
+    world.town.acceptQuest("backstreet_rumour");
+    world.engine.flush();
+
+    const dialogue = world.town.talk("nell");
+    world.engine.flush();
+    assert.ok(dialogue && dialogue.name === "Nell");
+    assert.ok(dialogue.options.length >= 2);
+    const topic = world.town.topic("nell", "errand");
+    world.engine.flush();
+    assert.match(topic.text, /Garrick/);
+    assert.equal(topic.questId, "backstreet_rumour");
+
+    await visit(world, "hunters_guild");
+    const garrick = world.town.talk("garrick");
+    world.engine.flush();
+    assert.ok(garrick && garrick.name === "Garrick Thorne");
+    assert.equal(world.town.questView("backstreet_rumour").status, "ready", "talking to Garrick completes the errand");
+
+    await visit(world, "greywatch_backstreets");
+    const goldBefore = world.character.gold;
+    world.town.turnInQuest("backstreet_rumour");
+    world.engine.flush();
+    assert.equal(world.character.gold, goldBefore + 10);
+  }
+
+  // ----- save/load keeps the town state ----------------------------------------------
+  {
+    const world = buildEngine(404);
+    await visit(world, "broken_wheel");
+    world.town.service("broken_wheel", "rent_room");
+    world.town.acceptQuest("bandit_bounty");
+    await visit(world, "greywatch_backstreets");
+    world.engine.flush();
+    const saved = world.engine.serialize();
+    const gold = world.character.gold;
+
+    const other = buildEngine(505);
+    other.engine.load(saved);
+    other.engine.flush();
+    const loadedCharacter = other.engine.state.modules.mainCharacter.character;
+    assert.equal(loadedCharacter.gold, gold, "gold survives the save");
+    assert.equal(other.town.roomRented(), true, "a rented room survives the save");
+    assert.equal(other.town.questView("bandit_bounty").status, "active", "accepted quests survive the save");
+    assert.equal(other.town.talkedTo("mara"), false);
+  }
+
+  for (const file of ["../town/town.js", "../town/data.js"]) {
+    const text = fs.readFileSync(path.join(__dirname, file), "utf8");
+    assert.ok(!/Math\.random/.test(text), `${file} must not use Math.random`);
+  }
+
+  console.log("town test passed");
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

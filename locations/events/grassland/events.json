@@ -10,11 +10,11 @@
       "text": "A thicket of ripe berries grows beside the path. You eat your fill and pocket a handful for later.",
       "effects": [
         {
-          "stat": "stamina",
+          "stat": "hpCurrent",
           "delta": 8
         },
         {
-          "stat": "hp",
+          "stat": "hpCurrent",
           "delta": 2
         }
       ]

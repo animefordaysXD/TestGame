@@ -68,7 +68,7 @@ Tests currently cover:
   clamping, `setRelation`/`adjustRelation` events, level clamping, spawn metadata,
   source-filtered clearing, legacy relation/level migration.
 - `test/main-character.test.cjs` — validation, image handling, base stats, effects,
-  legacy stamina migration, save/load, reset, folder mirror.
+  legacy stat migration, save/load, reset, folder mirror.
 - `test/creator.test.cjs` — background/origin/focus stats and kits, preview without state,
   profile validation, event order, profile edits, save/load and reset.
 - `test/tutorial.test.cjs` — four-step progress, event signals, idempotence, completion,
@@ -132,10 +132,11 @@ Tests currently cover:
 | `mainCharacter` | `character` | one player character, profile image, base stats, optional starting-build metadata, JSON mirror |
 | `creator` | `lastCreated` | data-driven background/origin/focus choices that set starting stats and equipment |
 | `equipment` | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; rarity tiers; sums worn armor into the character stat |
-| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | basic player-first duels; weapon damage, Strength gating and armor piercing; Attack/Defend |
+| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | DEX-ordered duels; STR damage, DEX crit/dodge, Strength-gated weapons, armor piercing; Attack/Defend |
 | `locations` | `seed`, `createdAt`, `nextId`, `locations{}` (with `connections[]`), `currentId` | procedural locations with hostility/level, travel graph, visit rolls, JSON mirror |
 | `encounters` | `enemies{}`, `lastVisit`, `lastLoot` | hostility-scaled hostile spawns on visit and hostility-scaled loot on a winning fight |
 | `map` | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | static authored world: loads sites/routes once and generates procedural landmark interiors on first visit |
+| `town` | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venue services, gold, room rental/sleep, dialogue and kill/visit/talk quests |
 | `tutorial` | `started`, `steps{}`, `updatedAtTick`, `completedAtTick` | persistent opening checklist: create, arrive, first action, reach the tavern |
 | `game` | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, actions/victories/defeats | journal, exploration record and fight count for the game page |
 | `actions` | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | five area actions with costs, outcomes, time and route-aware Travel |
@@ -181,6 +182,25 @@ directly; see the content-editor section below.
 - The Travel destination in the starting town defaults to the tavern, so the tutorial's last
   step is one click away. Completing the tutorial does not gate the rest of the game.
 
+### Town, gold and quests
+
+- Three town sites hang off `greywatch_village`: `broken_wheel` (tavern),
+  `hunters_guild` and `greywatch_backstreets`, each one league away.
+- `town/data.js` holds venues, services, NPC dialogue and quests. `town/town.js` owns
+  `town` and exposes `venueView`, `service`, `talk`, `topic`, `acceptQuest` and
+  `turnInQuest`.
+- Gold is `character.gold` (default `MainCharacterData.startingGold` = 25).
+  `mainCharacter` exposes `gold()`, `addGold`, `spendGold`, `restoreHp`, `trainSkill` and
+  `adjustReputation`; the town uses them for rent, sleep and rewards.
+- **Rent a room** costs 10 gold. **Sleep** requires a rented room, restores all health and
+  advances exactly 1440 minutes (one day at the default tick). It clears the room.
+- **Look for trouble** at the backstreets clears old `backstreets` spawns, then spawns
+  1-3 level 1-2 bandits as Temporary Spawn. They appear under Threats and are matched to
+  the bandit bounty by spawn source.
+- Quests live in `town/data.js`; `kill` uses spawn metadata, `visit` uses the map site and
+  `talk` uses the NPC id. Turn-in at the quest site grants gold, reputation and skill
+  points.
+
 ### Game page and debug split
 
 - `index.html` is the player-facing game: a dark medieval landing/creator screen, then a
@@ -204,15 +224,18 @@ directly; see the content-editor section below.
 - Name, gender, age, optional profile image.
 - Uploaded images are centre-cropped to 256 px and stored as WebP/PNG data URLs; a
   missing image gets a generated SVG initials avatar.
-- Every character (main and NPC) has the same ten base stats from
-  `characters/statsData.js`: HP, Stamina, Mana, Strength, War, Diplomacy, Personal Combat,
-  Money Management, Intrigue and Intelligence, plus an `armor` equipment stat. Resources
-  are HP 0-100, Stamina 0-100 and Mana 0-50; skills are 1-20; armor is 0-100 and starts
-  at 0. Main starts full/10; NPCs roll their values.
-- Stats live in `character.stats`; resources also store `hpMax`, `staminaMax` and
-  `manaMax`. Old saves with top-level `stamina` are migrated on load.
-- `location:event` effects with `{ stat, delta }` can change any non-equipment base stat;
-  the module emits `mainCharacter:statChanged` at `depth + 1`. Armor is ignored here.
+- Every character (main and NPC) uses the same model from `characters/statsData.js`, with
+  rules in `characters/stats.js`: seven spendable stats (HP, STR, DEX, INT, CUN, CHA, WIL),
+  a Current HP resource, and derived Max HP / Armor. Humans start at 5 in every spendable
+  stat with 100 base HP (`maxHp = 100 + hp * 10` → 150) and 0 base armor.
+- Characters also carry six 0-100 hidden-valued skills, visible as tiers, plus
+  `hiddenStats` (reputation, hiddenReputation and NPC-only corruption). Levels grant 3
+  points each; generated NPCs allocate `(level - 1) * 3` through an archetype.
+- Stats live in `character.stats`; Current HP is `stats.hpCurrent`, derived Max HP is
+  `stats.hpMax`, and worn armor is mirrored into `character.equippedArmor` and `stats.armor`.
+  `CharacterStats.normalise` migrates old keys and levels on load.
+- `location:event` effects with `{ stat, delta }` can change the spendable stats or Current
+  HP; the module emits `mainCharacter:statChanged` at `depth + 1`. Derived stats are ignored.
 - `action:resolved` effects use the same clamping path (`applyActionEffects`), so action
   costs and outcomes can change any non-equipment stat; `eventId` is the action id.
 - `travel:event` effects use the same path (`applyTravelEffects`), so an interrupted
@@ -259,11 +282,13 @@ directly; see the content-editor section below.
   the log limit. `combat/combat.js` owns the turn flow.
 - The UI starts a duel from an NPC card's **Fight** button. It sends main/NPC snapshots
   in `combat:start`; the module never reads another module's slice.
-- The player always moves first. **Attack** deals Personal Combat damage plus the
-  equipped weapon's damage (when Strength meets its requirement); a surviving enemy
-  immediately counterattacks. **Defend** braces for that counterattack.
-- `combat:damage` is applied to the real main/NPC slices by their modules. Lethal player
-  hits skip the counterattack; 0 HP ends the fight with `combat:ended`.
+- The quicker combatant moves first (equal DEX favours the player). **Attack** deals STR
+  damage plus the equipped weapon's damage (when STR meets its requirement); DEX above the
+  baseline adds crit and dodge. A surviving enemy immediately counterattacks. **Defend**
+  braces for that counterattack.
+- `combat:damage` is applied to the real main/NPC slices by their modules; `combat:dodged`
+  carries no damage. Lethal player hits skip the counterattack; 0 HP ends the fight with
+  `combat:ended`.
 - Armor reduces every hit and Defend doubles that reduction. A weapon's armor piercing
   shrinks the target's effective armor before the reduction. Armor is written by the
   equipment module; with no armor equipped it blocks nothing.
@@ -801,7 +826,7 @@ UI Import save file
 2. Give travel interruptions choices (press on, turn back, fight) through new request/event
    pairs; keep travel resolution modular.
 3. Use stats in action and event checks (success/chance based on skill and difficulty)
-   and add requirements such as minimum stamina or a needed item.
+   and add requirements such as a minimum skill or a needed item.
 4. Expand equipment: NPC loadouts and loot tables that call `equipment:add` with a rarity
    filter or `equipment:remove`; inventory limits and maybe more slots. Keep the
    armor-to-stat bridge event-based.

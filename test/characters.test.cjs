@@ -5,14 +5,21 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/data.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/characters.js");
 
 const STAT_DEFS = CharacterStatsData.stats;
-assert.equal(STAT_DEFS.length, 11, "ten base stats plus armor are defined");
-assert.equal(new Set(STAT_DEFS.map((def) => def.key)).size, 11, "stat keys are unique");
+assert.equal(STAT_DEFS.length, 10, "seven spendable stats, one resource and two derived stats are defined");
+assert.equal(new Set(STAT_DEFS.map((def) => def.key)).size, 10, "stat keys are unique");
+assert.equal(CharacterStats.spendableKeys.length, 7, "seven spendable main stats");
+assert.deepEqual(CharacterStats.spendableKeys, ["hp", "str", "dex", "int", "cun", "cha", "wil"]);
+assert.equal(CharacterStats.statDefs.filter((def) => def.kind === "derived").length, 2, "Max HP and Armor are derived");
+assert.equal(CharacterStats.skills.length, 6, "six starting skills are defined");
+assert.equal(CharacterStats.skillTiers.length, 7, "seven display tiers are defined");
+assert.equal(CharacterStats.archetypes.length, 4, "four NPC archetypes are defined");
 
 const BODY_PARTS = CharacterBodyData.parts;
 assert.deepEqual(BODY_PARTS.map((part) => part.key), [
@@ -61,12 +68,28 @@ function assertStats(stats, label) {
   for (const def of STAT_DEFS) {
     const value = stats[def.key];
     assert.ok(Number.isInteger(value), `${label} ${def.key} is an integer`);
-    assert.ok(value >= def.min && value <= def.max, `${label} ${def.key} is in range`);
-    if (def.kind === "resource") {
-      assert.equal(stats[def.key + "Max"], def.max, `${label} ${def.key}Max matches the definition`);
-      assert.ok(value <= stats[def.key + "Max"], `${label} ${def.key} does not exceed its max`);
+    if (def.kind === "spendable") {
+      assert.ok(value >= def.min && value <= def.max, `${label} ${def.key} is in range`);
+    } else if (def.kind === "resource") {
+      assert.ok(value >= 0 && value <= stats.hpMax, `${label} ${def.key} is inside Max HP`);
+    } else {
+      assert.ok(value >= def.min, `${label} ${def.key} is at or above its minimum`);
     }
   }
+  assert.equal(stats.hpMax, 100 + stats.hp * 10, `${label} Max HP follows base 100 + HP x 10`);
+}
+
+function assertSkills(character, label) {
+  for (const def of CharacterStats.skills) {
+    const value = character.skills[def.key];
+    assert.ok(Number.isInteger(value), `${label} skill ${def.key} is an integer`);
+    assert.ok(value >= 0 && value <= 100, `${label} skill ${def.key} is 0-100`);
+    assert.ok(CharacterStats.skillTier(value).label, `${label} skill ${def.key} resolves a tier`);
+  }
+  for (const def of CharacterStats.hiddenDefs) {
+    assert.ok(Number.isInteger(character.hiddenStats[def.key]), `${label} hidden stat ${def.key} is an integer`);
+  }
+  assert.ok(character.hiddenStats.corruption !== undefined, `${label} NPCs carry corruption`);
 }
 
 function assertBody(body, label, statuses = {}) {
@@ -118,8 +141,12 @@ function makeEngine(seed) {
       `NPC behavior ${axis.key} is in range`);
   }
   assertStats(first.stats, "NPC");
+  assertSkills(first, "NPC");
   assertBody(first.body, "NPC");
   assert.equal(first.stats.armor, 0, "armor starts at 0");
+  assert.equal(first.stats.hpCurrent, first.stats.hpMax, "NPCs start at full health");
+  assert.ok(first.race === "human", "NPCs default to the human race");
+  assert.ok(first.archetype && CharacterStats.archetypeFor(first.archetype.key), "NPCs store a known stat archetype");
   assert.deepEqual(first.relation, { value: 0, type: "neutral" }, "NPCs start with a neutral relation");
   assert.equal(first.level, 1, "NPCs start at level 1");
   assert.equal(spawnedEvents[0].data.level, 1);
@@ -133,14 +160,30 @@ function makeEngine(seed) {
   assertStats(second.stats, "second NPC");
   assertBody(second.body, "second NPC");
 
+  // A leveled NPC spends (level - 1) * 3 points through its archetype weights.
+  const veteran = characters.spawn(0, { level: 6, archetype: "knight" });
+  engine.flush();
+  assert.equal(veteran.level, 6);
+  assert.equal(veteran.statPointsSpent, 15, "level 6 has 15 spent points");
+  const spent = CharacterStats.spendableKeys.reduce((sum, key) => sum + (veteran.stats[key] - 5), 0);
+  assert.equal(spent, 15, "the archetype spends the whole budget");
+  assert.ok(veteran.stats.str > 5 && veteran.stats.hp > 5, "a knight grows STR and HP");
+  assert.equal(veteran.stats.armor, 0, "level points never buy Armor");
+
+  const lord = characters.spawn(0, { level: 8, archetype: "scheming_lord" });
+  engine.flush();
+  assert.equal(lord.statPointsSpent, 21);
+  assert.ok(lord.stats.int > 5 && lord.stats.cun > 5 && lord.stats.cha > 5, "a scheming lord grows INT, CUN and CHA");
+  assert.ok(lord.stats.int >= lord.stats.str, "the lord's focus outgrows STR");
+
   // Combat damage is applied to the NPC named by the event.
-  const hpBeforeCombat = second.stats.hp;
+  const hpBeforeCombat = second.stats.hpCurrent;
   engine.fire({ type: "combat:damage", data: { targetId: second.id, amount: 5 } });
   engine.flush();
-  assert.equal(second.stats.hp, hpBeforeCombat - 5, "combat:damage lowers NPC HP");
+  assert.equal(second.stats.hpCurrent, hpBeforeCombat - 5, "combat:damage lowers NPC current HP");
   engine.fire({ type: "combat:damage", data: { targetId: second.id, amount: 500 } });
   engine.flush();
-  assert.equal(second.stats.hp, 0, "NPC HP clamps at zero");
+  assert.equal(second.stats.hpCurrent, 0, "NPC HP clamps at zero");
 
   // Same seed and same calls produce the same character, including stats.
   const replay = makeEngine(4242);
@@ -161,7 +204,7 @@ function makeEngine(seed) {
   characters.clearTemp();
   engine.flush();
   assert.deepEqual(engine.state.modules.characters.temp, {});
-  assert.deepEqual(cleared.at(-1).data.ids, [second.id, third.id]);
+  assert.deepEqual(cleared.at(-1).data.ids, [second.id, veteran.id, lord.id, third.id]);
 
   // Reset keeps one subscription and clears the slice.
   const beforeReset = spawnedEvents.length;
@@ -179,32 +222,39 @@ function makeEngine(seed) {
   const legacyNamed = legacySave.modules.characters.named;
   const legacyTemp = legacySave.modules.characters.temp;
   const oldNpc = { ...Object.values(legacyTemp)[0] };
-  delete oldNpc.stats;
-  delete oldNpc.personality;
-  delete oldNpc.behavior;
-  delete oldNpc.body;
-  delete oldNpc.relation;
-  delete oldNpc.level;
+  oldNpc.stats = {
+    hp: 80, hpMax: 100, stamina: 60, mana: 40, armor: 8,
+    strength: 12, war: 9, diplomacy: 7, personalCombat: 11,
+    moneyManagement: 3, intrigue: 4, intelligence: 15
+  };
+  oldNpc.level = 5;
+  oldNpc.archetype = { key: "bandit", label: "Bandit" };
+  delete oldNpc.skills;
+  delete oldNpc.hiddenStats;
   legacyNamed.npc_9001 = oldNpc;
   legacyTemp.npc_9002 = {
     ...oldNpc, id: "npc_9002", name: "Old Timer",
     body: { parts: { head: { status: "scarred" } } }
   };
-  delete legacyTemp.npc_9002.stats;
-  delete legacyTemp.npc_9002.personality;
-  delete legacyTemp.npc_9002.behavior;
 
   const loaded = makeEngine(123);
   loaded.engine.load(legacySave);
   const migrated = loaded.engine.state.modules.characters.named.npc_9001;
   assertStats(migrated.stats, "legacy NPC");
+  assertSkills(migrated, "legacy NPC");
   assertBody(migrated.body, "legacy NPC");
-  assert.equal(migrated.stats.hp, 100);
-  assert.equal(migrated.stats.stamina, 100);
-  assert.equal(migrated.stats.mana, 50);
-  assert.equal(migrated.stats.armor, 0);
-  assert.equal(migrated.stats.war, 10);
-  assert.equal(migrated.stats.intelligence, 10);
+  assert.equal(migrated.stats.hpCurrent, 80, "old current HP becomes the resource HP");
+  assert.equal(migrated.stats.str, 14, "old Strength maps to STR, then the level points apply");
+  assert.equal(migrated.stats.int, 15, "old Intelligence maps to INT");
+  assert.equal(migrated.stats.cun, 8, "old Intrigue maps to CUN plus the bandit allocation");
+  assert.equal(migrated.stats.cha, 7, "old Diplomacy maps to CHA");
+  assert.equal(migrated.stats.armor, 8, "old armor is carried into equippedArmor");
+  assert.equal(migrated.stats.hpMax, 150, "Max HP is derived from the race plus HP points");
+  assert.equal(migrated.level, 5, "the saved level survives");
+  assert.equal(migrated.statPointsSpent, 12, "legacy levels allocate their 3 points per level");
+  assert.equal(migrated.archetype.key, "bandit", "the saved archetype drives the allocation");
+  assert.equal(migrated.stats.stamina, undefined, "removed stats are not kept");
+  assert.equal(migrated.stats.mana, undefined, "removed stats are not kept");
   assert.equal(migrated.traits.length, 5, "legacy personality traits survive");
   assert.ok(migrated.personality && migrated.personality.id, "legacy NPCs get a personality archetype");
   assert.ok(PERSONALITIES.some((profile) => profile.id === migrated.personality.id),
@@ -213,7 +263,6 @@ function makeEngine(seed) {
     assert.ok(Number.isInteger(migrated.behavior[axis.key]), `legacy NPC behavior has ${axis.key}`);
   }
   assert.deepEqual(migrated.relation, { value: 0, type: "neutral" }, "legacy NPCs get the default relation");
-  assert.equal(migrated.level, 1, "legacy NPCs get the default level");
 
   const partialBody = loaded.engine.state.modules.characters.temp.npc_9002;
   assertBody(partialBody.body, "partial-body NPC", { head: "scarred" });

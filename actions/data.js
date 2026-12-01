@@ -23,21 +23,21 @@ window.LocationActionsData = {
       "name": "Scout",
       "description": "Survey the area for landmarks and danger.",
       "timeMinutes": 30,
-      "costs": [{ "stat": "stamina", "delta": -5 }],
+      "costs": [{ "stat": "hpCurrent", "delta": -5 }],
       "outcomes": [
         {
           "id": "scout_landmarks",
           "name": "Useful landmarks",
           "weight": 2,
           "text": "You map the ground and commit the landmarks to memory.",
-          "effects": [{ "stat": "intelligence", "delta": 1 }]
+          "effects": [{ "stat": "int", "delta": 1 }]
         },
         {
           "id": "scout_tracks",
           "name": "Tracks in the ground",
           "weight": 2,
           "text": "Old tracks reveal who has passed this way.",
-          "effects": [{ "stat": "intrigue", "delta": 1 }]
+          "effects": [{ "stat": "cun", "delta": 1 }]
         },
         {
           "id": "scout_nothing",
@@ -53,14 +53,14 @@ window.LocationActionsData = {
       "name": "Scavenge",
       "description": "Search for supplies, tracks, or useful details.",
       "timeMinutes": 30,
-      "costs": [{ "stat": "stamina", "delta": -5 }],
+      "costs": [{ "stat": "hpCurrent", "delta": -5 }],
       "outcomes": [
         {
           "id": "scavenge_waterskin",
           "name": "A waterskin",
           "weight": 2,
           "text": "You find a mostly full waterskin in the brush.",
-          "effects": [{ "stat": "stamina", "delta": 5 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 5 }]
         },
         {
           "id": "scavenge_armor",
@@ -91,14 +91,14 @@ window.LocationActionsData = {
           "name": "A deep rest",
           "weight": 1,
           "text": "You find a quiet corner and recover properly.",
-          "effects": [{ "stat": "stamina", "delta": 20 }, { "stat": "hp", "delta": 5 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 20 }, { "stat": "hpCurrent", "delta": 5 }]
         },
         {
           "id": "rest_light",
           "name": "A short rest",
           "weight": 2,
           "text": "You sit for a while and recover some strength.",
-          "effects": [{ "stat": "stamina", "delta": 10 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 10 }]
         }
       ]
     },
@@ -107,14 +107,14 @@ window.LocationActionsData = {
       "name": "Hunt",
       "description": "Look for game or other food.",
       "timeMinutes": 60,
-      "costs": [{ "stat": "stamina", "delta": -10 }],
+      "costs": [{ "stat": "hpCurrent", "delta": -10 }],
       "outcomes": [
         {
           "id": "hunt_game",
           "name": "Game",
           "weight": 2,
           "text": "You bring down small game and make a meal of it.",
-          "effects": [{ "stat": "hp", "delta": 5 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 5 }]
         },
         {
           "id": "hunt_nothing",
@@ -128,7 +128,7 @@ window.LocationActionsData = {
           "name": "A bad fall",
           "weight": 1,
           "text": "You slip on broken ground and come back bruised.",
-          "effects": [{ "stat": "hp", "delta": -8 }]
+          "effects": [{ "stat": "hpCurrent", "delta": -8 }]
         }
       ]
     },
@@ -137,7 +137,7 @@ window.LocationActionsData = {
       "name": "Travel",
       "description": "Set out for another location; the journey can be interrupted.",
       "timeMinutes": 30,
-      "costs": [{ "stat": "stamina", "delta": -5 }],
+      "costs": [{ "stat": "hpCurrent", "delta": -5 }],
       "outcomes": [],
       "requiresDestination": true,
       "travelText": "You break camp and set out; the road may have other plans."

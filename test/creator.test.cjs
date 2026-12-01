@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -49,28 +50,41 @@ const preview = creator.preview(draft);
 assert.equal(preview.background.key, "soldier");
 assert.equal(preview.origin.key, "frontier");
 assert.equal(preview.focus.key, "blade");
-assert.equal(preview.stats.hp, 80, "resources start at the configured percentage");
-assert.equal(preview.stats.hpMax, 100);
-assert.equal(preview.stats.mana, 40, "mana starts at 80% of 50");
-assert.equal(preview.stats.stamina, 77, "soldier -5 and frontier +2 apply to starting stamina");
-assert.equal(preview.stats.strength, 14, "soldier +2, frontier +1 and blade +1 apply");
-assert.equal(preview.stats.personalCombat, 14, "soldier +2 and blade +2 apply");
+assert.equal(preview.stats.hp, 6, "soldier +1 and the human base 5");
+assert.equal(preview.stats.hpMax, 160, "Max HP = base 100 + 6 HP points x 10");
+assert.equal(preview.stats.hpCurrent, 160, "a new character starts at full health");
+assert.equal(preview.stats.str, 9, "soldier +2 and blade +2 apply");
+assert.equal(preview.stats.dex, 7, "frontier +1 and blade +1 apply");
+assert.equal(preview.stats.int, 5);
+assert.equal(preview.stats.cun, 5);
+assert.equal(preview.stats.cha, 4, "soldier -1 CHA applies");
+assert.equal(preview.stats.wil, 7, "soldier +1 and frontier +1 apply");
+assert.equal(preview.stats.armor, 0, "armor is derived, not a starting stat");
+assert.equal(preview.skills.swords, 20, "soldier 12 + blade 8");
+assert.equal(preview.skills.shield, 12, "soldier 8 + blade 4");
+assert.equal(preview.skills.bow, 5, "frontier trains the bow");
+assert.equal(preview.skills.farming, 4, "frontier trains farming");
+assert.equal(preview.skills.spears, 0, "untrained skills start at 0");
 assert.deepEqual(preview.equipment, ["chain_shirt", "iron_shortsword", "leather_cap"],
   "background and origin equipment are combined in order");
 assert.equal(engine.state.modules.mainCharacter.character, null, "preview creates no character");
 assert.equal(Object.keys(engine.state.modules.equipment.items).length, 0, "preview grants no equipment");
 
-// Every shipped combination produces valid, JSON-safe stats.
-const statDefs = CharacterStatsData.stats;
+// Every shipped combination produces valid, JSON-safe stats and skills.
 for (const background of CharacterCreatorData.backgrounds)
   for (const origin of CharacterCreatorData.origins)
     for (const focus of CharacterCreatorData.focuses) {
       const p = creator.preview({ background: background.key, origin: origin.key, focus: focus.key });
-      for (const def of statDefs) {
+      for (const def of CharacterStats.spendableDefs) {
         const value = p.stats[def.key];
         assert.ok(Number.isInteger(value), `${background.key}/${origin.key}/${focus.key}: ${def.key} is an integer`);
-        const max = def.kind === "resource" ? p.stats[def.key + "Max"] : def.max;
-        assert.ok(value >= def.min && value <= max, `${background.key}/${origin.key}/${focus.key}: ${def.key} stays in range`);
+        assert.ok(value >= def.min && value <= def.max, `${background.key}/${origin.key}/${focus.key}: ${def.key} stays in range`);
+      }
+      assert.equal(p.stats.hpMax, 100 + p.stats.hp * 10, "derived Max HP follows the formula");
+      for (const def of CharacterStats.skills) {
+        const value = p.skills[def.key];
+        assert.ok(Number.isInteger(value) && value >= 0 && value <= 100,
+          `${background.key}/${origin.key}/${focus.key}: skill ${def.key} stays 0-100`);
       }
       assert.ok(p.equipment.length <= CharacterCreatorData.settings.maxStartingItems, "the starting kit stays under the cap");
     }
@@ -98,8 +112,10 @@ act(engine, "creator:create", { draft });
 const character = engine.state.modules.mainCharacter.character;
 assert.ok(character, "creator:create saves the main character");
 assert.equal(character.name, "Aria Vale");
-assert.equal(character.stats.stamina, preview.stats.stamina, "the created character keeps the previewed stats");
-assert.equal(character.stats.strength, preview.stats.strength);
+assert.equal(character.stats.str, preview.stats.str, "the created character keeps the previewed stats");
+assert.equal(character.stats.hpMax, preview.stats.hpMax);
+assert.deepEqual(character.skills, preview.skills, "the created character keeps the previewed skills");
+assert.equal(character.stats.hpCurrent, character.stats.hpMax, "the character starts at full health");
 assert.equal(character.creator.background, "soldier");
 assert.equal(character.creator.backgroundName, "Soldier");
 assert.equal(character.creator.origin, "frontier");
@@ -117,12 +133,14 @@ assert.deepEqual(items.map((item) => item.key).sort(), preview.equipment.slice()
 assert.ok(items.every((item) => item.equipped), "free starting gear auto-equips");
 assert.equal(equipment.equippedWeapon().key, "iron_shortsword");
 assert.equal(equipment.totalArmor(), 5, "chain shirt plus leather cap is worn");
-assert.equal(character.stats.armor, 5, "equipment mirrors armor into the character");
+assert.equal(character.stats.armor, 5, "equipment mirrors worn armor into the derived Armor stat");
+assert.equal(character.stats.hpMax, 160, "equipment does not change Max HP");
 
 // ----- profile edits keep the build -----
 mainCharacter.save({ name: "Aria Vale", gender: "female", age: 28 });
 engine.flush();
-assert.equal(character.stats.stamina, preview.stats.stamina, "profile edits do not reset starting stats");
+assert.equal(character.stats.str, preview.stats.str, "profile edits do not reset starting stats");
+assert.deepEqual(character.skills, preview.skills, "profile edits keep the trained skills");
 assert.equal(character.creator.background, "soldier", "profile edits keep creator metadata");
 assert.equal(Object.keys(engine.state.modules.equipment.items).length, preview.equipment.length,
   "profile edits do not add equipment");
@@ -132,7 +150,9 @@ const saved = engine.serialize();
 const engine2 = buildEngine(1);
 engine2.load(saved);
 const loaded = engine2.state.modules.mainCharacter.character;
-assert.equal(loaded.stats.stamina, preview.stats.stamina);
+assert.equal(loaded.stats.str, preview.stats.str);
+assert.deepEqual(loaded.skills, preview.skills);
+assert.equal(loaded.stats.armor, 5, "worn armor survives the save");
 assert.equal(loaded.creator.focusName, "Blade");
 assert.equal(engine2.state.modules.creator.lastCreated.name, "Aria Vale");
 assert.equal(Object.keys(engine2.state.modules.equipment.items).length, preview.equipment.length);
@@ -146,7 +166,7 @@ assert.equal(Object.keys(engine.state.modules.equipment.items).length, 0, "reset
 const before = createdEvents.length;
 act(engine, "creator:create", { draft });
 assert.equal(createdEvents.length, before + 1, "one creator handler after reset");
-assert.equal(engine.state.modules.mainCharacter.character.stats.strength, preview.stats.strength);
+assert.equal(engine.state.modules.mainCharacter.character.stats.str, preview.stats.str);
 
 for (const file of ["../characters/creator.js", "../characters/creatorData.js"]) {
   const text = fs.readFileSync(path.join(__dirname, file), "utf8");

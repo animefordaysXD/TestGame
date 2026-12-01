@@ -10,11 +10,11 @@
       "text": "A cracked crate lies half-buried in the sand. Inside you find a few coins and a dry length of rope.",
       "effects": [
         {
-          "stat": "moneyManagement",
+          "stat": "int",
           "delta": 1
         },
         {
-          "stat": "stamina",
+          "stat": "hpCurrent",
           "delta": 2
         }
       ]

@@ -4,6 +4,7 @@ window.MainCharacterData = {
   ageRange: [1, 120],
   defaultAge: 25,
   nameMaxLength: 40,
+  startingGold: 25,
 
   // Base stats live in characters/statsData.js and are shared with NPCs.
 

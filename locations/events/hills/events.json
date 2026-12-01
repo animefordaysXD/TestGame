@@ -10,11 +10,11 @@
       "text": "A weathered cairn marks an old boundary. You pause to study the faint carvings and leave with a clearer mind.",
       "effects": [
         {
-          "stat": "intelligence",
+          "stat": "int",
           "delta": 1
         },
         {
-          "stat": "mana",
+          "stat": "int",
           "delta": 2
         }
       ]

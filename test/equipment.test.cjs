@@ -7,6 +7,7 @@ const path = require("node:path");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -186,16 +187,16 @@ fight.fire({
   type: "combat:start",
   data: {
     player: {
-      id: "main", name: hero.name, hp: hero.stats.hp, hpMax: hero.stats.hpMax,
-      personalCombat: hero.stats.personalCombat, armor: hero.stats.armor
+      id: "main", name: hero.name, hp: hero.stats.hpCurrent, hpMax: hero.stats.hpMax,
+      str: hero.stats.str, dex: hero.stats.dex, armor: hero.stats.armor
     },
-    enemy: { id: "npc_test", name: "Dummy", hp: 100, hpMax: 100, personalCombat: 8, armor: 0 }
+    enemy: { id: "npc_test", name: "Dummy", hp: 100, hpMax: 100, str: 8, dex: 5, armor: 0 }
   }
 });
 fight.flush();
 fight.fire({ type: "combat:action", data: { action: "defend" } });
 fight.flush();
-assert.equal(hero.stats.hp, 100, "5 armor blocks all 8 damage while defending");
+assert.equal(hero.stats.hpCurrent, 150, "5 armor blocks all 8 damage while defending");
 const hit = fight.state.eventLog.filter((event) => event.type === "combat:damage").at(-1);
 assert.equal(hit.data.reduction, 8);
 assert.equal(hit.data.amount, 0);
@@ -245,6 +246,7 @@ legacy.modules.equipment = {
   equippedId: "eq_0001"
 };
 legacy.modules.mainCharacter.character.stats.armor = 3;
+delete legacy.modules.mainCharacter.character.equippedArmor;
 const legacyEngine = new Engine({ seed: 5002 });
 const legacyMain = createMainCharacterModule();
 const legacyGear = createEquipmentModule();

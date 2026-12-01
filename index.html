@@ -209,6 +209,23 @@
   .travel-bar { height: 5px; background: #211a13; border-radius: 4px; overflow: hidden; margin: 8px 0; }
   .travel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6d4c22, #b08a4f); width: 0; }
 
+  .town-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 4px 0 16px; background: rgba(176, 138, 79, .06); }
+  .town-panel h3 { margin: 0; color: #eadcc4; font-size: 1rem; }
+  .town-panel h4 { margin: 14px 0 6px; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; }
+  .town-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .town-head p { margin: 0; color: var(--bronze); font-size: .76rem; }
+  .town-panel > p { color: #cbbba5; font-size: .84rem; margin: 8px 0; }
+  .town-people, .quest-list { list-style: none; margin: 0; padding: 0; }
+  .town-people li, .quest-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 7px 0; }
+  .town-people li:first-child, .quest-list li:first-child { border-top: 0; }
+  .town-people small, .quest-list small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; }
+  .dialogue-box { border: 1px solid #5a4428; background: rgba(20, 15, 10, .65); border-radius: 3px; padding: 10px; margin-top: 8px; }
+  .dialogue-box strong { color: #eadcc4; font-size: .85rem; }
+  .dialogue-box p { color: #cbbba5; font-size: .82rem; margin: 6px 0 8px; }
+  .quest-tag { color: var(--bronze); font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+  .quest-tag.ready { color: var(--good); }
+  .quest-tag.done { color: var(--dim); }
+
   .route-list, .inventory-list, .known-list { list-style: none; margin: 0; padding: 0; }
   .route-list li, .inventory-list li, .known-list li { border-top: 1px solid var(--line-soft); padding: 8px 0; }
   .route-list li:first-child, .inventory-list li:first-child, .known-list li:first-child { border-top: 0; }
@@ -307,8 +324,10 @@
       <span id="hudLocation">—</span>
       <span id="hudCharacter">—</span>
       <span>HP <strong id="hudHp">—</strong></span>
-      <span>Sta <strong id="hudStamina">—</strong></span>
+      <span>STR <strong id="hudStr">—</strong></span>
+      <span>DEX <strong id="hudDex">—</strong></span>
       <span>Armor <strong id="hudArmor">—</strong></span>
+      <span>Gold <strong id="hudGold">—</strong></span>
     </div>
     <div class="hud-actions">
       <button id="saveGame">Save</button>
@@ -324,11 +343,15 @@
       <div class="name-line" id="charName">—</div>
       <div class="build-line" id="charBuild"></div>
       <div class="stat-grid" id="charStats"></div>
+      <p class="muted small" id="charSkills"></p>
 
       <h2>Journal</h2>
       <ol class="journal" id="journal"></ol>
       <p class="muted small" id="journalHint"></p>
       <p class="journal-stats" id="journalStats"></p>
+
+      <h2>Quests</h2>
+      <ul class="quest-list" id="questLog"></ul>
     </aside>
 
     <section class="panel scene-panel">
@@ -338,6 +361,26 @@
       </div>
       <p class="scene-meta" id="sceneMeta"></p>
       <p class="scene-text" id="sceneText"></p>
+
+      <div id="townPanel" class="town-panel hidden">
+        <div class="town-head">
+          <div><h3 id="townTitle">Town</h3></div>
+          <p id="townTagline"></p>
+        </div>
+        <p id="townText"></p>
+        <p class="muted small" id="townMessage"></p>
+        <div class="bar" id="townServices"></div>
+        <h4>People</h4>
+        <ul class="town-people" id="townNpcs"></ul>
+        <div id="dialoguePanel" class="dialogue-box hidden">
+          <strong id="dialogueName"></strong>
+          <p id="dialogueText"></p>
+          <div class="bar" id="dialogueOptions"></div>
+          <button id="dialogueClose">Leave</button>
+        </div>
+        <h4>Quests</h4>
+        <ul class="quest-list" id="townQuests"></ul>
+      </div>
 
       <div id="enemyPanel" class="enemy-panel hidden">
         <h3>Threats</h3>
@@ -385,6 +428,7 @@
 
 <script src="engine.js"></script>
 <script src="characters/statsData.js"></script>
+<script src="characters/stats.js"></script>
 <script src="characters/data.js"></script>
 <script src="characters/bodyData.js"></script>
 <script src="characters/body.js"></script>
@@ -399,6 +443,8 @@
 <script src="locations/locations.js"></script>
 <script src="map/data.js"></script>
 <script src="map/map.js"></script>
+<script src="town/data.js"></script>
+<script src="town/town.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -426,6 +472,7 @@
     e.register(createCreatorModule());
     e.register(createLocationsModule());
     e.register(createMapModule());
+    e.register(createTownModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
@@ -442,13 +489,15 @@
   const creator = engine.modules.get("creator");
   const locations = engine.modules.get("locations");
   const map = engine.modules.get("map");
+  const town = engine.modules.get("town");
   const gameModule = engine.modules.get("game");
   const actions = engine.modules.get("actions");
   const travelModule = engine.modules.get("travel");
   const combat = engine.modules.get("combat");
   const encounters = engine.modules.get("encounters");
 
-  const statDefs = CharacterStatsData.stats;
+  const statDefs = CharacterStats.statDefs;
+  const spendableDefs = CharacterStats.spendableDefs;
   let pendingImage = null;
   let drivingTravel = false;
   let choosingAction = false;
@@ -462,18 +511,23 @@
     const s = engine.state.modules.locations;
     return s && s.currentId && s.locations ? s.locations[s.currentId] : null;
   }
-  function statRows(stats) {
-    return statDefs.map((def) => {
+  function statRows(stats, kind) {
+    return statDefs.filter((def) => !kind || def.kind === kind).map((def) => {
       const raw = stats && Number(stats[def.key]);
       const value = Number.isFinite(raw) ? Math.round(raw) : null;
-      const max = def.kind === "resource" && stats && Number.isFinite(Number(stats[def.key + "Max"]))
-        ? Math.round(Number(stats[def.key + "Max"])) : def.max;
+      const max = def.kind === "resource" && stats && Number.isFinite(Number(stats[def.track]))
+        ? Math.round(Number(stats[def.track])) : def.max;
       return { def, value, max };
     });
   }
   function statLine(stats) {
-    return statRows(stats).filter(({ def }) => def.kind !== "equipment")
-      .map(({ def, value, max }) => `${def.short} ${value === null ? "—" : value}/${max}`).join(" · ");
+    const core = spendableDefs.map((def) => `${def.short} ${stats && stats[def.key] != null ? stats[def.key] : "—"}`);
+    if (stats && Number.isFinite(Number(stats.hpCurrent))) core.push(`HP ${stats.hpCurrent}/${stats.hpMax}`);
+    if (stats && Number.isFinite(Number(stats.armor))) core.push(`Armor ${stats.armor}`);
+    return core.join(" · ");
+  }
+  function skillLine(skills) {
+    return CharacterStats.skillEntries(skills).map((entry) => `${entry.short} ${entry.tier.label}`).join(" · ");
   }
   function itemLabel(key) {
     const item = (window.EquipmentData && Array.isArray(EquipmentData.items))
@@ -493,7 +547,7 @@
   }
   function isDead() {
     const c = character();
-    return !!c && Number(c.stats && c.stats.hp) <= 0;
+    return !!c && Number(c.stats && c.stats.hpCurrent) <= 0;
   }
   function startSite() { return map.startSite(); }
   function startingKey() { return map.startKey(); }
@@ -541,7 +595,7 @@
     try {
       const plan = creator.preview(draft());
       const gear = plan.equipment.map(itemLabel);
-      $("ccPreviewText").textContent = `${plan.background.name} · ${plan.origin.name} · ${plan.focus.name} — ${statLine(plan.stats)}${gear.length ? ` · starts with ${gear.join(", ")}` : ""}`;
+      $("ccPreviewText").textContent = `${plan.background.name} · ${plan.origin.name} · ${plan.focus.name} — ${statLine(plan.stats)} · ${skillLine(plan.skills)}${gear.length ? ` · starts with ${gear.join(", ")}` : ""}`;
       $("ccError").hidden = true;
     } catch (error) {
       $("ccPreviewText").textContent = "Choose a valid build.";
@@ -654,9 +708,11 @@
     $("hudDay").textContent = engine.now.text;
     $("hudLocation").textContent = loc ? loc.name : "The road";
     $("hudCharacter").textContent = c ? c.name : "—";
-    $("hudHp").textContent = c ? `${c.stats.hp}/${c.stats.hpMax}` : "—";
-    $("hudStamina").textContent = c ? `${c.stats.stamina}/${c.stats.staminaMax}` : "—";
+    $("hudHp").textContent = c ? `${c.stats.hpCurrent}/${c.stats.hpMax}` : "—";
+    $("hudStr").textContent = c ? `${c.stats.str}` : "—";
+    $("hudDex").textContent = c ? `${c.stats.dex}` : "—";
     $("hudArmor").textContent = c ? `${c.stats.armor ?? 0}` : "—";
+    $("hudGold").textContent = c ? `${c.gold ?? 0}` : "—";
     const objective = gameModule.currentObjective();
     $("hudObjective").textContent = objective ? `Journal: ${objective.label}` : (gameModule.progress().complete ? "Journal complete" : "Journal");
   }
@@ -670,14 +726,20 @@
       : "A wanderer of the Greyreach";
     const grid = $("charStats");
     grid.innerHTML = "";
-    for (const { def, value, max } of statRows(c.stats)) {
+    const cells = [
+      ...spendableDefs.map((def) => ({ label: def.label, value: String(c.stats[def.key] ?? "—") })),
+      { label: "Max HP", value: String(c.stats.hpMax ?? "—") },
+      { label: "Armor", value: String(c.stats.armor ?? 0) }
+    ];
+    for (const entry of cells) {
       const cell = document.createElement("div");
       cell.className = "stat-cell";
-      const label = document.createElement("span"); label.textContent = def.label;
-      const val = document.createElement("span"); val.textContent = value === null ? "—" : `${value}/${max}`;
+      const label = document.createElement("span"); label.textContent = entry.label;
+      const val = document.createElement("span"); val.textContent = entry.value;
       cell.append(label, val);
       grid.append(cell);
     }
+    $("charSkills").textContent = `Skills — ${skillLine(c.skills)}`;
   }
 
   function renderJournal() {
@@ -727,11 +789,23 @@
 
   function enemiesHere() {
     const loc = currentLocation();
-    if (!loc || !encounters) return [];
-    return encounters.enemiesFor(loc.id).map((enemy) => {
-      const npc = engine.state.modules.characters.temp[enemy.id] || null;
-      return { enemy, npc };
-    });
+    if (!loc) return [];
+    const found = [];
+    if (encounters) {
+      for (const enemy of encounters.enemiesFor(loc.id)) {
+        const npc = engine.state.modules.characters.temp[enemy.id] || null;
+        found.push({ enemy, npc });
+      }
+    }
+    if (town && loc.key) {
+      const seen = new Set(found.map((entry) => entry.enemy.id));
+      for (const enemy of town.enemiesFor(loc.key)) {
+        if (seen.has(enemy.id)) continue;
+        const npc = engine.state.modules.characters.temp[enemy.id] || null;
+        found.push({ enemy, npc });
+      }
+    }
+    return found;
   }
 
   function renderEnemies() {
@@ -745,7 +819,7 @@
       const info = document.createElement("div");
       const title = document.createElement("strong"); title.textContent = enemy.name;
       const sub = document.createElement("small");
-      const hp = npc && npc.stats ? `${npc.stats.hp}/${npc.stats.hpMax} HP` : "?";
+      const hp = npc && npc.stats ? `${npc.stats.hpCurrent}/${npc.stats.hpMax} HP` : "?";
       sub.textContent = `${enemy.relationType} · level ${enemy.level} · ${hp}`;
       info.append(title, sub);
       const fight = document.createElement("button");
@@ -757,13 +831,145 @@
     }
   }
 
+  function renderTown() {
+    const panel = $("townPanel");
+    const loc = currentLocation();
+    const venue = town && loc ? town.venueView(loc.key) : null;
+    panel.classList.toggle("hidden", !venue);
+    if (!venue) return;
+    $("townTitle").textContent = venue.name;
+    $("townTagline").textContent = venue.tagline;
+    $("townText").textContent = venue.description;
+    const message = town.lastMessage();
+    $("townMessage").textContent = message ? message.text : "";
+
+    const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    const services = $("townServices");
+    services.innerHTML = "";
+    for (const service of venue.services) {
+      const button = document.createElement("button");
+      button.textContent = service.priceGold ? `${service.label} (${service.priceGold}g)` : service.label;
+      button.title = service.description;
+      button.disabled = busy || (service.requiresRoom && !town.roomRented());
+      button.onclick = () => townAction(() => town.service(venue.site, service.id));
+      services.append(button);
+    }
+    if (!venue.services.length) {
+      const span = document.createElement("span"); span.className = "muted small"; span.textContent = "No services here.";
+      services.append(span);
+    }
+
+    const npcs = $("townNpcs");
+    npcs.innerHTML = "";
+    for (const npc of venue.npcs) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = npc.name;
+      const sub = document.createElement("small"); sub.textContent = npc.title || "Local";
+      info.append(name, sub);
+      const button = document.createElement("button");
+      button.textContent = "Talk";
+      button.disabled = busy;
+      button.onclick = () => townAction(() => town.talk(npc.id));
+      li.append(info, button);
+      npcs.append(li);
+    }
+    if (!venue.npcs.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No one wants to talk."; npcs.append(li);
+    }
+
+    const dialogue = town.lastDialogue();
+    const box = $("dialoguePanel");
+    box.classList.toggle("hidden", !dialogue);
+    if (dialogue) {
+      $("dialogueName").textContent = `${dialogue.name}${dialogue.title ? ` — ${dialogue.title}` : ""}`;
+      $("dialogueText").textContent = dialogue.text;
+      const options = $("dialogueOptions");
+      options.innerHTML = "";
+      for (const option of dialogue.options) {
+        const button = document.createElement("button");
+        button.textContent = option.label;
+        button.onclick = () => townAction(() => town.topic(dialogue.npcId, option.key));
+        options.append(button);
+      }
+      if (dialogue.questId) {
+        const note = document.createElement("span");
+        note.className = "muted small";
+        note.textContent = "A job for you — see the quests below.";
+        options.append(note);
+      }
+    }
+
+    const quests = $("townQuests");
+    quests.innerHTML = "";
+    for (const quest of venue.quests) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = quest.name;
+      const sub = document.createElement("small");
+      const tag = document.createElement("span");
+      tag.className = "quest-tag";
+      if (quest.status === "available") { sub.textContent = quest.summary; tag.textContent = "Offer"; }
+      else if (quest.status === "active") { sub.textContent = quest.progressText; tag.textContent = "Active"; }
+      else if (quest.status === "ready") { sub.textContent = "Return to finish the job."; tag.textContent = "Ready"; tag.classList.add("ready"); }
+      else { sub.textContent = "Completed."; tag.textContent = "Done"; tag.classList.add("done"); }
+      info.append(name, sub);
+      const button = document.createElement("button");
+      if (quest.status === "available") {
+        button.textContent = "Accept";
+        button.onclick = () => townAction(() => town.acceptQuest(quest.id));
+      } else if (quest.status === "ready") {
+        button.textContent = "Turn in";
+        button.onclick = () => townAction(() => town.turnInQuest(quest.id));
+      }
+      li.append(info, tag);
+      if (quest.status === "available" || quest.status === "ready") li.append(button);
+      quests.append(li);
+    }
+    if (!venue.quests.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No work offered here."; quests.append(li);
+    }
+  }
+
+  function renderQuestLog() {
+    const ul = $("questLog");
+    ul.innerHTML = "";
+    const list = town ? town.activeQuests() : [];
+    if (!list.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No active quests."; ul.append(li);
+      return;
+    }
+    for (const quest of list) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = quest.name;
+      const sub = document.createElement("small"); sub.textContent = quest.progressText;
+      info.append(name, sub);
+      const tag = document.createElement("span");
+      tag.className = `quest-tag${quest.status === "ready" ? " ready" : ""}`;
+      tag.textContent = quest.status === "ready" ? "Ready" : "Active";
+      li.append(info, tag);
+      ul.append(li);
+    }
+  }
+
+  function townAction(fn) {
+    try {
+      fn();
+      engine.flush();
+      renderAll();
+    } catch (error) {
+      console.error("[town]", error);
+    }
+  }
+
   function combatSnapshot(c) {
     const weapon = c && c.id === "main" ? equipment.weaponFor(c.id) : null;
     return {
       id: c.id, name: c.name,
-      hp: c.stats.hp, hpMax: c.stats.hpMax,
-      personalCombat: c.stats.personalCombat,
-      strength: c.stats.strength ?? 10,
+      hp: c.stats.hpCurrent, hpMax: c.stats.hpMax,
+      str: c.stats.str,
+      dex: c.stats.dex,
       armor: c.stats.armor ?? 0,
       weapon: weapon ? {
         key: weapon.key, name: weapon.name, rarity: weapon.rarity, weaponType: weapon.weaponType,
@@ -887,7 +1093,7 @@
       const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Nothing but the clothes you stand in."; ul.append(li); return;
     }
     const c = character();
-    const strength = c ? c.stats.strength : 10;
+    const strength = c ? c.stats.str : 5;
     for (const item of items) {
       const equipped = isWorn(item);
       const li = document.createElement("li");
@@ -964,6 +1170,8 @@
     renderCharacter();
     renderJournal();
     renderScene();
+    renderTown();
+    renderQuestLog();
     renderEnemies();
     renderCombat();
     renderActions();
@@ -1075,6 +1283,7 @@
   // ---------- combat loop ----------
   $("attackButton").onclick = () => { act("combat:action", { action: "attack" }); renderAll(); };
   $("defendButton").onclick = () => { act("combat:action", { action: "defend" }); renderAll(); };
+  $("dialogueClose").onclick = () => townAction(() => town.closeDialogue());
 
   // ---------- save / load / new ----------
   $("saveGame").onclick = () => {
@@ -1107,7 +1316,7 @@
   // ---------- engine events ----------
   engine.on("event", addChronicle);
   engine.on("tick:end", () => { renderHud(); renderCharacter(); renderScene(); });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged"]) {
     engine.on(`event:${name}`, renderAll);
   }
   ["reset", "load"].forEach((name) => engine.on(name, () => {

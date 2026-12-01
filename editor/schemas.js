@@ -74,7 +74,7 @@
     { key: "key", label: "Key", type: "text", mono: true, help: "Stable id used by the creator module." },
     { key: "name", label: "Name", type: "text" },
     { key: "description", label: "Description", type: "textarea", rows: 2, help: "Shown beside the choice in the character creator." },
-    effectsField("Starting stat changes", "Added to the base stats at creation. Resources start partly full, so positive and negative changes both matter."),
+    effectsField("Starting stat changes", "Added to the race's starting spendable stats at creation. Armor is derived and cannot be changed here."),
     { key: "equipment", label: "Starting equipment", type: "multiselect", source: "equipmentKeys", help: "Granted through equipment:add and auto-equipped when the slot is free." }
   ];
   const actionFields = [
@@ -536,7 +536,6 @@
     {
       id: "creator-settings", group: "Characters", title: "Character creation", file: "creator", kind: "form", at: ["settings"],
       fields: [
-        { key: "resourceStartPercent", label: "Starting resources (%)", type: "number", min: 0, max: 100, step: 1, help: "HP, Stamina and Mana start at this share of their maximum." },
         { key: "maxStartingItems", label: "Maximum starting items", type: "number", min: 1, step: 1, help: "Caps the combined equipment from background, origin and focus." }
       ],
       preview(_, ctx, data) {
@@ -546,7 +545,7 @@
         const focuses = (data.creator && data.creator.focuses) || [];
         return { notes: [
           `${backgrounds.length} backgrounds, ${origins.length} origins and ${focuses.length} focuses.`,
-          `Resources start at ${s.resourceStartPercent ?? 80}% of maximum; at most ${s.maxStartingItems ?? 6} items are granted.`,
+          `Humans start at 5 in every spendable stat; at most ${s.maxStartingItems ?? 6} items are granted.`,
           "The first main-character save uses the chosen build; later saves keep the existing stats."
         ] };
       }
@@ -739,8 +738,8 @@
     const mapInteriors = Array.isArray(map.terrain && map.terrain.interiors) ? map.terrain.interiors : [];
     return {
       statDefs,
-      statKeys: statDefs.filter((d) => d.kind !== "equipment").map((d) => d.key),
-      equipmentStatKeys: statDefs.filter((d) => d.kind === "equipment").map((d) => d.key),
+      statKeys: statDefs.filter((d) => d.kind === "spendable" || d.kind === "resource").map((d) => d.key),
+      equipmentStatKeys: statDefs.filter((d) => d.kind === "derived").map((d) => d.key),
       biomes: (locations.biomes ? locations.biomes.map((b) => b.key) : BIOMES),
       bodyParts,
       bodyPartKeys: bodyParts.map((part) => part.key),
@@ -763,7 +762,7 @@
   }
 
   function optionsFor(source, ctx) {
-    if (source === "stats") return ctx.statDefs.filter((d) => d.kind !== "equipment").map((d) => ({ value: d.key, label: d.label }));
+    if (source === "stats") return ctx.statDefs.filter((d) => d.kind === "spendable" || d.kind === "resource").map((d) => ({ value: d.key, label: d.label }));
     if (source === "bodyParts") return (ctx.bodyParts || []).map((part) => ({ value: part.key, label: part.label }));
     if (source === "kinds") return (ctx.kinds || []).map((kind) => ({ value: kind, label: cap(kind) }));
     if (source === "rarities") return (ctx.rarityDefs || []).map((r) => ({ value: r.key, label: r.label || r.key }));
@@ -788,7 +787,7 @@
       const where = `${label} #${i + 1}`;
       if (!e || typeof e !== "object") return report("error", `${where} is not an effect.`, index);
       if (ctx.statKeys.length && !ctx.statKeys.includes(e.stat)) {
-        if (ctx.equipmentStatKeys.includes(e.stat)) report("warn", `${where}: ${e.stat} comes from equipment and is ignored here.`, index);
+        if (ctx.equipmentStatKeys.includes(e.stat)) report("warn", `${where}: ${e.stat} is derived and is ignored here.`, index);
         else report("error", `${where}: unknown stat "${e.stat}".`, index);
       }
       if (!Number.isInteger(e.delta)) report("error", `${where}: the change must be a whole number.`, index);
@@ -1092,8 +1091,6 @@
       const s = d.settings && typeof d.settings === "object" ? d.settings : null;
       if (!s) settings("error", "The file needs a settings object.", null, "settings");
       else {
-        if (!Number.isInteger(s.resourceStartPercent) || s.resourceStartPercent < 0 || s.resourceStartPercent > 100)
-          settings("error", "Starting resources must be a whole number from 0 to 100.", null, "resourceStartPercent");
         if (!Number.isInteger(s.maxStartingItems) || s.maxStartingItems < 1)
           settings("error", "Maximum starting items must be a whole number of at least 1.", null, "maxStartingItems");
       }

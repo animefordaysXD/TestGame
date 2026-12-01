@@ -7,6 +7,7 @@ const path = require("node:path");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -23,8 +24,8 @@ for (const event of shippedEvents) {
 
 // Use a small deterministic catalog so the picked event is easy to assert.
 TravelData.events = [
-  { id: "test_hit", name: "Test hit", text: "A test hit.", weight: 1, effects: [{ stat: "stamina", delta: -5 }] },
-  { id: "test_toll", name: "Test toll", text: "A test toll.", weight: 1, effects: [{ stat: "hp", delta: -3 }] }
+  { id: "test_hit", name: "Test hit", text: "A test hit.", weight: 1, effects: [{ stat: "hpCurrent", delta: -5 }] },
+  { id: "test_toll", name: "Test toll", text: "A test toll.", weight: 1, effects: [{ stat: "hpCurrent", delta: -3 }] }
 ];
 require("../travel/travel.js");
 
@@ -120,8 +121,7 @@ assert.ok(slice().lastCompleted.atTick >= 0);
 // A forced event pauses travel, applies its effects through mainCharacter, and waits.
 TravelData.chancePercent = 100;
 act(engine, "travel:start", journey("loc_0003", 15));
-const staminaBefore = character.stats.stamina;
-const hpBefore = character.stats.hp;
+const hpBefore = character.stats.hpCurrent;
 act(engine, "travel:advance", { minutes: 5 });
 assert.equal(slice().active, true);
 assert.equal(slice().paused, true);
@@ -135,8 +135,7 @@ assert.equal(events.stat.length, 1, "mainCharacter applies the travel event effe
 assert.equal(events.stat[0].depth, 2, "statChanged is a follow-up to travel:event");
 assert.equal(events.stat[0].data.eventId, slice().lastEvent.eventId);
 assert.ok(
-  (character.stats.stamina === staminaBefore - 5 && character.stats.hp === hpBefore) ||
-  (character.stats.hp === hpBefore - 3 && character.stats.stamina === staminaBefore),
+  character.stats.hpCurrent === hpBefore - 5 || character.stats.hpCurrent === hpBefore - 3,
   "one test event effect is applied"
 );
 

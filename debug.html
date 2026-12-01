@@ -255,6 +255,7 @@
 
 <script src="engine.js"></script>
 <script src="characters/statsData.js"></script>
+<script src="characters/stats.js"></script>
 <script src="characters/data.js"></script>
 <script src="characters/bodyData.js"></script>
 <script src="characters/body.js"></script>
@@ -269,6 +270,8 @@
 <script src="locations/locations.js"></script>
 <script src="map/data.js"></script>
 <script src="map/map.js"></script>
+<script src="town/data.js"></script>
+<script src="town/town.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -295,6 +298,7 @@
     e.register(createCreatorModule());
     e.register(createLocationsModule());
     e.register(createMapModule());
+    e.register(createTownModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
@@ -317,21 +321,22 @@
   const combatModule = engine.modules.get("combat");
   const encounterModule = engine.modules.get("encounters");
 
-  const statDefs = CharacterStatsData.stats;
+  const statDefs = CharacterStats.statDefs;
   function statDisplay(stats) {
-    return statDefs.map((def) => {
-      const raw = stats && Number(stats[def.key]);
-      const value = Number.isFinite(raw) ? Math.round(raw) : null;
-      const max = def.kind === "resource" && stats && Number.isFinite(Number(stats[def.key + "Max"]))
-        ? Math.round(Number(stats[def.key + "Max"])) : def.max;
-      return { def, value, max };
+    if (!stats) return [];
+    const rows = CharacterStats.spendableDefs.map((def) => {
+      const raw = Number(stats[def.key]);
+      return { def, value: Number.isFinite(raw) ? Math.round(raw) : null, max: null };
     });
+    rows.push({ def: { key: "hpCurrent", short: "Health", label: "Current HP" }, value: Number(stats.hpCurrent) || 0, max: Number(stats.hpMax) || 0 });
+    rows.push({ def: { key: "armor", short: "Armor", label: "Armor" }, value: Number(stats.armor) || 0, max: null });
+    return rows;
   }
   function statsLine(stats) {
-    return statDisplay(stats).map(({ def, value, max }) => `${def.short} ${value === null ? "—" : value}/${max}`).join(" · ");
+    return statDisplay(stats).map(({ def, value, max }) => `${def.short} ${value === null ? "—" : max === null ? value : `${value}/${max}`}`).join(" · ");
   }
   function statsTitle(stats) {
-    return statDisplay(stats).map(({ def, value, max }) => `${def.label} ${value === null ? "—" : value}/${max}`).join(" · ");
+    return statDisplay(stats).map(({ def, value, max }) => `${def.label} ${value === null ? "—" : max === null ? value : `${value}/${max}`}`).join(" · ");
   }
   function behaviorLine(behavior) {
     return (CharacterData.behaviorAxes || [])
@@ -1098,7 +1103,7 @@
     const weapon = equipmentModule.equippedWeapon();
     const covered = bodyParts.filter((part) => byPart[part.key]);
     const main = engine.state.modules.mainCharacter && engine.state.modules.mainCharacter.character;
-    const strength = main && main.stats ? Math.round(Number(main.stats.strength) || 0) : 0;
+    const strength = main && main.stats ? Math.round(Number(main.stats.str) || 0) : 0;
     const hasMain = !!main;
 
     $("equipFind").disabled = !hasMain;
@@ -1305,10 +1310,10 @@
     return {
       id: c.id,
       name: c.name,
-      hp: c.stats.hp,
+      hp: c.stats.hpCurrent,
       hpMax: c.stats.hpMax,
-      personalCombat: c.stats.personalCombat,
-      strength: c.stats.strength ?? 10,
+      str: c.stats.str,
+      dex: c.stats.dex,
       armor: c.stats.armor ?? 0,
       weapon: weapon
         ? {
@@ -1322,10 +1327,10 @@
   function startCombat(c) {
     const main = engine.state.modules.mainCharacter.character;
     if (!main) { alert("Save a main character before starting combat."); return; }
-    if (!main.stats || main.stats.hp <= 0) { alert("The main character has no HP left."); return; }
+    if (!main.stats || main.stats.hpCurrent <= 0) { alert("The main character has no HP left."); return; }
     const combat = engine.state.modules.combat;
     if (combat && combat.active) { alert("Finish the current combat first."); return; }
-    if (!c || !c.stats || c.stats.hp <= 0) { alert("That NPC cannot fight."); return; }
+    if (!c || !c.stats || c.stats.hpCurrent <= 0) { alert("That NPC cannot fight."); return; }
     act("combat:start", { player: combatSnapshot(main), enemy: combatSnapshot(c) });
   }
 
@@ -1399,7 +1404,7 @@
         fight.textContent = "Fight";
         fight.title = `Fight ${c.name}`;
         const combat = engine.state.modules.combat;
-        fight.disabled = !!(combat && combat.active) || c.stats.hp <= 0;
+        fight.disabled = !!(combat && combat.active) || c.stats.hpCurrent <= 0;
         fight.onclick = () => startCombat(c);
         row.append(fight);
 

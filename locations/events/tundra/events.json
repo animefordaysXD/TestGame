@@ -7,10 +7,10 @@
       "enabled": true,
       "chancePercent": 10,
       "hostilityModifier": 1,
-      "text": "Snow falls across the tundra, sapping your stamina.",
+      "text": "Snow falls across the tundra, sapping your strength.",
       "effects": [
         {
-          "stat": "stamina",
+          "stat": "hpCurrent",
           "delta": -10
         }
       ]

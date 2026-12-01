@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/data.js");

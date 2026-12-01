@@ -10,11 +10,11 @@
       "text": "A pocket of foul air hangs over the water. You cover your mouth and hurry through, but the stench lingers.",
       "effects": [
         {
-          "stat": "hp",
+          "stat": "hpCurrent",
           "delta": -6
         },
         {
-          "stat": "stamina",
+          "stat": "hpCurrent",
           "delta": -4
         }
       ]

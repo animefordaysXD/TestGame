@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -31,10 +32,10 @@ const TEST_ACTIONS = [
   {
     id: "test_scout", name: "Test scout", description: "Recover more than it costs.",
     timeMinutes: 30,
-    costs: [{ stat: "stamina", delta: -10 }],
+    costs: [{ stat: "hpCurrent", delta: -10 }],
     outcomes: [{
       id: "test_scout_ok", name: "Scouted", text: "The scouting pays off.",
-      weight: 1, effects: [{ stat: "stamina", delta: 20 }]
+      weight: 1, effects: [{ stat: "hpCurrent", delta: 20 }]
     }]
   },
   {
@@ -49,7 +50,7 @@ const TEST_ACTIONS = [
   {
     id: "test_travel", name: "Test travel", description: "Move to another location.",
     timeMinutes: 30,
-    costs: [{ stat: "stamina", delta: -5 }],
+    costs: [{ stat: "hpCurrent", delta: -5 }],
     outcomes: [],
     requiresDestination: true,
     travelText: "You set out."
@@ -83,7 +84,7 @@ const TEST_ACTIONS = [
 
   const character = main.save({ name: "Action Tester", gender: "female", age: 24 });
   engine.flush();
-  character.stats.stamina = 50;
+  character.stats.hpCurrent = 50;
 
   const loadedEvents = [], chosenEvents = [], resolvedEvents = [], blockedEvents = [], statEvents = [];
   engine.on("event:actions:loaded", (e) => loadedEvents.push(e));
@@ -135,11 +136,11 @@ const TEST_ACTIONS = [
   assert.equal(resolved.outcomeId, "test_scout_ok");
   assert.equal(resolved.timeMinutes, 30);
   assert.deepEqual(resolved.effects, [
-    { stat: "stamina", delta: -10 },
-    { stat: "stamina", delta: 20 }
+    { stat: "hpCurrent", delta: -10 },
+    { stat: "hpCurrent", delta: 20 }
   ]);
   assert.match(resolvedEvents[0].text, /\(30 min\)$/);
-  assert.equal(character.stats.stamina, 60, "50 - 10 + 20");
+  assert.equal(character.stats.hpCurrent, 60, "50 - 10 + 20");
   assert.equal(statEvents.length, 2);
   assert.equal(statEvents[0].depth, 2, "stat changes follow action:resolved");
   assert.equal(statEvents[0].data.eventId, "test_scout");
@@ -156,13 +157,13 @@ const TEST_ACTIONS = [
   assert.equal(slice.lastAction.actionId, "test_scout", "a blocked choice keeps the last resolution");
 
   // Travel applies its cost and returns the destination for the UI to visit.
-  const staminaBeforeTravel = character.stats.stamina;
+  const hpBeforeTravel = character.stats.hpCurrent;
   act(engine, "action:choose", { actionId: "test_travel", destinationId: "loc_0002" });
   assert.equal(resolvedEvents.length, resolvedBeforeBlock + 1);
   const travel = resolvedEvents.at(-1).data;
   assert.equal(travel.travelTo, "loc_0002");
   assert.equal(travel.timeMinutes, 30);
-  assert.equal(character.stats.stamina, staminaBeforeTravel - 5, "travel costs stamina");
+  assert.equal(character.stats.hpCurrent, hpBeforeTravel - 5, "travel costs current HP");
 
   // The UI now moves the party through the locations module, exactly as the page does.
   const loadedBeforeTravel = loadedEvents.length;
@@ -182,7 +183,7 @@ const TEST_ACTIONS = [
   });
 
   // A route supplied by the UI owns the journey time and is recorded for the panel/status.
-  const staminaBeforeRoute = character.stats.stamina;
+  const hpBeforeRoute = character.stats.hpCurrent;
   act(engine, "action:choose", {
     actionId: "test_travel", destinationId: "loc_0002", distance: 3, durationMinutes: 45
   });
@@ -190,7 +191,7 @@ const TEST_ACTIONS = [
   assert.equal(routedTravel.travelTo, "loc_0002");
   assert.equal(routedTravel.travelDistance, 3, "the route distance is announced");
   assert.equal(routedTravel.timeMinutes, 45, "route minutes override the action fallback");
-  assert.equal(character.stats.stamina, staminaBeforeRoute - 5, "the travel cost still applies");
+  assert.equal(character.stats.hpCurrent, hpBeforeRoute - 5, "the travel cost still applies");
 
   act(engine, "action:choose", { actionId: "test_gear" });
   const gear = Object.values(engine.state.modules.equipment.items)[0];

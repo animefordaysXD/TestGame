@@ -8,8 +8,9 @@
 > game is and why, read [DESIGN.md](DESIGN.md); unapproved ideas live in
 > [IDEAS.md](IDEAS.md).
 
-Current build: core v0.2, characters v0.6, main character v0.7, creator v0.1, equipment v0.4,
-locations v0.5, map v0.2, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v0.2, encounters v0.1,
+Current build: core v0.2, characters v0.7 with stats/skills/levels v1.0, main character v0.8,
+creator v0.2, equipment v0.4, locations v0.5, map v0.2, town v1.0, tutorial v0.1, game v0.1, actions v0.3,
+travel v0.2, combat v0.3, encounters v0.1,
 save helper v0.1, plus the read-only status viewer and the content editor (`editor.html`
 — a tool, not a module, and never loaded by the game).
 
@@ -40,7 +41,8 @@ The tests run in Node only. The disk-mirror test uses an in-memory mock of the F
 System Access API; it does not prove the real browser folder picker works.
 
 On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd test` or run the test files
-directly with `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
+directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
+`node test/map.test.cjs`, `node test/town.test.cjs`,
 `node test/characters.test.cjs`, `node test/relations.test.cjs`,
 `node test/main-character.test.cjs`, `node test/creator.test.cjs`,
 `node test/tutorial.test.cjs`, `node test/game.test.cjs`, `node test/biome-events.test.cjs`,
@@ -51,12 +53,13 @@ directly with `node test/locations.test.cjs`, `node test/locations-disk.test.cjs
 ## Layout
 
 - `engine.js` — core (unchanged v0.2)
-- `characters/` — NPC generator, shared base stats, body data/helper, character creator, main character storage
+- `characters/` — NPC generator, shared stats/skills/levels (`statsData.js` + `stats.js`), body data/helper, character creator, main character storage
 - `equipment/` — armor and weapon catalogue, weapon/armor types, rarity tiers, main-character inventory (equip/unequip/destroy)
-- `combat/` — player-first duels with weapons, Strength gating and armor piercing (Attack/Defend)
+- `combat/` — duels with weapons, STR gating and armor piercing (Attack/Defend)
 - `locations/` — procedural locations with hostility and levels, linked into a travel graph
 - `encounters/` — hostility-driven hostile spawns on visit and hostility-scaled loot on a win
 - `map/` — static world map with authored sites and routes, plus procedural landmark interiors
+- `town/` — tavern, hunter's guild and backstreets: gold services, room rental, sleeping, dialogue and quests
 - `tutorial/` — persistent opening checklist and its labels/hints
 - `game/` — journal objectives, site blurbs and exploration/combat progress for the game page
 - `locations/events/` — per-biome event JSON (working events and copy/paste templates)
@@ -82,7 +85,7 @@ same `localStorage` slot (`save1`) as the game and shows:
 - the world clock, seed and event-log size;
 - every module and its live state slice: NPCs with personality archetypes, traits, behavior
   profiles, stats and ten-part bodies, the
-  main character with HP/Stamina/Mana, armor, skills, body parts and starting build, the
+  main character with Current/Max HP, armor, skills, hidden stats, level and starting build, the
   creator's last build, the equipment inventory, the
   current combat and its log, locations with their routes and the current marker, the static
   map's site keys, landmarks and generated interiors, the tutorial checklist, the game
@@ -122,9 +125,9 @@ them.
   **Enter the Greyreach**.
 - The first save loads the static map and places the character in **Greywatch Village**.
   The starting kit is already in the **Inventory**.
-- The HUD shows the date/time, current location, HP/Stamina/Armor and the current journal
-  objective. The left panel holds the character sheet and journal; the right panel holds
-  roads, inventory and known places.
+- The HUD shows the date/time, current location, HP, STR, DEX, Armor, gold and the current
+  journal objective. The left panel holds the character sheet, journal and active quests;
+  the right panel holds roads, inventory and known places.
 - **Look around** re-rolls the current location's biome events and encounter roll. Hostiles
   appear under **Threats**; press **Fight** to enter turn-based combat. Victory can drop gear.
 - **Roads from here** lets you travel along authored routes. Journeys run in five-minute
@@ -137,13 +140,35 @@ them.
   page can continue a saved game or import a JSON save file.
 - `debug.html` keeps the old all-panels sandbox and every raw control.
 
+## The starting town
+
+Greywatch is a small hub with three authored venues connected to the village:
+
+- **The Broken Wheel** (tavern) — **Talk** to Mara Vell and Pip. Mara offers the
+  **A Purse for Bandits** quest, rents a room for **10 gold**, and the rented room adds a
+  **Sleep until morning** service. Sleeping restores all health and advances the clock by
+  exactly one day. Quest accept and turn-in happen here.
+- **The Hunter's Guild** — Garrick Thorne offers **The Hunter's Trial** (cull two beasts in
+  Whispering Wood) and gives directions to Nell for the backstreets errand.
+- **Greywatch Backstreets** — Nell has the **A Word with Garrick** errand and a
+  **Look for trouble** service. It clears the previous backstreet spawns, then spawns one to
+  three weak bandits (level 1-2) as regular Temporary Spawn. They appear under **Threats**
+  and count toward the bandit bounty.
+
+Gold is a character currency, shown in the HUD and starting at 25. Earn it from quests;
+spend it on rooms. There is no shop yet.
+
+Quests are data in `town/data.js`. Accepting, progress (`kill` / `visit` / `talk`) and
+turn-in are tracked in the `town` slice, shown in the left-hand **Quests** panel and at the
+venue. The **Town** panel appears whenever the current site is a venue.
+
 ## Character creator
 
 - The Main character panel has **Background**, **Origin** and **Focus** selects. Each option
-  adds starting stat changes and equipment from `characters/creatorData.js`. On the first
-  visit this panel is the landing screen.
-- A live preview shows the resulting stats and starting kit. Resources start at 80% of
-  their maximum, so positive and negative choices both matter.
+  adds starting stat changes, skill training and equipment from `characters/creatorData.js`.
+  On the first visit this panel is the landing screen.
+- A live preview shows the resulting spendable stats, skill tiers and starting kit. Humans
+  begin at 5 in every spendable stat, so each positive and negative choice matters.
 - The first **Create character** save uses the build: the creator fires
   `mainCharacter:create`, grants each item through `equipment:add`, and leaves the normal
   auto-equip and armor bridge to run. Later **Save profile** calls keep the current stats,
@@ -160,19 +185,29 @@ them.
 - **Connect mainChar folder** writes `characters/mainChar/main.json` and a viewable
   `profile.webp`/`.png`/`.svg` file. Later saves rewrite both. Folder access needs
   Chrome or Edge.
-- The main character and every NPC share ten base stats from
-  `characters/statsData.js`: HP, Stamina, Mana, Strength, War, Diplomacy, Personal Combat,
-  Money Management, Intrigue and Intelligence, plus an `armor` equipment stat.
-  HP/Stamina/Mana are resources; the skills are 1-20; armor is 0-100 and starts at 0.
-  The creator path starts resources at 80% of their maximum, then applies the chosen
-  background/origin/focus changes; a profile-only save starts at 100/100 HP, 100/100
-  Stamina, 50/50 Mana, 0 armor and 10 in each skill. NPCs roll their values. Strength is
-  the weapon requirement used by combat.
-- Location events, resolved area actions and travel interruptions can change any
-  non-equipment base stat; the current values are saved with the character. Armor is
-  written by the equipment module and is ignored by event/action/travel effects. The
-  main-character panel shows all stats in a grid, and each NPC card shows a compact stat
-  line.
+- The main character and every NPC share the same stats, skills and level model from
+  `characters/statsData.js`, with the rules in `characters/stats.js`. There are seven
+  spendable stats: **HP**, **STR**, **DEX**, **INT**, **CUN**, **CHA** and **WIL**.
+  Damage uses STR; DEX scales crit, dodge and turn order; INT drives magic and future
+  dialogue/AI; CUN is intrigue; CHA is leadership; WIL is reserved for mental resistance.
+- **Armor** and **Max HP** are derived, never spent:
+  `maxHp = race.baseHp + hp × 10` and `armor = race.baseArmor + equippedArmor`.
+  Humans have 100 base HP and 0 base armor; races live in `races` so future races can
+  carry innate armor.
+- Every character also has `hiddenStats` (`reputation`, `hiddenReputation`, and NPC-only
+  `corruption`) and six 0-100 `skills` (`swords`, `shield`, `spears`, `bow`, `farming`,
+  `stewardship`). Skills are shown as tiers: Unknown, Unskilled, Capable, Skilled, Very
+  Skilled, Master and Legend. Gains use a diminishing-returns curve, so high skills are
+  much harder to raise.
+- Levels grant 3 points each. Generated NPCs spend `(level - 1) × 3` through a
+  data-driven archetype (`bandit`, `knight`, `scheming_lord`, `peasant`); Armor is never
+  allocated. The main-character panel shows the seven spendable stats, derived Max HP and
+  Armor, and the skill tiers. NPC cards show the same stat line.
+- Location events, resolved area actions and travel interruptions can change the seven
+  spendable stats or Current HP; the values are saved with the character. Current HP is
+  clamped to Max HP, and Max HP and Armor are recalculated, so effects on derived stats are
+  ignored. Armor comes from the equipment mirror. The main-character panel shows the spendable
+  grid, Max HP/Armor and the skill tiers; each NPC card shows a compact stat line.
 - Every character, including the main character, has a ten-part humanoid body: head,
   torso, left/right leg, left/right arm, left/right hand and left/right foot. The parts,
   their side/parent links and the vital flags live in `characters/bodyData.js`; the shared
@@ -197,16 +232,17 @@ them.
 
 - Each Temporary Spawn and Named NPC card has a **Fight** button. Save a main character
   first.
-- The player always moves first. **Attack** deals Personal Combat damage plus the equipped
-  weapon's damage; a surviving enemy immediately counterattacks.
-- A weapon only works when the attacker's Strength meets its requirement. A too-heavy
-  weapon adds no damage and no armor piercing, and the log says so.
+- The quicker combatant moves first (equal DEX favours the player). **Attack** deals STR
+  damage plus the equipped weapon's damage; a surviving enemy immediately counterattacks.
+- A weapon only works when the attacker's STR meets its requirement. A too-heavy weapon
+  adds no damage and no armor piercing, and the log says so.
+- DEX above the baseline of 5 adds crit chance and dodge chance as a scaling factor, never
+  a flat damage bonus. A starting human sits at the baseline and has neither.
 - Armor reduces every hit. A weapon's armor piercing ignores part of it. **Defend** braces
   for the next attack and doubles the armor reduction; with no armor it blocks nothing.
-- `combat:damage` lowers the real main/NPC HP; 0 HP ends the duel. A lethal player hit
-  skips the enemy counterattack.
-- The enemy always attacks in this version. There is no flee, initiative, hit chance or
-  damage variance yet.
+- `combat:damage` lowers the real main/NPC Current HP; a dodge emits `combat:dodged` with
+  no damage. 0 HP ends the duel. A lethal player hit skips the enemy counterattack.
+- The enemy always attacks in this version. There is no flee or damage variance yet.
 - Tuning lives in `combat/data.js`; the turn flow and events are documented in
   `combat/README.md` and `ENGINE_SPEC.md`.
 
@@ -255,9 +291,9 @@ them.
 
 ## Static map
 
-- The world lives in `map/data.js`: twelve authored sites (the tavern, castle and shack plus
-  nine wild sites) and thirteen authored routes. Every game loads the same map; there is no
-  random location count.
+- The world lives in `map/data.js`: fourteen authored sites (the tavern, castle, shack,
+  guild, backstreets plus nine wild sites) and fifteen authored routes. Every game loads the
+  same map; there is no random location count.
 - **Load static map** is idempotent. It charts the sites once, then installs the authored
   routes; pressing it again reports that the map is already loaded and creates nothing.
 - `map` is a separate module. It never creates locations directly; it sends
@@ -283,9 +319,9 @@ them.
 - Several biome files include working examples: tundra **Snowfall**, forest **Wolf Pack**,
   grassland **Wild Berries**, hills **Old Cairn**, coast **Washed-Up Crate**, desert
   **Heat Haze** and swamp **Miasma**. Each uses `hostilityModifier` to swing with danger.
-- Effects support any base stat (`hp`, `stamina`, `mana`, `war`, `diplomacy`,
-  `personalCombat`, `moneyManagement`, `intrigue`, `intelligence`); unknown stats are
-  kept in the event data for future modules.
+- Effects support the spendable stats (`hp`, `str`, `dex`, `int`, `cun`, `cha`, `wil`) and
+  the `hpCurrent` resource; unknown stats are kept in the event data for future modules.
+  Armor and Max HP are derived and cannot be changed here.
 - Use **Reload biome events** after editing a JSON file, or refresh the page. Event
   loading uses `fetch`, so serve the project over HTTP.
 - Full schema and a copy/paste template: `locations/events/README.md`.
@@ -313,7 +349,7 @@ them.
   module applies the effects, equipment can award an item, and the UI advances the clock
   by the action's `timeMinutes`.
 - **Travel** shows a destination dropdown of direct routes only, with each route's biome,
-  distance and journey time. A destination is required; choosing it costs stamina and
+  distance and journey time. A destination is required; choosing it costs Current HP and
   starts a timed journey. The route distance sets the journey time
   (`distance * 15` minutes). Arrival visits the destination through the locations module,
   reloads its actions and rolls its biome events.
@@ -333,7 +369,7 @@ them.
   depending on the destination biome, with an 8% fallback in `travel/data.js`.
 - An interruption pauses the journey and applies its stat effects. Read the event, then
   press **Continue travel** to resume the remaining checks.
-- A journey can be abandoned with **Cancel journey**. Time, stamina and effects already
+- A journey can be abandoned with **Cancel journey**. Time, Current HP and effects already
   spent are not refunded.
 - On arrival, the locations module visits the destination and rolls its biome events as
   usual. The travel event catalogue is separate from biome events.

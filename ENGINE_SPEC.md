@@ -167,10 +167,11 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | equipment:equipped | equipment | `{ itemId, key, name, kind, rarity, weaponType?, armorType?, parts, armor?, damage?, strength?, armorPiercing?, totalArmor, replacedItemIds }` |
 | equipment:unequipped | equipment | `{ itemId, itemIds, items, key, name, kind, rarity, weaponType?, armorType?, parts, armor, totalArmor }` |
 | equipment:removed | equipment | `{ itemId, key, name, kind, rarity, weaponType?, armorType?, wasEquipped, totalArmor }` |
-| combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `personalCombat`, `strength`, `armor`, `weapon` |
+| combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `str`, `dex`, `armor`, `weapon` |
 | combat:action (request) | UI | `{ action: "attack" \| "defend" }` |
-| combat:started | combat | `{ playerId, playerName, enemyId, enemyName, playerWeapon, enemyWeapon }` |
-| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, strength, weapon, weaponDamage, tooHeavy }` |
+| combat:started | combat | `{ playerId, playerName, enemyId, enemyName, playerFirst, playerWeapon, enemyWeapon }` |
+| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy }` |
+| combat:dodged | combat | same shape as `combat:damage`, with `dodged: true` and no damage |
 | combat:defended | combat | `{ id, name, armor, reduction }` |
 | combat:ended | combat | `{ winnerId, winnerName, loserId, loserName, rounds }` |
 | mainCharacter:saved | mainCharacter | `{ id, name, gender, age }` (no image) |
@@ -187,9 +188,10 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | core | none | `time`, `eventLog` | clock, state, save/load, event checking |
 | characters | none | `nextId`, `named{}`, `temp{}` | NPC generator with personality, behavior, relation, level, base stats and body; Named NPC / Temporary Spawn |
 | mainCharacter | none | `character` | player character; base stats, body, starting-build metadata; profile image; event/action/travel effects; JSON mirror |
-| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | basic player-first duel; attack/defend |
+| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | basic DEX-ordered duel; STR damage, crit/dodge; attack/defend |
 | locations | none | `seed`, `createdAt`, `nextId`, `locations{}`, `currentId` | procedural locations with hostility/level, routes, visit/event checker, JSON mirror |
 | map | locations | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | loads the authored static world once and generates procedural terrain inside landmarks |
+| town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, dialogue and basic quests |
 | tutorial | none | `started`, `steps{}`, `updatedAtTick`, `completedAtTick` | persistent first-steps progress: create, arrive, act, reach the tavern |
 | game | none | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, `actions`, `lastActionOrder`, `victories`, `lastVictoryOrder`, `defeats` | journal objectives and exploration/combat progress for the game page |
 | actions | none | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | five area actions with costs, outcomes, time and route-based travel |
@@ -253,53 +255,97 @@ files directly; see `editor/README.md`.
   combat module announces the hit; characters does not emit a second stat event.
 - Optional disk mirror: `characters/Named NPC/<id>.json`, `characters/Temporary Spawn/<id>.json`.
 
-## Base stats
+## Character stats, skills and levels
 
-- Files: `characters/statsData.js` (content only). The characters and mainCharacter
-  modules both read `CharacterStatsData.stats`.
-- Every character has the same ten base stats plus an empty armor stat, in this order:
+- Files: `characters/statsData.js` (content) and `characters/stats.js` (rules). The
+  characters, mainCharacter and creator modules all go through `CharacterStats`, so the
+  schema and migration live in one place.
+- A character carries `race`, `level`, `statPointsSpent`, `stats`, `skills`, `hiddenStats`
+  and `equippedArmor`. Only Humans exist today (`characters/statsData.js > races`), with
+  100 base HP, 0 base armor and 5 in every spendable stat.
 
-| key | label | kind | range | main start | NPC roll |
+### Main stats
+
+| key | label | kind | range | humans start | grows on level |
 |---|---|---|---|---|---|
-| `hp` | HP | resource | 0-100 | 100/100 | 70-100 |
-| `stamina` | Stamina | resource | 0-100 | 100/100 | 70-100 |
-| `mana` | Mana | resource | 0-50 | 50/50 | 20-50 |
-| `strength` | Strength | skill | 1-20 | 10 | 1-20, bell |
-| `armor` | Armor | equipment | 0-100 | 0 | 0 |
-| `war` | War | skill | 1-20 | 10 | 1-20, bell |
-| `diplomacy` | Diplomacy | skill | 1-20 | 10 | 1-20, bell |
-| `personalCombat` | Personal Combat | skill | 1-20 | 10 | 1-20, bell |
-| `moneyManagement` | Money Management | skill | 1-20 | 10 | 1-20, bell |
-| `intrigue` | Intrigue | skill | 1-20 | 10 | 1-20, bell |
-| `intelligence` | Intelligence | skill | 1-20 | 10 | 1-20, bell |
+| `hp` | HP | spendable | 1-100 | 5 | yes |
+| `str` | Strength | spendable | 1-100 | 5 | yes |
+| `dex` | Dexterity | spendable | 1-100 | 5 | yes |
+| `int` | Intelligence | spendable | 1-100 | 5 | yes |
+| `cun` | Cunning | spendable | 1-100 | 5 | yes |
+| `cha` | Charisma | spendable | 1-100 | 5 | yes |
+| `wil` | Willpower | spendable | 1-100 | 5 | yes |
+| `hpCurrent` | Current HP | resource | 0-`hpMax` | full | no |
+| `hpMax` | Max HP | derived | 1+ | derived | no |
+| `armor` | Armor | derived | 0+ | derived | no |
 
-- Resource stats store a paired `<key>Max` field (`hpMax`, `staminaMax`, `manaMax`).
-  Skills use the definition `max` directly.
-- `armor` is an equipment stat. It starts at 0 for everyone. The `equipment` module
-  writes the main character's armor through `equipment:equipped` / `equipment:unequipped`;
-  location and action effects never change it. Combat reduces every incoming hit by armor
-  and doubles that reduction while defending (see **Combat module**). NPCs do not equip
-  yet and stay at 0.
-- `strength` gates weapons: a weapon only adds damage and armor piercing when the
-  wielder's Strength meets its requirement. It is a normal skill for effects and rolls.
-- Character stat block example:
+- `hpMax = race.baseHp + stats.hp * settings.hpPerPoint` (default 10). A starting human
+  therefore has 150 Max HP.
+- `armor = race.baseArmor + character.equippedArmor`. The equipment module announces worn
+  armor through `equipment:equipped` / `equipment:unequipped`; the mainCharacter module
+  mirrors the total into `equippedArmor` and recalculates Armor. Levels never allocate Armor,
+  and derived stats ignore event/action/travel effects.
+- `str` sets melee damage and weapon requirements. `dex` is a multiplier for speed, crit
+  and dodge. `int` drives magic, dialogue and NPC decision-making. `cun` is intrigue.
+  `cha` is leadership. `wil` is reserved for mental resistance.
+- Stat block example:
 
 ```json
 {
-  "hp": 100, "hpMax": 100,
-  "stamina": 90, "staminaMax": 100,
-  "mana": 50, "manaMax": 50,
-  "strength": 10,
-  "armor": 0,
-  "war": 10, "diplomacy": 10, "personalCombat": 10,
-  "moneyManagement": 10, "intrigue": 10, "intelligence": 10
+  "hp": 7, "str": 9, "dex": 6, "int": 5, "cun": 5, "cha": 4, "wil": 7,
+  "hpCurrent": 170, "hpMax": 170, "armor": 5
 }
 ```
 
-- The stat list, ranges and labels are data. Add a stat by editing `statsData.js`;
-  module code iterates the definitions.
-- The main character starts from the `start` values. NPCs roll from `npcRange`;
-  `npcBell: true` averages three rolls for a mid-range cluster.
+### Skills
+
+- Six skills ship today: `swords`, `shield`, `spears`, `bow`, `farming`, `stewardship`.
+  Add more by appending to `skills` in `statsData.js`.
+- A skill is a hidden integer 0-100. `skillTiers` maps it to a visible label:
+
+| value | tier |
+|---|---|
+| 0 | Unknown |
+| 1-14 | Unskilled |
+| 15-34 | Capable |
+| 35-59 | Skilled |
+| 60-79 | Very Skilled |
+| 80-94 | Master |
+| 95-100 | Legend |
+
+- `CharacterStats.addSkillPoints(character, key, points)` applies diminishing returns:
+  `gain = round(points * ((100 - value) / 100) ^ exponent)`, at least the configured
+  minimum while there is room. `skillTier(value)` and `skillEntries(skills)` resolve labels.
+- The creator grants starting skill points per background/origin/focus.
+
+### Levels and NPC archetypes
+
+- `levelBudget(level) = (level - 1) * settings.levelStatPoints` (default 3 per level).
+- `levelCharacter(character, level, archetypeKey)` allocates only the unspent budget and
+  records `statPointsSpent`, so re-applying a level is idempotent.
+- NPC archetypes are data in `statsData.js` (`npcArchetypes`). Each has `weights` over the
+  spendable keys and optional starting `skills`. Shipped archetypes: `bandit` (DEX, CUN,
+  secondary STR), `knight` (STR, HP, secondary CHA), `scheming_lord` (INT, CUN, CHA) and
+  `peasant` (HP, STR, WIL).
+- Allocation is deterministic largest-remainder, so an archetype always spends its exact
+  budget and its focus stats always receive the most points.
+
+### Hidden stats
+
+- `hiddenStats.reputation` and `hiddenStats.hiddenReputation` run -100..100 and default 0.
+  `hiddenReputation` overrides public reputation when the character is exposed.
+- `hiddenStats.corruption` (0-100) is NPC-only and reserved for mind-control/cultist rules.
+  The player never carries it.
+
+### Migration
+
+- `CharacterStats.normalise(character, { npc })` fills a current or legacy save. Old keys
+  map as: `strength`/`personalCombat`/`war` → `str`, `intelligence`/`moneyManagement` →
+  `int`, `intrigue` → `cun`, `diplomacy` → `cha`. Old current `hp` becomes `hpCurrent`,
+  old `armor` becomes `equippedArmor`, and `stamina`/`mana` are dropped.
+- Legacy levels allocate their 3-per-level budget through the saved or default archetype.
+- Old saves also gain the body, race, skills and hidden stats on load.
+
 - Personality (`personality`, `traits` and `behavior`) is NPC-only for now. The main
   character has no behavior profile; future modules may add one separately.
 
@@ -333,7 +379,7 @@ files directly; see `editor/README.md`.
   missing parts, keeps saved statuses and unknown fields on known parts, and keeps unknown
   extra parts. Old saves without a body gain the full ten-part body on load.
 
-## Main character module v0.7
+## Main character module v0.8
 
 - Files: `characters/mainCharacterData.js`, `characters/mainCharacter.js`, plus the shared
   `characters/bodyData.js` and `characters/body.js`.
@@ -355,14 +401,16 @@ mainCharacter: {
   "age": 27,
   "image": "data:image/webp;base64,...",
   "imageSource": "upload",
+  "race": "human",
+  "level": 1,
+  "statPointsSpent": 0,
+  "equippedArmor": 5,
   "stats": {
-    "hp": 100, "hpMax": 100,
-    "stamina": 90, "staminaMax": 100,
-    "mana": 50, "manaMax": 50,
-    "armor": 0,
-    "war": 10, "diplomacy": 10, "personalCombat": 10,
-    "moneyManagement": 10, "intrigue": 10, "intelligence": 10
+    "hp": 7, "str": 9, "dex": 6, "int": 5, "cun": 5, "cha": 4, "wil": 7,
+    "hpCurrent": 170, "hpMax": 170, "armor": 5
   },
+  "skills": { "swords": 20, "shield": 12, "spears": 0, "bow": 5, "farming": 4, "stewardship": 3 },
+  "hiddenStats": { "reputation": 0, "hiddenReputation": 0 },
   "body": { "parts": { "head": { "key": "head", "status": "intact" } } },
   "creator": {
     "background": "soldier", "backgroundName": "Soldier",
@@ -392,12 +440,13 @@ mainCharacter: {
 - `body` uses the shared **Character body** shape. Profile edits preserve saved part
   statuses; a missing or partial body is completed on load/save. It is included in
   `main.json`.
-- Legacy saves with top-level `stamina`/`staminaMax` are migrated into
-  `stats.stamina`/`stats.staminaMax` on load, and the old top-level fields are removed.
+- Legacy saves are migrated by `CharacterStats.normalise`: old stat keys map onto the new
+  schema, old current `hp` becomes `hpCurrent`, old `armor` becomes `equippedArmor`, and
+  removed `stamina`/`mana` fields are dropped. Top-level `stamina` fields are removed too.
 - The module subscribes once to `location:event` and applies effects with
-  `{ stat, delta }` through `applyEventEffects()`. Any defined non-equipment stat works;
-  unknown and equipment stats are ignored. It emits `mainCharacter:statChanged` at
-  `depth + 1`; resources clamp to their max and skills clamp to the definition range.
+  `{ stat, delta }` through `applyEventEffects()`. Any defined spendable or resource stat
+  works; unknown and derived stats are ignored. It emits `mainCharacter:statChanged` at
+  `depth + 1`; spendable stats clamp to their definition range and Current HP clamps to Max HP.
 - It subscribes once to `action:resolved` and applies the combined costs and outcome
   effects through `applyActionEffects()` with the same clamping. The stat event's
   `eventId` is the action id.
@@ -411,6 +460,13 @@ mainCharacter: {
 - It also subscribes once to `combat:damage`; when the target is `main`, it lowers HP and
   clamps to 0..`hpMax`. The combat module already announces that hit, so this does not
   emit a second `mainCharacter:statChanged` line.
+- `gold` lives on the character (default `MainCharacterData.startingGold`, 25). Public
+  methods: `gold()`, `addGold(amount, reason)`, `spendGold(amount, reason)` (returns false
+  and emits `mainCharacter:goldInsufficient` when short), `restoreHp(reason)`,
+  `trainSkill(key, points, reason)` and `adjustReputation(amount, reason)`. The matching
+  events are `mainCharacter:goldChanged`, `goldInsufficient`, `healed`, `skillChanged` and
+  `reputationChanged`. Event requests `mainCharacter:addGold`, `:restore`, `:trainSkill`
+  and `:adjustReputation` call the same methods for other modules.
 - `save(data, depth = 0)` validates name, gender and age, stores the character, and
   emits `mainCharacter:saved`. `data.stats` replaces the starting stat block (the creator
   uses this); `data.creator` stores the build summary. Without either, profile edits keep
@@ -430,11 +486,11 @@ mainCharacter: {
   `combat:damage` and `mainCharacter:create`; reset clears the character but keeps those
   single subscriptions.
 - UI on the test page: name, gender, age, background, origin, focus, image picker with
-  preview, a live build preview, a stat grid (ten base stats plus armor), a Body grid,
-  **Create character** / **Save profile**, and **Connect mainChar folder**. NPC cards show
-  a compact stat line and body line.
+  preview, a live build preview, a stat grid (seven spendable stats, Max HP and Armor), a
+  skill line, a Body grid, **Create character** / **Save profile**, and **Connect mainChar
+  folder**. NPC cards show a compact stat line and body line.
 
-## Character creator module v0.1
+## Character creator module v0.2
 
 - Files: `characters/creatorData.js`, `characters/creator.js`.
 - Slice: `{ lastCreated: null }` or a JSON-safe summary of the last build.
@@ -442,22 +498,22 @@ mainCharacter: {
 
 ```js
 {
-  settings: { resourceStartPercent: 80, maxStartingItems: 6 },
-  backgrounds: [{ key, name, description, stats: [{ stat, delta }], equipment: [key] }],
+  settings: { maxStartingItems: 6 },
+  backgrounds: [{ key, name, description, stats: [{ stat, delta }], skills: { swords: 12 }, equipment: [key] }],
   origins:    [ ... same shape ... ],
   focuses:    [ ... same shape ... ]
 }
 ```
 
-- The creator adds the chosen background, origin and focus `stats` deltas to the base
-  stats. Resource stats start at `resourceStartPercent` of their max, so positive and
-  negative changes both matter. Skills start from `statsData.js`, with the deltas applied;
-  all values are clamped to their definitions. `armor` is never changed here.
+- The creator adds the chosen background, origin and focus `stats` deltas to the race's
+  starting spendable stats (Humans start at 5) and their `skills` training to the hidden
+  skill values. All values are clamped to their definitions. `armor` is derived and is
+  never changed here.
 - Starting equipment is the concatenation of the three option `equipment` lists, de-duped
   and capped by `maxStartingItems`. `create()` fires `mainCharacter:create` first, then one
   `equipment:add { key, source: "creator" }` per item, then `creator:created`. Equipment's
   normal auto-equip and armor bridge therefore run against the new character.
-- `preview(draft)` returns the chosen options, computed stats and equipment keys without
+- `preview(draft)` returns the chosen options, computed stats, skills and equipment keys without
   touching state. It does not validate the profile, so the UI can update while the player
   types. `validate(draft)` checks the profile (name/gender/age rules from
   `mainCharacterData.js`) and the option keys, returning the event payload. `create()`
@@ -468,7 +524,7 @@ mainCharacter: {
 - No RNG and no tick generator. Reset clears `lastCreated`; load normalises old saves
   without the slice. The editor edits `characters/creatorData.js`.
 
-## Combat module v0.2
+## Combat module v0.3
 
 - Files: `combat/data.js`, `combat/combat.js`; notes in `combat/README.md`.
 - Slice:
@@ -478,7 +534,7 @@ combat: {
   active: false,
   round: 0,
   turn: null,             // "player" while waiting for input
-  player: null,           // { id, name, hp, hpMax, personalCombat, strength, armor, weapon }
+  player: null,           // { id, name, hp, hpMax, str, dex, armor, weapon }
   enemy: null,
   defending: false,
   winnerId: null, winnerName: "",
@@ -491,16 +547,21 @@ combat: {
 
 - The UI starts a duel with `combat:start` and passes `{ player, enemy }` snapshots.
   The module never reads another module's slice; the snapshots contain the stats needed
-  for the fight. `strength` defaults to 10 when omitted. `weapon` is `null` or
+  for the fight. `str` and `dex` default to 5 when omitted. `weapon` is `null` or
   `{ key, name, damage, strength, armorPiercing, rarity, weaponType? }`.
-- The player always moves first: round 1, `turn: "player"`. The player chooses
-  **Attack** or **Defend** with `combat:action`.
-- Attack damage is based on the attacker's Personal Combat plus a usable weapon:
-  `max(minDamage, round(personalCombat * multiplier) + weapon.damage)`. Defaults are `1`
-  and `1`, so Personal Combat 10 deals 10 damage without a weapon.
-- A weapon is usable only when the attacker's `strength` is at least `weapon.strength`.
+- Higher DEX moves first; equal DEX gives the player round 1, `turn: "player"`. If the
+  enemy is quicker it attacks immediately. The player chooses **Attack** or **Defend**
+  with `combat:action`.
+- Attack damage is based on the attacker's STR plus a usable weapon:
+  `max(minDamage, round(str * multiplier) + weapon.damage)`. Defaults are `1` and `1`, so
+  STR 10 deals 10 damage without a weapon.
+- DEX is a scaling factor: points above `dex.baseline` (5) add crit and dodge chance.
+  `critChance = clamp((dex - baseline) * critPerPoint, 0, critCap) / 100`;
+  `dodgeChance` follows the same shape with `dodgePerPoint`/`dodgeCap`. A starting human
+  has 0% of both. Rolls use `engine.rng`, so a seed replays the same results.
+- A weapon is usable only when the attacker's `str` is at least `weapon.strength`.
   A too-heavy weapon adds no damage and no armor piercing; the hit still happens with the
-  bare Personal Combat value and the log says the weapon is too heavy.
+  bare STR value and the log says the weapon is too heavy.
 - Armor reduces **every** incoming hit. The attacker's weapon armor piercing shrinks it:
   `effectiveArmor = round(armor * (100 - armorPiercing) / 100)`, then
   `reduction = round(effectiveArmor * armorMultiplier)`, and finally
@@ -509,14 +570,15 @@ combat: {
 - Defend sets `defending` for the next enemy attack; the flag is consumed by that hit.
   After a surviving enemy is hit, it immediately attacks back. A lethal player hit ends
   the fight before the counterattack.
-- The enemy always attacks in v0.2; `CombatData.enemyAction` is the future AI hook.
-- Damage is emitted as `combat:damage`; the mainCharacter and characters modules apply it
-  to the real character slices. The module also emits `combat:started`,
-  `combat:defended` and `combat:ended` at `depth + 1` (or one deeper for the enemy turn).
+- The enemy always attacks in v0.3; `CombatData.enemyAction` is the future AI hook.
+- Damage is emitted as `combat:damage`; a dodge is `combat:dodged`. The mainCharacter and
+  characters modules apply damage to the real character slices. The module also emits
+  `combat:started`, `combat:defended` and `combat:ended` at `depth + 1` (or one deeper for
+  the enemy turn).
 - `combat:damage` includes `amount`, `base`, `hpBefore`, `hpAfter`, `hpMax`, `defended`,
-  `armor`, `effectiveArmor`, `armorMultiplier`, `reduction`, `armorPiercing`, `strength`,
-  `weapon`, `weaponDamage` and `tooHeavy`, so the UI and future modules can react without
-  parsing text.
+  `dodged`, `crit`, `dodgeChance`, `critChance`, `armor`, `effectiveArmor`,
+  `armorMultiplier`, `reduction`, `armorPiercing`, `str`, `dex`, `weapon`, `weaponDamage`
+  and `tooHeavy`, so the UI and future modules can react without parsing text.
 - The slice keeps the final snapshots, winner and log after a fight, so the UI can show
   the result. Starting a new fight resets the slice. Reset clears it.
 - UI on the test page: every NPC card has a **Fight** button; the **Combat** panel shows
@@ -624,8 +686,8 @@ locations: {
   "enabled": true,
   "chancePercent": 10,
   "hostilityModifier": 1,
-  "text": "Snow falls across the tundra, sapping your stamina.",
-  "effects": [{ "stat": "stamina", "delta": -10 }]
+  "text": "Snow falls across the tundra, sapping your strength.",
+  "effects": [{ "stat": "hpCurrent", "delta": -10 }]
 }
 ```
 
@@ -643,10 +705,10 @@ locations: {
   `location:event` at `depth + 1`. It returns `{ location, events }`. The UI calls
   `visit()` directly and then `engine.flush()`, matching the main-character save flow.
   The encounters module listens to the same `location:visited` event.
-- `location:event` effects are applied by the main character module for any defined base
-  stat (`hp`, `stamina`, `mana`, `war`, `diplomacy`, `personalCombat`,
-  `moneyManagement`, `intrigue`, `intelligence`). `armor` is an equipment stat and is
-  ignored; unknown stats stay in the event data for future modules.
+- `location:event` effects are applied by the main character module for the spendable
+  stats (`hp`, `str`, `dex`, `int`, `cun`, `cha`, `wil`) and the `hpCurrent` resource.
+  `hpMax` and `armor` are derived and ignored; unknown stats stay in the event data for
+  future modules.
 - Event JSON is fetched by the browser, so serve the project over HTTP. The UI shows
   event-load status and a **Reload biome events** button.
 - Disk writes are serialized; `whenDiskIdle()` returns a promise for tests/UI.
@@ -812,6 +874,51 @@ game: {
 - No RNG and no tick generator. Reset clears progress; save/load keeps it.
 - The game page also renders encounter enemies from the encounters module, starts combat
   snapshots, and drives travel; `debug.html` exposes every panel and request for testing.
+
+## Town module v1.0
+
+- Files: `town/data.js` (content), `town/town.js` (rules); notes in `town/README.md`.
+- The static map adds three town sites: the existing `broken_wheel` tavern plus
+  `hunters_guild` and `greywatch_backstreets`, each one league from `greywatch_village`.
+- Slice:
+
+```js
+town: {
+  roomRented: false,
+  rentedAtTick: null, rentedAt: "",
+  quests: { [id]: { status: "active"|"ready"|"done", progress: {}, acceptedAt, completedAt } },
+  spawns: { [npcId]: { source, site, level, archetype } },
+  talked: { [npcId]: true },
+  lastDialogue: null,
+  lastSleepAtTick, lastSleepAt,
+  updatedAtTick
+}
+```
+
+- Venues map a site key to services, NPCs and quests. `venueView(siteKey)` returns the
+  public panel data; `service(siteKey, id)`, `talk(npcId)`, `topic(npcId, key)`,
+  `acceptQuest(id)` and `turnInQuest(id)` perform actions.
+- **Gold** is `character.gold` on the main character. `mainCharacter.gold()`,
+  `addGold(amount, reason)`, `spendGold(amount, reason)`, `restoreHp(reason)`,
+  `trainSkill(key, points, reason)` and `adjustReputation(amount, reason)` are the public
+  API. Each emits `mainCharacter:goldChanged` / `goldInsufficient` / `healed` /
+  `skillChanged` / `reputationChanged`. New characters start with
+  `CharacterCreatorData.settings.startingGold` (25).
+- `rent_room` spends `settings.roomPriceGold` (10) through `spendGold`. `sleep` requires a
+  rented room, calls `restoreHp`, then advances `ceil(settings.sleepMinutes /
+  tickMinutes)` ticks (one day) and clears the room.
+- `look_for_trouble` clears the previous `settings.trouble.source` spawns, then fires
+  1-3 `character:spawn` requests with `source: "backstreets"`, level 1-2 and the bandit
+  archetype. These are Temporary Spawn and appear under Threats in the game UI.
+- Quest progress: `character:spawned` records spawn source/site; `combat:ended` with the
+  main character as winner advances matching `kill` objectives; `location:visited`
+  advances `visit`; `talk()` advances `talk`. All objectives met → status `ready` and
+  `quest:ready`. Turn-in at the quest site grants gold, reputation and skill points, then
+  `quest:completed`.
+- Dialogue is data-driven: `talk` sets `lastDialogue` and emits `town:dialogue`; `topic`
+  replaces the text and emits `town:topic`; topics may reference a quest id.
+- No tick generator and no `Math.random`. Save/load keeps rooms, quest state, dialogue
+  and spawn mapping; `normalize()` drops quest ids missing from content.
 
 ## Actions module v0.3
 
@@ -1131,7 +1238,7 @@ test/
   Personal Combat and armor, but there is no progression, training or opposed-roll system
   yet. NPCs have a level and relation, but nothing levels them up and no rule reacts to
   relations outside encounters.
-- Combat is one-on-one and player-first. There is no flee, positioning, initiative, hit
+- Combat is one-on-one with DEX-ordered turns. There is no flee, positioning, or hit chance
   chance, damage variance or enemy AI; the enemy always attacks.
 - Armor comes from the equipment module, which is main-character-only and targets the ten
   body parts. NPCs still fight at armor 0. Defend uses `max(0, damage - armor * 2)`.

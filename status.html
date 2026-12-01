@@ -153,6 +153,8 @@
   aria-label="Node tree of the current text-RPG status"></svg></div>
 
 <script src="characters/statsData.js"></script>
+<script src="characters/stats.js"></script>
+<script src="town/data.js"></script>
 <script src="characters/data.js"></script>
 <script src="characters/bodyData.js"></script>
 <script src="characters/mainCharacterData.js"></script>
@@ -175,6 +177,7 @@
   const MC = window.MainCharacterData || {};
   const CRD = window.CharacterCreatorData || { settings: {}, backgrounds: [], origins: [], focuses: [] };
   const ST = window.CharacterStatsData || { stats: [] };
+  const CS = window.CharacterStats;
   const LOC = window.LocationData || { biomes: [] };
   const ACT = window.LocationActionsData || { default: [], biomes: {} };
   const TRD = window.TravelData || { events: [], minutesPerCheck: 5, chancePercent: 0 };
@@ -186,6 +189,7 @@
   const MD = window.MapData || { world: { locations: [], routes: [] }, terrain: { interiors: [], legend: [] } };
   const TUT = window.TutorialData || { steps: [], startText: "", completeText: "" };
   const GD = window.GameData || { objectives: [], siteText: {} };
+  const TD = window.TownData || { venues: [], npcs: [], quests: [], services: {} };
 
   const $ = (id) => document.getElementById(id);
   const svg = $("tree");
@@ -291,18 +295,22 @@
     return ST.stats.filter((def) => !kind || def.kind === kind).map((def) => {
       const raw = stats && Number(stats[def.key]);
       const value = Number.isFinite(raw) ? Math.round(raw) : null;
-      const max = def.kind === "resource" && stats && Number.isFinite(Number(stats[def.key + "Max"]))
-        ? Math.round(Number(stats[def.key + "Max"])) : def.max;
+      const max = def.kind === "resource" && stats && Number.isFinite(Number(stats[def.track]))
+        ? Math.round(Number(stats[def.track])) : def.max;
       return { def, value, max };
     });
   }
 
   function statLine(stats, kind) {
     return statRows(stats, kind).map(({ def, value, max }) =>
-      def.kind === "skill"
+      def.kind === "spendable" || def.kind === "derived"
         ? `${def.short} ${value === null ? "—" : value}`
         : `${def.short} ${value === null ? "—" : value}/${max}`
     ).join(" · ");
+  }
+
+  function skillLine(skills) {
+    return CS.skillEntries(skills).map((entry) => `${entry.short} ${entry.tier.label} (${entry.value})`).join(" · ");
   }
 
   const bodyDefs = () => (Array.isArray(BD.parts) ? BD.parts : []);
@@ -393,8 +401,9 @@
         node("Personality", c.personality ? `${c.personality.name} (${c.personality.id})` : "not set", "state"),
         node("Behavior", axisLine(c.behavior), "state"),
         node("Resources", statLine(c.stats, "resource"), "state"),
-        node("Skills", statLine(c.stats, "skill"), "state"),
-        node("Equipment", statLine(c.stats, "equipment"), "state"),
+        node("Main stats", statLine(c.stats, "spendable"), "state"),
+        node("Skills", skillLine(c.skills), "state"),
+        node("Derived", statLine(c.stats, "derived"), "state"),
         group("Body", bodyLine(c.body), bodyNodes(c.body), "state")
       ]
     );
@@ -403,23 +412,29 @@
     const chars = node("characters", `v0.6 · next id ${charState.nextId ?? "—"}`, "module", [
       namedNode,
       tempNode,
-      node("Rules", `${(CD.relations && CD.relations.bands || []).length} relation bands · ${(CD.relations && CD.relations.types || []).length} relation types · levels 1-100 · ${(CD.traits || []).length} traits · ${(CD.opposites || []).length} opposite pairs · ${(CD.personalities || []).length} personalities · ${(CD.behaviorAxes || []).length} behavior axes (0-100, data-only) · 5 traits per NPC · ${ST.stats.length} stats (10 base + armor)`, "content")
+      node("Rules", `${(CD.relations && CD.relations.bands || []).length} relation bands · ${(CD.relations && CD.relations.types || []).length} relation types · levels 1-100 · ${(CD.traits || []).length} traits · ${(CD.opposites || []).length} opposite pairs · ${(CD.personalities || []).length} personalities · ${(CD.behaviorAxes || []).length} behavior axes (0-100, data-only) · 5 traits per NPC · ${ST.stats.length} stat definitions (${(ST.stats || []).filter((d) => d.kind === "spendable").length} spendable) · ${(ST.npcArchetypes || []).length} level archetypes`, "content")
     ], "built");
 
     /* Main character ------------------------------------------------------ */
     const mc = (modules.mainCharacter || {}).character || null;
     const mcStats = mc && mc.stats ? mc.stats : null;
     const mcRows = statRows(mcStats);
-    const hpRow = mcRows.find((row) => row.def.key === "hp");
-    const staRow = mcRows.find((row) => row.def.key === "stamina");
+    const hpRow = mcRows.find((row) => row.def.key === "hpCurrent");
+    const armorRow = mcRows.find((row) => row.def.key === "armor");
     const mcChildren = [];
     if (mc) {
       mcChildren.push(node(mc.name || "(unnamed)", `${mc.gender || "?"} · age ${mc.age ?? "?"} · id ${mc.id || "main"}`, "state"));
       if (mc.creator) mcChildren.push(node("Starting build",
         `${mc.creator.backgroundName || mc.creator.background || "?"} / ${mc.creator.originName || mc.creator.origin || "?"} / ${mc.creator.focusName || mc.creator.focus || "?"} · ${(mc.creator.equipment || []).length} starting item(s)`, "state"));
       mcChildren.push(group("Stats", statLine(mcStats), mcRows.map(({ def, value, max }) =>
-        node(def.label, value === null ? "not set" : `${value}/${max}`, "state")
+        node(def.label, value === null ? "not set" : (def.kind === "spendable" || max === null) ? String(value) : `${value}/${max}`, "state")
       ), "state"));
+      mcChildren.push(node("Skills", mc.skills ? skillLine(mc.skills) : "—", "state"));
+      mcChildren.push(node("Hidden stats", mc.hiddenStats
+        ? Object.entries(mc.hiddenStats).map(([key, value]) => `${key} ${value}`).join(" · ")
+        : "—", "state"));
+      mcChildren.push(node("Race / level", `${mc.race || "human"} · level ${mc.level ?? 1} · ${mc.statPointsSpent ?? 0} points spent${mc.archetype ? ` · ${mc.archetype.label}` : ""}`, "state"));
+      mcChildren.push(node("Purse", `${mc.gold ?? 0} gold`, "state"));
       mcChildren.push(group("Body", bodyLine(mc.body), bodyNodes(mc.body), "state"));
       mcChildren.push(node("Portrait", mc.imageSource === "upload"
         ? `upload · ${MC.imageSize || 256}px · stored as a data URL`
@@ -429,8 +444,8 @@
       mcChildren.push(node("No main character saved", "Create one on the game page", "warn"));
     }
     mcChildren.push(node("Folder mirror", "characters/mainChar/main.json + profile image (runtime only)", "content", [], "write-only"));
-    const mcSummary = mc && hpRow && staRow
-      ? `HP ${hpRow.value ?? "—"}/${hpRow.max} · Stamina ${staRow.value ?? "—"}/${staRow.max}`
+    const mcSummary = mc && hpRow
+      ? `HP ${hpRow.value ?? "—"}/${hpRow.max} · Armor ${armorRow ? armorRow.value ?? 0 : 0}`
       : "not created";
     const mainCharacter = node("mainCharacter", `v0.7 · ${mcSummary}`, "module", mcChildren, mc ? "built" : "empty");
 
@@ -442,9 +457,10 @@
         ? `${created.name} · ${created.backgroundName || created.background} / ${created.originName || created.origin} / ${created.focusName || created.focus}`
         : "no character created through the builder", created ? "state" : "warn"),
       node("Starting stats", created && created.stats ? statLine(created.stats) : "—", "state"),
+      node("Starting skills", created && created.skills ? skillLine(created.skills) : "—", "state"),
       group(`Starting equipment (${created ? (created.equipment || []).length : 0})`, created ? "auto-equipped when free" : "none",
         created ? (created.equipment || []).map((key) => node(key, "granted through equipment:add", "state")) : [], "state"),
-      node("Rules", `${(CRD.backgrounds || []).length} backgrounds · ${(CRD.origins || []).length} origins · ${(CRD.focuses || []).length} focuses · resources start at ${(CRD.settings && CRD.settings.resourceStartPercent) ?? 80}% · max ${(CRD.settings && CRD.settings.maxStartingItems) ?? 6} items · creator:create → mainCharacter:create + equipment:add`, "content")
+      node("Rules", `${(CRD.backgrounds || []).length} backgrounds · ${(CRD.origins || []).length} origins · ${(CRD.focuses || []).length} focuses · humans start at 5 in every spendable stat · max ${(CRD.settings && CRD.settings.maxStartingItems) ?? 6} items · creator:create → mainCharacter:create + equipment:add`, "content")
     ], created ? "built" : "empty");
 
     /* Equipment ----------------------------------------------------------- */
@@ -494,7 +510,7 @@
     const combatEnemy = combatState.enemy || null;
     const combatLog = Array.isArray(combatState.log) ? combatState.log : [];
     const combatLine = (c) => c
-      ? `${c.name} · HP ${c.hp}/${c.hpMax} · PC ${c.personalCombat} · Str ${c.strength ?? "—"} · armor ${c.armor ?? 0}${c.weapon ? ` · ${c.weapon.name} (dmg ${c.weapon.damage}, ${c.weapon.armorPiercing}% pierce)` : ""}`
+      ? `${c.name} · HP ${c.hp}/${c.hpMax} · STR ${c.str} · DEX ${c.dex} · armor ${c.armor ?? 0}${c.weapon ? ` · ${c.weapon.name} (dmg ${c.weapon.damage}, ${c.weapon.armorPiercing}% pierce)` : ""}`
       : "—";
     const combatSummary = combatState.active
       ? `round ${combatState.round} · ${combatState.turn || "—"} turn`
@@ -505,7 +521,7 @@
       node("Player", combatLine(combatPlayer), "state"),
       node("Enemy", combatLine(combatEnemy), "state"),
       node("Turn", combatSummary, "state"),
-      node("Rules", "player first · attack = Personal Combat + weapon damage (the weapon needs enough Strength) · armor reduces every hit and Defend doubles it · weapon armor piercing shrinks effective armor · enemy always attacks", "content"),
+      node("Rules", "higher DEX acts first · attack = STR + weapon damage (the weapon needs enough STR) · DEX above 5 adds crit and dodge chance · armor reduces every hit and Defend doubles it · weapon armor piercing shrinks effective armor · enemy always attacks", "content"),
       group(`Log (${combatLog.length})`, combatLog.length ? "most recent entries" : "empty",
         combatLog.slice(-6).map((line) => node(line, "", "state")), "state")
     ], combatState.active || combatState.winnerName ? "built" : "empty");
@@ -635,6 +651,31 @@
       node("Rules", "creator:created / mainCharacter:saved · location:visited · action:resolved · combat:ended → game:progress · new game page; debug.html keeps the sandbox", "content")
     ], gameDone ? "built" : "empty");
 
+    /* Town ---------------------------------------------------------------- */
+    const townState = modules.town || {};
+    const townQuestState = townState.quests && typeof townState.quests === "object" ? townState.quests : {};
+    const townActive = TD.quests.filter((quest) => townQuestState[quest.id] && ["active", "ready"].includes(townQuestState[quest.id].status));
+    const townVenueNodes = TD.venues.map((venue) => node(
+      venue.name || venue.key,
+      `${venue.site} · ${(venue.services || []).length} service(s) · ${(venue.npcs || []).length} NPC(s) · ${(venue.quests || []).length} quest(s)`,
+      "state"
+    ));
+    const townQuestNodes = TD.quests.map((quest) => {
+      const state = townQuestState[quest.id];
+      const status = state ? state.status : "available";
+      const progress = state && state.progress
+        ? Object.entries(state.progress).map(([key, value]) => `${key} ${value}`).join(" · ")
+        : "no progress";
+      return node(quest.name || quest.id, `${quest.site} · ${status}${status === "active" ? ` · ${progress}` : ""}`, "state");
+    });
+    const townBranch = node("town", `v1.0 · ${townActive.length} active · ${townState.roomRented ? "room rented" : "no room"}`, "module", [
+      node("Room", townState.roomRented ? `rented at tick ${townState.rentedAtTick ?? "?"}` : "not rented", townState.roomRented ? "state" : "warn"),
+      node("Dialogue", townState.lastDialogue ? `${townState.lastDialogue.name}: ${townState.lastDialogue.text}` : "no open conversation", "state"),
+      group(`Venues (${TD.venues.length})`, "tavern, guild and backstreets", townVenueNodes, "state"),
+      group(`Quests (${townActive.length} active)`, "accept and turn in at the giver's site", townQuestNodes, "state"),
+      node("Rules", "rent_room and sleep spend gold through mainCharacter · sleep restores HP and advances one day · look_for_trouble spawns source-tagged bandits · kill/visit/talk objectives advance quests", "content")
+    ], townState.roomRented || townActive.length ? "built" : "empty");
+
     /* Actions ------------------------------------------------------------- */
     const actionState = modules.actions || {};
     const actions = Array.isArray(actionState.actions) ? actionState.actions : [];
@@ -684,9 +725,9 @@
       node("Rules", "UI advances 5-minute ticks · travel:event pauses · Continue resumes · completion calls locations.visit", "content")
     ], travelActive || travelDone ? "built" : "empty");
 
-    const modulesBranch = node("Modules", "12 registered · event-driven · one slice each", "state", [
-      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
-    ], "12");
+    const modulesBranch = node("Modules", "13 registered · event-driven · one slice each", "state", [
+      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+    ], "13");
 
     /* Content ------------------------------------------------------------- */
     const biomeNodes = biomes.map((biome) => {
@@ -704,16 +745,16 @@
       node("characters/data.js", `${givenNames} given names · ${(CD.surnames || []).length} surnames · ${(CD.traits || []).length} traits · ${(CD.opposites || []).length} opposite pairs · ${(CD.personalities || []).length} personalities · ${(CD.behaviorAxes || []).length} behavior axes · ${(CD.relations && CD.relations.bands || []).length} relation bands · ${(CD.relations && CD.relations.types || []).length} relation types · ages ${(CD.ageRange || []).join("–")}`, "content"),
       node("characters/bodyData.js", `${bodyDefs().length} body parts · ${bodyDefs().filter((part) => part.vital).length} vital · default status ${BD.defaultStatus || "intact"} · equipment targets part keys`, "content"),
       node("map/data.js", `${(MD.world && MD.world.locations || []).length} static sites · ${(MD.world && MD.world.routes || []).length} authored routes · ${(MD.terrain && MD.terrain.interiors || []).length} interior presets · procedural landmarks`, "content"),
-      node("characters/statsData.js", `${ST.stats.length} stats · ${ST.stats.filter((d) => d.kind === "resource").length} resources · ${ST.stats.filter((d) => d.kind === "skill").length} skills · ${ST.stats.filter((d) => d.kind === "equipment").length} equipment`, "content"),
+      node("characters/statsData.js", `${ST.stats.length} stats · ${ST.stats.filter((d) => d.kind === "spendable").length} spendable · ${ST.stats.filter((d) => d.kind === "derived").length} derived · ${(ST.skills || []).length} skills · ${(ST.skillTiers || []).length} skill tiers · ${(ST.npcArchetypes || []).length} NPC archetypes · ${(ST.races || []).length} races`, "content"),
       node("mainCharacterData.js", `portrait ${MC.imageSize ?? 256}px · upload ≤ ${Math.round((MC.maxUploadBytes || 0) / 1048576)} MB · ${(MC.genders || []).length} genders`, "content"),
-      node("characters/creatorData.js", `${(CRD.backgrounds || []).length} backgrounds · ${(CRD.origins || []).length} origins · ${(CRD.focuses || []).length} focuses · resources ${(CRD.settings && CRD.settings.resourceStartPercent) ?? 80}% · max ${(CRD.settings && CRD.settings.maxStartingItems) ?? 6} starting items`, "content"),
+      node("characters/creatorData.js", `${(CRD.backgrounds || []).length} backgrounds · ${(CRD.origins || []).length} origins · ${(CRD.focuses || []).length} focuses · max ${(CRD.settings && CRD.settings.maxStartingItems) ?? 6} starting items`, "content"),
       node("tutorial/data.js", `${(TUT.steps || []).length} steps · start text · complete text · tokens {start} and {tavern}`, "content"),
       node("game/data.js", `${(GD.objectives || []).length} journal objectives · ${Object.keys(GD.siteText || {}).length} site blurbs · opening and completion text`, "content"),
       node("locations/data.js", `${biomes.length} biomes · ${weatherTotal} weather entries · default hostility ${LOC.defaultHostility ?? 50} · level ranges on every biome · ${(LOC.namePrefixes || []).length} prefixes · ${(LOC.nameSuffixes || []).length} suffixes · ${(LOC.namePatterns || []).length} name patterns · ${(LOC.travelGraph && LOC.travelGraph.minutesPerDistance) || 15} min per league`, "content"),
       node("actions/data.js", `${defaultActions.length} default actions · ${overrides.length} biome override(s) · ${defaultActions.reduce((sum, action) => sum + ((action.outcomes || []).length), 0)} outcomes`, "content"),
       node("travel/data.js", `${(TRD.events || []).length} travel events · ${TRD.chancePercent ?? 0}% per check · every ${TRD.minutesPerCheck ?? 5} min · ${Object.keys(TRD.chanceByBiome || {}).length} biome override(s)`, "content"),
       node("equipment/data.js", `${(EQD.items || []).filter((i) => i.kind !== "weapon").length} armor + ${(EQD.items || []).filter((i) => i.kind === "weapon").length} weapons · ${(EQD.rarities || []).length} rarities · ${bodyDefs().length} body parts · max armor ${EQD.maxArmor ?? 100} · auto-equip ${EQD.autoEquip === false ? "off" : "on"}`, "content"),
-      node("combat/data.js", `${(CBD.actions || []).length} actions · attack ${(CBD.attack && CBD.attack.stat) || "personalCombat"} × ${(CBD.attack && CBD.attack.multiplier) || 1} · defend armor × ${(CBD.defend && CBD.defend.armorMultiplier) || 2}`, "content"),
+      node("combat/data.js", `${(CBD.actions || []).length} actions · attack ${(CBD.attack && CBD.attack.stat) || "str"} x ${(CBD.attack && CBD.attack.multiplier) || 1} · defend armor x ${(CBD.defend && CBD.defend.armorMultiplier) || 2} · DEX crit ${(CBD.dex && CBD.dex.critPerPoint) || 0}%/pt · dodge ${(CBD.dex && CBD.dex.dodgePerPoint) || 0}%/pt`, "content"),
       node("encounters/data.js", `${(END.spawn && END.spawn.bands || []).length} spawn bands · max ${END.spawn && END.spawn.maxPerVisit || 4} per visit · ${(END.loot && END.loot.rarityBands || []).length} loot rarity bands · drop ${END.loot && END.loot.dropChancePercent || 0}% + hostility`, "content"),
       node("editor/schemas.js", "content-editor model · 8 editable types · strict JSON round-trip · no state or events", "content"),
       group(`Biome events (${biomes.length} files)`, eventsSummary, biomeNodes, "content"),
@@ -983,12 +1024,12 @@
     const gearWorn = Object.values(gear.items || {}).filter((item) => (Array.isArray(item.parts) ? item.parts : []).some((part) => (gear.equippedByPart || {})[part] === item.id));
     const gearArmor = Math.min(Number(EQD.maxArmor) || 100, gearWorn.reduce((sum, item) => sum + (Number(item.armor) || 0), 0));
     const mcRows = statRows(mc && mc.stats);
-    const hp = mcRows.find((row) => row.def.key === "hp");
-    const sta = mcRows.find((row) => row.def.key === "stamina");
+    const hp = mcRows.find((row) => row.def.key === "hpCurrent");
+    const armorRowSummary = mcRows.find((row) => row.def.key === "armor");
     const chips = [
       `${clockText(time)} · tick ${time.tick}`,
       `${time.tickMinutes} min/tick`,
-      mc && hp && sta ? `HP ${hp.value ?? "—"}/${hp.max} · Stamina ${sta.value ?? "—"}/${sta.max}` : "No main character",
+      mc && hp ? `HP ${hp.value ?? "—"}/${hp.max} · Armor ${armorRowSummary ? armorRowSummary.value ?? 0 : 0}` : "No main character",
       `Armor ${gearArmor}/100`,
       combat.active ? `Combat: round ${combat.round}` : combat.winnerName ? `Combat: ${combat.winnerName} won` : "No combat",
       travel.active ? `Travel: ${travel.elapsedMinutes}/${travel.durationMinutes} min${travel.distance ? ` · ${travel.distance} leagues` : ""}${travel.paused ? " paused" : ""}` : travel.lastCompleted ? `Travel: arrived at ${travel.lastCompleted.destinationName}${travel.lastCompleted.distance ? ` · ${travel.lastCompleted.distance} leagues` : ""}` : "No journey",

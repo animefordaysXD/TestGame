@@ -55,6 +55,26 @@ window.MapData = {
         "level": 1
       },
       {
+        "key": "hunters_guild",
+        "kind": "guild",
+        "name": "The Hunter's Guild",
+        "biome": "Landmark",
+        "biomeKey": "landmark",
+        "weather": "Clear",
+        "hostility": 4,
+        "level": 1
+      },
+      {
+        "key": "greywatch_backstreets",
+        "kind": "backstreets",
+        "name": "Greywatch Backstreets",
+        "biome": "Landmark",
+        "biomeKey": "landmark",
+        "weather": "Overcast",
+        "hostility": 42,
+        "level": 1
+      },
+      {
         "key": "old_stone_road",
         "kind": "",
         "name": "Old Stone Road",
@@ -137,6 +157,8 @@ window.MapData = {
     ],
     "routes": [
       { "id": "route_broken_wheel_greywatch_village", "from": "broken_wheel", "to": "greywatch_village", "distance": 1 },
+      { "id": "route_hunters_guild_greywatch_village", "from": "hunters_guild", "to": "greywatch_village", "distance": 1 },
+      { "id": "route_greywatch_backstreets_greywatch_village", "from": "greywatch_backstreets", "to": "greywatch_village", "distance": 1 },
       { "id": "route_broken_wheel_old_stone_road", "from": "broken_wheel", "to": "old_stone_road", "distance": 1 },
       { "id": "route_greywatch_castle_greywatch_village", "from": "greywatch_castle", "to": "greywatch_village", "distance": 1 },
       { "id": "route_greywatch_castle_ashen_ridge", "from": "greywatch_castle", "to": "ashen_ridge", "distance": 2 },

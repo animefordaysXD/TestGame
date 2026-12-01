@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -41,7 +42,7 @@ global.fetch = async (url) => {
   assert.equal(snow.chancePercent, 10);
   assert.equal(snow.chance, 0.1);
   assert.equal(snow.hostilityModifier, 1, "snowfall is a bad event that gets likelier with hostility");
-  assert.deepEqual(snow.effects, [{ stat: "stamina", delta: -10 }]);
+  assert.deepEqual(snow.effects, [{ stat: "hpCurrent", delta: -10 }]);
 
   assert.equal(locations.eventChance(snow, 50), 0.1, "hostility 50 is neutral");
   assert.ok(Math.abs(locations.eventChance(snow, 60) - 0.12) < 1e-12, "hostility 60 raises a bad event to 12%");
@@ -52,7 +53,7 @@ global.fetch = async (url) => {
 
   const character = mainCharacter.save({ name: "Event Tester", gender: "female", age: 20 });
   engine.flush();
-  assert.equal(character.stats.stamina, 100, "a new main character starts with full stamina");
+  assert.equal(character.stats.hpCurrent, 150, "a new main character starts at full health");
 
   const s = engine.state.modules.locations;
   s.locations.loc_9001 = {
@@ -89,14 +90,14 @@ global.fetch = async (url) => {
   assert.equal(locationEvents[0].data.baseChancePercent, 10);
   assert.equal(locationEvents[0].data.hostility, 60);
   assert.equal(locationEvents[0].data.hostilityModifier, 1);
-  assert.equal(locationEvents[0].data.effects[0].stat, "stamina");
+  assert.equal(locationEvents[0].data.effects[0].stat, "hpCurrent");
   assert.equal(locationEvents[0].data.effects[0].delta, -10);
 
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 90);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 140);
   assert.equal(statEvents.length, 1);
   assert.equal(statEvents[0].depth, 2, "stat changes are follow-ups to location events");
-  assert.equal(statEvents[0].data.value, 90);
-  assert.equal(statEvents[0].data.max, 100);
+  assert.equal(statEvents[0].data.value, 140);
+  assert.equal(statEvents[0].data.max, 150);
   assert.equal(statEvents[0].data.eventId, "tundra_snowfall");
 
   // A 50% roll does not trigger the 10% event.
@@ -125,7 +126,7 @@ global.fetch = async (url) => {
   engine2.register(locations2);
   engine2.load(saved);
   assert.equal(engine2.state.modules.locations.currentId, "loc_9002");
-  assert.equal(engine2.state.modules.mainCharacter.character.stats.stamina, 90);
+  assert.equal(engine2.state.modules.mainCharacter.character.stats.hpCurrent, 140);
 
   engine.reset(555);
   assert.equal(engine.state.modules.locations.currentId, null, "reset clears the current location");
@@ -135,26 +136,26 @@ global.fetch = async (url) => {
   mainCharacter.save({ name: "After Reset", gender: "female", age: 22 });
   engine.flush();
   const beforeResetEffect = statEvents.length;
-  engine.fire({ type: "location:event", data: { eventId: "manual", effects: [{ stat: "stamina", delta: -5 }] } });
+  engine.fire({ type: "location:event", data: { eventId: "manual", effects: [{ stat: "hpCurrent", delta: -5 }] } });
   engine.flush();
   assert.equal(statEvents.length, beforeResetEffect + 1, "one statChanged per effect after reset");
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 95);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 145);
 
   const beforeUnknownStat = statEvents.length;
   engine.fire({ type: "location:event", data: { effects: [{ stat: "luck", delta: -50 }] } });
   engine.flush();
   assert.equal(statEvents.length, beforeUnknownStat, "unknown stats are ignored");
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 95);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 145);
 
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "mana", delta: -50 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "int", delta: -50 }] } });
   engine.flush();
-  assert.equal(statEvents.length, beforeUnknownStat + 1, "mana is a real stat");
-  assert.equal(engine.state.modules.mainCharacter.character.stats.mana, 0);
+  assert.equal(statEvents.length, beforeUnknownStat + 1, "INT is a real stat");
+  assert.equal(engine.state.modules.mainCharacter.character.stats.int, 1);
 
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "stamina", delta: -500 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "hpCurrent", delta: -500 }] } });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 0, "stamina clamps at zero");
-  assert.equal(statEvents.at(-1).data.delta, -95);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 0, "current HP clamps at zero");
+  assert.equal(statEvents.at(-1).data.delta, -145);
 
   assert.ok(locations.eventStatus().enabled >= 1);
 

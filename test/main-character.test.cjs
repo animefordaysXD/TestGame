@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
 require("../characters/mainCharacterData.js");
@@ -124,15 +125,17 @@ async function listNames(dir) {
   assert.ok(first.image.startsWith("data:image/svg+xml"));
   assert.equal(first.id, "main");
   assert.deepEqual(first.stats, {
-    hp: 100, hpMax: 100,
-    stamina: 100, staminaMax: 100,
-    mana: 50, manaMax: 50,
-    armor: 0,
-    strength: 10,
-    war: 10, diplomacy: 10, personalCombat: 10,
-    moneyManagement: 10, intrigue: 10, intelligence: 10
+    hp: 5, str: 5, dex: 5, int: 5, cun: 5, cha: 5, wil: 5,
+    hpCurrent: 150, hpMax: 150, armor: 0
   });
-  assert.equal(first.stamina, undefined, "stamina lives in the stats block");
+  assert.equal(first.race, "human");
+  assert.equal(first.level, 1);
+  assert.equal(first.statPointsSpent, 0);
+  assert.equal(first.stats.stamina, undefined, "removed stats are gone");
+  for (const def of CharacterStats.skills) assert.equal(first.skills[def.key], 0, `skills start at 0 (${def.key})`);
+  assert.equal(first.hiddenStats.reputation, 0);
+  assert.equal(first.hiddenStats.hiddenReputation, 0);
+  assert.equal(first.hiddenStats.corruption, undefined, "corruption is NPC-only");
   assertBody(first.body, "main character");
   assert.equal(savedEvents.length, 1);
   assert.equal(savedEvents[0].depth, 2, "save uses the supplied event depth");
@@ -144,13 +147,13 @@ async function listNames(dir) {
   engine.on("event:mainCharacter:statChanged", (e) => statEvents.push(e));
   engine.fire({
     type: "location:event",
-    data: { eventId: "test_snow", effects: [{ stat: "stamina", delta: -10 }] }
+    data: { eventId: "test_snow", effects: [{ stat: "hpCurrent", delta: -10 }] }
   });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 90);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 140);
   assert.equal(statEvents.length, 1);
   assert.equal(statEvents[0].depth, 1, "stat changes are follow-ups to location events");
-  assert.equal(statEvents[0].data.value, 90);
+  assert.equal(statEvents[0].data.value, 140);
   assert.equal(statEvents[0].data.eventId, "test_snow");
 
   assert.throws(() => mainCharacter.save({ name: "", gender: "female", age: 27 }), /Enter a name/);
@@ -164,7 +167,7 @@ async function listNames(dir) {
   engine.flush();
   assert.equal(custom.image, PNG);
   assert.equal(custom.imageSource, "upload");
-  assert.equal(custom.stats.stamina, 90, "profile saves preserve stamina");
+  assert.equal(custom.stats.hpCurrent, 140, "profile saves preserve current HP");
   assertBody(custom.body, "updated main character", { head: "scarred" });
   assert.equal(custom.createdAtTick, first.createdAtTick, "updates keep createdAtTick");
   assert.equal(custom.createdAt, first.createdAt, "updates keep createdAt");
@@ -173,7 +176,7 @@ async function listNames(dir) {
   engine.flush();
   assert.equal(reused.image, PNG, "an uploaded image is reused on later saves");
   assert.equal(reused.imageSource, "upload");
-  assert.equal(reused.stats.stamina, 90);
+  assert.equal(reused.stats.hpCurrent, 140);
 
   assert.deepEqual(JSON.parse(mainCharacter.toJSON()), reused);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(engine.state.modules.mainCharacter)));
@@ -185,7 +188,7 @@ async function listNames(dir) {
   engine2.load(saved);
   assert.equal(engine2.state.modules.mainCharacter.character.name, "Aria V.");
   assert.equal(engine2.state.modules.mainCharacter.character.image, PNG);
-  assert.equal(engine2.state.modules.mainCharacter.character.stats.stamina, 90);
+  assert.equal(engine2.state.modules.mainCharacter.character.stats.hpCurrent, 140);
   assertBody(engine2.state.modules.mainCharacter.character.body, "loaded main character", { head: "scarred" });
 
   const beforeUnknown = statEvents.length;
@@ -197,33 +200,33 @@ async function listNames(dir) {
   engine.fire({ type: "location:event", data: { effects: [{ stat: "armor", delta: 5 }] } });
   engine.flush();
   assert.equal(engine.state.modules.mainCharacter.character.stats.armor, armorBefore,
-    "equipment stats are not changed by location events");
+    "Armor is derived and cannot be changed by events");
 
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "mana", delta: -20 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "int", delta: 2 }] } });
   engine.flush();
   assert.equal(statEvents.length, beforeUnknown + 1);
-  assert.equal(engine.state.modules.mainCharacter.character.stats.mana, 30, "mana is a real stat");
+  assert.equal(engine.state.modules.mainCharacter.character.stats.int, 7, "INT is a spendable stat");
 
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "war", delta: 500 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "str", delta: 500 }] } });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.war, 20, "skills clamp at their max");
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "war", delta: -500 }] } });
+  assert.equal(engine.state.modules.mainCharacter.character.stats.str, 100, "spendable stats clamp at their max");
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "str", delta: -500 }] } });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.war, 1, "skills clamp at their min");
+  assert.equal(engine.state.modules.mainCharacter.character.stats.str, 1, "spendable stats clamp at their min");
 
-  const hpBeforeCombat = engine.state.modules.mainCharacter.character.stats.hp;
+  const hpBeforeCombat = engine.state.modules.mainCharacter.character.stats.hpCurrent;
   const statEventsBeforeCombat = statEvents.length;
   engine.fire({ type: "combat:damage", data: { targetId: "main", amount: 5 } });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.hp, hpBeforeCombat - 5,
-    "combat:damage lowers the main character's HP");
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, hpBeforeCombat - 5,
+    "combat:damage lowers the main character's current HP");
   assert.equal(statEvents.length, statEventsBeforeCombat,
     "combat damage is announced by combat:damage, not a duplicate statChanged");
 
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "stamina", delta: -500 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "hpCurrent", delta: -500 }] } });
   engine.flush();
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 0, "stamina clamps at zero");
-  assert.equal(statEvents.at(-1).data.delta, -90);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 0, "current HP clamps at zero");
+  assert.equal(statEvents.at(-1).data.delta, -(hpBeforeCombat - 5));
 
   engine.reset(777);
   assert.equal(engine.state.modules.mainCharacter.character, null, "reset clears the main character");
@@ -232,10 +235,10 @@ async function listNames(dir) {
   mainCharacter.save({ name: "Reset Hero", gender: "male", age: 30 });
   engine.flush();
   const beforeResetEffect = statEvents.length;
-  engine.fire({ type: "location:event", data: { effects: [{ stat: "stamina", delta: -7 }] } });
+  engine.fire({ type: "location:event", data: { effects: [{ stat: "hpCurrent", delta: -7 }] } });
   engine.flush();
   assert.equal(statEvents.length, beforeResetEffect + 1);
-  assert.equal(engine.state.modules.mainCharacter.character.stats.stamina, 93);
+  assert.equal(engine.state.modules.mainCharacter.character.stats.hpCurrent, 143);
 
   // ----- Folder mirror -----
   const engine3 = new Engine({ seed: 5 });
@@ -264,11 +267,11 @@ async function listNames(dir) {
   assert.equal(json.name, "Borin");
   assert.equal(json.image, PNG);
   assert.equal(json.imageSource, "upload");
-  assert.equal(json.stats.stamina, 100);
-  assert.equal(json.stats.staminaMax, 100);
+  assert.equal(json.stats.hpCurrent, 150);
+  assert.equal(json.stats.hpMax, 150);
   assert.equal(json.stats.armor, 0);
   assert.equal(json.stamina, undefined, "no duplicate top-level stamina in main.json");
-  assert.equal(json.stats.war, 10);
+  assert.equal(json.stats.str, 5);
   assertBody(json.body, "main.json");
   assert.deepEqual(await listNames(folder), ["main.json", "profile.png"]);
 
@@ -292,28 +295,37 @@ async function listNames(dir) {
   assert.deepEqual(await listNames(folder2), ["main.json", "profile.svg"]);
   const defaultJson = await readJson(folder2, "main.json");
   assert.equal(defaultJson.imageSource, "default");
-  assert.equal(defaultJson.stats.stamina, 100);
+  assert.equal(defaultJson.stats.hpCurrent, 150);
   assert.ok(defaultJson.image.startsWith("data:image/svg+xml"));
 
-  // Legacy saves kept stamina at the top level; loading migrates it into stats.
+  // Legacy saves used the old stat keys; loading migrates them onto the new schema.
   const legacySave = JSON.parse(engine3.serialize());
   const legacyCharacter = legacySave.modules.mainCharacter.character;
-  delete legacyCharacter.stats;
   delete legacyCharacter.body;
   legacyCharacter.stamina = 42;
   legacyCharacter.staminaMax = 80;
+  legacyCharacter.stats = {
+    hp: 76, hpMax: 100, stamina: 42, staminaMax: 80, mana: 30, manaMax: 50, armor: 7,
+    strength: 13, war: 6, diplomacy: 9, personalCombat: 12,
+    moneyManagement: 4, intrigue: 8, intelligence: 11
+  };
 
   const engine5 = new Engine({ seed: 8 });
   const main5 = createMainCharacterModule();
   engine5.register(main5);
   engine5.load(legacySave);
   const migrated = engine5.state.modules.mainCharacter.character;
-  assert.equal(migrated.stats.stamina, 42, "legacy stamina value is migrated");
-  assert.equal(migrated.stats.staminaMax, 80, "legacy stamina max is migrated");
-  assert.equal(migrated.stamina, undefined, "legacy top-level stamina is removed");
-  assert.equal(migrated.stats.hp, 100, "other stats get their defaults");
-  assert.equal(migrated.stats.armor, 0, "armor starts empty");
-  assert.equal(migrated.stats.intelligence, 10);
+  assert.equal(migrated.stats.hpCurrent, 76, "old current HP becomes the resource HP");
+  assert.equal(migrated.stats.str, 13, "old Strength maps to STR");
+  assert.equal(migrated.stats.int, 11, "old Intelligence maps to INT");
+  assert.equal(migrated.stats.cun, 8, "old Intrigue maps to CUN");
+  assert.equal(migrated.stats.cha, 9, "old Diplomacy maps to CHA");
+  assert.equal(migrated.stats.hpMax, 150, "Max HP is derived from race plus HP points");
+  assert.equal(migrated.stats.armor, 7, "old armor is kept as equipped armor");
+  assert.equal(migrated.stats.stamina, undefined, "stamina is removed");
+  assert.equal(migrated.stamina, undefined, "top-level stamina is removed");
+  assert.equal(migrated.race, "human");
+  assert.equal(migrated.hiddenStats.corruption, undefined, "the player never carries corruption");
   assertBody(migrated.body, "legacy main character");
 
   // A partial saved body keeps known statuses and gains every missing part.

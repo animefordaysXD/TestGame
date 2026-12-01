@@ -6,6 +6,7 @@ const path = require("node:path");
 global.window = global;
 require("../engine.js");
 require("../characters/statsData.js");
+require("../characters/stats.js");
 require("../characters/data.js");
 require("../characters/bodyData.js");
 require("../characters/body.js");
