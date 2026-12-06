@@ -159,6 +159,7 @@ window.MapData = {
       { "id": "route_broken_wheel_greywatch_village", "from": "broken_wheel", "to": "greywatch_village", "distance": 1 },
       { "id": "route_hunters_guild_greywatch_village", "from": "hunters_guild", "to": "greywatch_village", "distance": 1 },
       { "id": "route_greywatch_backstreets_greywatch_village", "from": "greywatch_backstreets", "to": "greywatch_village", "distance": 1 },
+      { "id": "route_old_stone_road_greywatch_village", "from": "old_stone_road", "to": "greywatch_village", "distance": 1 },
       { "id": "route_broken_wheel_old_stone_road", "from": "broken_wheel", "to": "old_stone_road", "distance": 1 },
       { "id": "route_greywatch_castle_greywatch_village", "from": "greywatch_castle", "to": "greywatch_village", "distance": 1 },
       { "id": "route_greywatch_castle_ashen_ridge", "from": "greywatch_castle", "to": "ashen_ridge", "distance": 2 },

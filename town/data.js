@@ -93,6 +93,7 @@ window.TownData = {
       "id": "mara",
       "name": "Mara Vell",
       "title": "Innkeeper",
+      "voice": "warm",
       "site": "broken_wheel",
       "greeting": "Mara looks up from a cup she has been wiping for a while. 'You look like you've walked a road. Sit down before you fall down.'",
       "topics": [
@@ -123,6 +124,7 @@ window.TownData = {
       "id": "pip",
       "name": "Pip",
       "title": "Stablehand",
+      "voice": "cheerful",
       "site": "broken_wheel",
       "greeting": "A boy with straw in his hair slides onto the bench opposite. 'You're new. I can tell. New people still look at the door.'",
       "topics": [
@@ -142,6 +144,7 @@ window.TownData = {
       "id": "garrick",
       "name": "Garrick Thorne",
       "title": "Guildmaster",
+      "voice": "gruff",
       "site": "hunters_guild",
       "greeting": "Garrick is broad and grey-bearded, with a hunter's squint. 'Name, then business. The guild pays for results, not stories.'",
       "topics": [
@@ -172,6 +175,7 @@ window.TownData = {
       "id": "nell",
       "name": "Nell",
       "title": "Backstreet Fixer",
+      "voice": "sly",
       "site": "greywatch_backstreets",
       "greeting": "Nell leans in a doorway with a short knife on her belt. 'Keep walking, or buy something. Those are the two ways this conversation goes.'",
       "topics": [

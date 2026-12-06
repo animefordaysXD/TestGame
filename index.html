@@ -200,6 +200,35 @@
   .enemy-list small { display: block; color: #b48d8d; }
 
   .combat-panel { border: 1px solid #61302e; background: radial-gradient(600px 200px at 50% -20%, rgba(142, 47, 47, .16), transparent), rgba(18, 11, 10, .92); border-radius: 4px; padding: 12px; margin-bottom: 16px; }
+  .duel-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 28px 16px; overflow: auto; background: rgba(5, 4, 3, .78); backdrop-filter: blur(2px); }
+  body.dueling { overflow: hidden; }
+  .duel-modal { width: min(780px, 100%); border: 1px solid #61302e; border-radius: 6px; background: radial-gradient(700px 240px at 50% -10%, rgba(142, 47, 47, .2), transparent), #140f0c; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); padding: 18px; }
+  .duel-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px; }
+  .duel-head h2 { margin: 0; font: 600 1.25rem/1.2 Georgia, serif; color: #eadcc4; }
+  .duel-head p { margin: 0; color: var(--muted); font-size: .78rem; }
+  .duel-arena { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+  .duel-fighter { border: 1px solid var(--line); border-radius: 4px; padding: 10px; background: rgba(23, 19, 15, .8); }
+  .duel-fighter h3 { margin: 0; font-size: .92rem; color: #eadcc4; }
+  .duel-fighter .duel-meta { margin: 2px 0 7px; color: var(--dim); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
+  .duel-hp { height: 9px; border-radius: 5px; background: #211a13; border: 1px solid var(--line-soft); overflow: hidden; }
+  .duel-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3d6f7a, #7fa8c9); transition: width .2s ease; }
+  .duel-fighter.enemy .duel-hp i { background: linear-gradient(90deg, #7a3d3d, #c49090); }
+  .duel-fighter .duel-hp-text { margin: 5px 0 0; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+  .duel-vs { align-self: center; color: var(--dim); font: 600 .72rem/1 Georgia, serif; text-transform: uppercase; letter-spacing: .1em; }
+  .duel-moves { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: 14px 0 8px; }
+  .duel-moves button { border: 1px solid var(--line); border-radius: 4px; background: #1d1711; color: #eadcc4; padding: 10px 5px; font: 600 .76rem/1.2 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .duel-moves button:hover:not(:disabled) { border-color: var(--bronze); background: #241c14; }
+  .duel-moves button:disabled { opacity: .38; cursor: default; }
+  .duel-status { min-height: 1.3em; margin: 4px 0 8px; color: var(--bronze); font-size: .8rem; }
+  .duel-log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); max-height: 190px; overflow: auto; }
+  .duel-log li { padding: 5px 0; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: .8rem; }
+  .duel-log li:last-child { color: var(--text); }
+  .duel-result { margin-top: 12px; border: 1px solid var(--bronze); border-radius: 4px; background: #1d1711; padding: 12px; }
+  .duel-result h3 { margin: 0 0 4px; font: 600 1rem/1.3 Georgia, serif; color: #eadcc4; }
+  .duel-result p { margin: 0 0 9px; color: var(--muted); font-size: .82rem; }
+  .duel-result button { border: 1px solid var(--line); border-radius: 4px; background: #241c14; color: #eadcc4; padding: 8px 14px; font: 600 .78rem/1 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .duel-note { margin: 8px 0 0; color: var(--dim); font-size: .7rem; }
+  @media (max-width: 620px) { .duel-moves { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duel-arena { grid-template-columns: 1fr; } .duel-vs { text-align: center; } }
   .combatants { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .combatant { border: 1px solid var(--line); border-radius: 3px; padding: 7px 9px; display: flex; justify-content: space-between; gap: 8px; font: .8rem/1.4 "Segoe UI", system-ui, sans-serif; }
   .combat-log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 160px; overflow: auto; font-size: .8rem; color: var(--muted); }
@@ -210,6 +239,20 @@
   .travel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6d4c22, #b08a4f); width: 0; }
 
   .town-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 4px 0 16px; background: rgba(176, 138, 79, .06); }
+  .ascii-map-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 6px 0 16px; background: linear-gradient(180deg, rgba(176, 138, 79, .08), rgba(10, 9, 8, .55)); }
+  .ascii-map-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .ascii-map-head h3 { margin: 0; color: #eadcc4; font-size: 1rem; }
+  .ascii-map-head span { color: var(--muted); font-size: .74rem; }
+  .ascii-map-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .ascii-map { display: grid; grid-auto-flow: row; grid-auto-rows: 1.12em; width: max-content; color: #8d8272; font: 11px/1.12 ui-monospace, "Cascadia Mono", "Consolas", monospace; user-select: none; }
+  .ascii-map > span { white-space: pre; }
+  .ascii-point { appearance: none; border: 0; padding: 0; margin: 0; background: transparent; color: #e0cda9; font: inherit; line-height: 1.12; width: auto; min-width: 3ch; text-align: center; cursor: pointer; grid-column: span 3; border-radius: 2px; }
+  .ascii-point:hover:not(:disabled) { color: #fff4dc; background: rgba(176, 138, 79, .28); }
+  .ascii-point.current { color: #f5d999; background: rgba(176, 138, 79, .18); cursor: default; }
+  .ascii-point.far { color: #7a6e5f; }
+  .ascii-point:disabled { cursor: default; opacity: .55; }
+  .ascii-map-legend { margin: 8px 0 2px; color: var(--dim); font: .7rem/1.5 ui-monospace, "Consolas", monospace; }
+  .ascii-map-legend b { color: var(--bronze); font-weight: 600; }
   .town-panel h3 { margin: 0; color: #eadcc4; font-size: 1rem; }
   .town-panel h4 { margin: 14px 0 6px; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; }
   .town-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
@@ -242,6 +285,55 @@
   .chronicle li.combat { color: #cfa3a3; }
   .chronicle li.loot { color: var(--good); }
   .chronicle li.journal { color: var(--bronze); }
+
+  .needs { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; }
+  .need { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); }
+  .need-bar { height: 6px; border-radius: 3px; background: #211a13; border: 1px solid var(--line-soft); overflow: hidden; }
+  .need-bar i { display: block; height: 100%; width: 100%; background: #b08a4f; transition: width .2s ease; }
+  #needThirstBar { background: #6f95b0; }
+  #needFatigueBar { background: #8f7aa8; }
+  .need b { text-align: right; color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .need-actions { margin: 4px 0 10px; }
+  .need-actions button { flex: 1; }
+  .need-actions small { color: var(--dim); margin-left: 4px; }
+
+  .people-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 6px 0 16px; background: rgba(12, 10, 8, .35); }
+  .people-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .people-head h3 { margin: 0; font-size: .95rem; color: #eadcc4; }
+  .people-head span { color: var(--dim); font-size: .7rem; }
+  .people-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .people-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 9px 0; }
+  .people-list li:first-child { border-top: 0; }
+  .person-name { color: #eadcc4; font-weight: 500; font-size: .88rem; }
+  .person-sub { color: var(--dim); font-size: .7rem; margin-top: 2px; }
+  .person-hostile .person-name { color: #d9a0a0; }
+  .people-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .people-actions button { font-size: .7rem; padding: 5px 8px; }
+
+  .story-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow: auto; background: rgba(5, 4, 3, .8); backdrop-filter: blur(2px); }
+  body.modal-open { overflow: hidden; }
+  .story-modal { width: min(640px, 100%); border: 1px solid #5a4428; border-radius: 6px; background: radial-gradient(600px 220px at 50% -10%, rgba(176, 138, 79, .16), transparent), #14100c; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); padding: 18px; }
+  .story-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px; }
+  .story-head h2 { margin: 2px 0; font: 600 1.3rem/1.2 Georgia, serif; color: #eadcc4; }
+  .story-meta { margin: 0; color: var(--muted); font-size: .76rem; }
+  .ghost { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 3px; padding: 5px 10px; cursor: pointer; font-size: .72rem; }
+  .ghost:hover { color: #eadcc4; border-color: var(--bronze); }
+  .dialogue-line { margin: 0 0 14px; border-left: 2px solid var(--bronze); padding: 4px 0 4px 12px; color: #d6c6ae; font: italic 1rem/1.55 Georgia, serif; }
+  .dialogue-options { display: flex; flex-wrap: wrap; gap: 7px; }
+  .dialogue-options button { border: 1px solid var(--line); background: #1d1711; color: #d8cbb8; border-radius: 3px; padding: 7px 11px; cursor: pointer; font-size: .78rem; }
+  .dialogue-options button:hover { border-color: var(--bronze); color: #fff4dc; }
+  .dialogue-options button.danger { border-color: #61302e; color: #d9a0a0; }
+  .trade-modal { width: min(760px, 100%); }
+  .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .trade-grid h3 { margin: 0 0 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  .trade-list { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+  .trade-list li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border-top: 1px solid var(--line-soft); padding: 7px 0; }
+  .trade-list li:first-child { border-top: 0; }
+  .trade-list strong { display: block; color: #eadcc4; font-size: .82rem; font-weight: 500; }
+  .trade-list small { display: block; color: var(--dim); font-size: .68rem; margin-top: 1px; }
+  .price { color: var(--bronze); font-size: .74rem; white-space: nowrap; }
+  .trade-list button { font-size: .68rem; padding: 4px 7px; }
+  @media (max-width: 640px) { .trade-grid { grid-template-columns: 1fr; } }
 
   .hidden { display: none !important; }
   body.landing { overflow: auto; }
@@ -345,6 +437,17 @@
       <div class="stat-grid" id="charStats"></div>
       <p class="muted small" id="charSkills"></p>
 
+      <h2>Survival</h2>
+      <div class="needs" id="survivalBlock">
+        <div class="need"><span>Hunger</span><div class="need-bar"><i id="needHungerBar"></i></div><b id="needHungerVal">—</b></div>
+        <div class="need"><span>Thirst</span><div class="need-bar"><i id="needThirstBar"></i></div><b id="needThirstVal">—</b></div>
+        <div class="need"><span>Fatigue</span><div class="need-bar"><i id="needFatigueBar"></i></div><b id="needFatigueVal">—</b></div>
+      </div>
+      <div class="bar need-actions">
+        <button id="eatButton">Eat <small id="rationCount"></small></button>
+        <button id="drinkButton">Drink <small id="waterCount"></small></button>
+      </div>
+
       <h2>Journal</h2>
       <ol class="journal" id="journal"></ol>
       <p class="muted small" id="journalHint"></p>
@@ -362,6 +465,16 @@
       <p class="scene-meta" id="sceneMeta"></p>
       <p class="scene-text" id="sceneText"></p>
 
+      <div id="asciiMapPanel" class="ascii-map-panel hidden">
+        <div class="ascii-map-head">
+          <h3 id="asciiMapTitle">Greywatch</h3>
+          <span id="asciiMapSub"></span>
+        </div>
+        <div class="ascii-map-scroll"><div id="asciiMap" class="ascii-map"></div></div>
+        <p class="ascii-map-legend" id="asciiMapLegend"></p>
+        <p class="muted small" id="asciiMapHint">Click a place to travel.</p>
+      </div>
+
       <div id="townPanel" class="town-panel hidden">
         <div class="town-head">
           <div><h3 id="townTitle">Town</h3></div>
@@ -370,32 +483,19 @@
         <p id="townText"></p>
         <p class="muted small" id="townMessage"></p>
         <div class="bar" id="townServices"></div>
-        <h4>People</h4>
-        <ul class="town-people" id="townNpcs"></ul>
-        <div id="dialoguePanel" class="dialogue-box hidden">
-          <strong id="dialogueName"></strong>
-          <p id="dialogueText"></p>
-          <div class="bar" id="dialogueOptions"></div>
-          <button id="dialogueClose">Leave</button>
-        </div>
         <h4>Quests</h4>
         <ul class="quest-list" id="townQuests"></ul>
+      </div>
+
+      <div id="peoplePanel" class="people-panel hidden">
+        <div class="people-head"><h3>People here</h3><span id="peopleCount"></span></div>
+        <ul class="people-list" id="peopleList"></ul>
+        <p class="muted small" id="peopleHint"></p>
       </div>
 
       <div id="enemyPanel" class="enemy-panel hidden">
         <h3>Threats</h3>
         <ul class="enemy-list" id="enemyList"></ul>
-      </div>
-
-      <div id="combatPanel" class="combat-panel hidden">
-        <h3>Combat</h3>
-        <div class="combatants">
-          <div class="combatant"><span>You</span><strong id="combatPlayer">—</strong></div>
-          <div class="combatant"><span id="combatEnemyName">Enemy</span><strong id="combatEnemy">—</strong></div>
-        </div>
-        <p class="muted small" id="combatStatus"></p>
-        <div class="bar"><button class="primary" id="attackButton">Attack</button><button id="defendButton">Defend</button></div>
-        <ul class="combat-log" id="combatLog"></ul>
       </div>
 
       <div id="travelPanel" class="travel-panel hidden">
@@ -426,6 +526,73 @@
   </main>
 </div>
 
+<div id="duelOverlay" class="duel-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duelTitle">
+  <div class="duel-modal">
+    <div class="duel-head">
+      <div><h2 id="duelTitle">Duel</h2><p id="duelSub"></p></div>
+      <p>Moves 1-5</p>
+    </div>
+    <div class="duel-arena">
+      <div class="duel-fighter">
+        <h3 id="duelPlayerName">You</h3>
+        <p class="duel-meta" id="duelPlayerMeta"></p>
+        <div class="duel-hp"><i id="duelPlayerBar"></i></div>
+        <p class="duel-hp-text" id="duelPlayerHp">—</p>
+      </div>
+      <div class="duel-vs">vs</div>
+      <div class="duel-fighter enemy">
+        <h3 id="duelEnemyName">Enemy</h3>
+        <p class="duel-meta" id="duelEnemyMeta"></p>
+        <div class="duel-hp"><i id="duelEnemyBar"></i></div>
+        <p class="duel-hp-text" id="duelEnemyHp">—</p>
+      </div>
+    </div>
+    <div class="duel-moves" id="duelMoves"></div>
+    <p class="duel-status" id="duelStatus"></p>
+    <ol class="duel-log" id="duelLog"></ol>
+    <div class="duel-result hidden" id="duelResult">
+      <h3 id="duelResultTitle"></h3>
+      <p id="duelResultText"></p>
+      <button id="duelClose">Continue</button>
+    </div>
+    <p class="duel-note">Keys 1-5 choose a move. Skills and Items are placeholders for now.</p>
+  </div>
+</div>
+
+<div id="dialogueOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dialogueNpcName">
+  <div class="story-modal dialogue-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow" id="dialogueRole"></p>
+        <h2 id="dialogueNpcName"></h2>
+        <p class="story-meta" id="dialogueMeta"></p>
+      </div>
+      <button id="dialogueLeave" class="ghost">Leave</button>
+    </div>
+    <blockquote class="dialogue-line" id="dialogueLine"></blockquote>
+    <div class="dialogue-options" id="dialogueOptions"></div>
+    <p class="muted small" id="dialogueHint"></p>
+  </div>
+</div>
+
+<div id="tradeOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tradeName">
+  <div class="story-modal trade-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow">Trade</p>
+        <h2 id="tradeName"></h2>
+        <p class="story-meta" id="tradeGold"></p>
+      </div>
+      <button id="tradeLeave" class="ghost">Leave</button>
+    </div>
+    <div class="trade-grid">
+      <section><h3>For sale</h3><ul class="trade-list" id="tradeOffers"></ul></section>
+      <section><h3>Your goods</h3><ul class="trade-list" id="tradeInventory"></ul></section>
+    </div>
+    <p class="muted small" id="tradeHint"></p>
+  </div>
+</div>
+
 <script src="engine.js"></script>
 <script src="characters/statsData.js"></script>
 <script src="characters/stats.js"></script>
@@ -442,9 +609,18 @@
 <script src="locations/data.js"></script>
 <script src="locations/locations.js"></script>
 <script src="map/data.js"></script>
+<script src="map/ascii.js"></script>
 <script src="map/map.js"></script>
 <script src="town/data.js"></script>
 <script src="town/town.js"></script>
+<script src="survival/data.js"></script>
+<script src="survival/survival.js"></script>
+<script src="dialogue/data.js"></script>
+<script src="dialogue/dialogue.js"></script>
+<script src="trade/data.js"></script>
+<script src="trade/trade.js"></script>
+<script src="populace/data.js"></script>
+<script src="populace/populace.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -473,6 +649,10 @@
     e.register(createLocationsModule());
     e.register(createMapModule());
     e.register(createTownModule());
+    e.register(createSurvivalModule());
+    e.register(createDialogueModule());
+    e.register(createTradeModule());
+    e.register(createPopulaceModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
@@ -490,6 +670,10 @@
   const locations = engine.modules.get("locations");
   const map = engine.modules.get("map");
   const town = engine.modules.get("town");
+  const survival = engine.modules.get("survival");
+  const dialogue = engine.modules.get("dialogue");
+  const trade = engine.modules.get("trade");
+  const populace = engine.modules.get("populace");
   const gameModule = engine.modules.get("game");
   const actions = engine.modules.get("actions");
   const travelModule = engine.modules.get("travel");
@@ -787,6 +971,77 @@
     $("lookAround").disabled = dead || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
   }
 
+  function renderAsciiMap() {
+    const panel = $("asciiMapPanel");
+    const loc = currentLocation();
+    const data = map && typeof map.asciiMap === "function" ? map.asciiMap() : null;
+    if (!loc || !data || !data.points.some((point) => point.site === loc.key)) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    $("asciiMapTitle").textContent = data.title;
+    $("asciiMapSub").textContent = data.subtitle;
+
+    const blocked = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    const routes = locations.connectionsFor(loc.id);
+    const routeById = new Map(routes.map((route) => [route.id, route]));
+    const pointByGlyph = new Map(data.points.map((point) => [point.glyph, point]));
+    const grid = $("asciiMap");
+    grid.innerHTML = "";
+    grid.style.gridTemplateColumns = `repeat(${data.width}, 1ch)`;
+
+    for (const row of data.rows) {
+      for (let i = 0; i < row.length;) {
+        const token = row.slice(i, i + 3);
+        const match = /^\[([A-Za-z])\]$/.exec(token);
+        const point = match ? pointByGlyph.get(match[1].toUpperCase()) : null;
+        if (point) {
+          const current = point.site === loc.key;
+          const route = routeById.get(point.id);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "ascii-point";
+          if (current) button.classList.add("current");
+          else if (!route) button.classList.add("far");
+          button.textContent = current ? "[@]" : `[${point.glyph}]`;
+          button.disabled = current || blocked || !point.id;
+          const travelText = current
+            ? "you are here"
+            : route
+              ? `${route.minutes} min along the road`
+              : "no direct road from here";
+          button.title = `${point.label}${point.note ? ` — ${point.note}` : ""} (${travelText})`;
+          button.setAttribute("aria-label", `${point.label}, ${travelText}`);
+          button.onclick = () => {
+            if (current) return;
+            const liveRoute = locations.connectionsFor(loc.id).find((entry) => entry.id === point.id);
+            if (!liveRoute) {
+              $("asciiMapHint").textContent = `No direct road from ${loc.name} to ${point.label}. Use Roads from here.`;
+              return;
+            }
+            $("asciiMapHint").textContent = `Setting out for ${point.label}…`;
+            travelTo(liveRoute);
+          };
+          grid.append(button);
+          i += 3;
+          continue;
+        }
+        const cell = document.createElement("span");
+        cell.textContent = row[i] === " " ? "\u00a0" : row[i];
+        grid.append(cell);
+        i += 1;
+      }
+    }
+
+    const labels = data.points.filter((point) => point.present)
+      .map((point) => `${point.glyph}=${point.label}`).join(" · ");
+    $("asciiMapLegend").textContent = `@=you · ${labels}`;
+    $("asciiMapHint").textContent = blocked
+      ? "Finish the current fight or journey before travelling."
+      : "Click a [place] to quick travel. Distant or current places stay put.";
+  }
+
   function enemiesHere() {
     const loc = currentLocation();
     if (!loc) return [];
@@ -859,47 +1114,6 @@
       services.append(span);
     }
 
-    const npcs = $("townNpcs");
-    npcs.innerHTML = "";
-    for (const npc of venue.npcs) {
-      const li = document.createElement("li");
-      const info = document.createElement("div");
-      const name = document.createElement("strong"); name.textContent = npc.name;
-      const sub = document.createElement("small"); sub.textContent = npc.title || "Local";
-      info.append(name, sub);
-      const button = document.createElement("button");
-      button.textContent = "Talk";
-      button.disabled = busy;
-      button.onclick = () => townAction(() => town.talk(npc.id));
-      li.append(info, button);
-      npcs.append(li);
-    }
-    if (!venue.npcs.length) {
-      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No one wants to talk."; npcs.append(li);
-    }
-
-    const dialogue = town.lastDialogue();
-    const box = $("dialoguePanel");
-    box.classList.toggle("hidden", !dialogue);
-    if (dialogue) {
-      $("dialogueName").textContent = `${dialogue.name}${dialogue.title ? ` — ${dialogue.title}` : ""}`;
-      $("dialogueText").textContent = dialogue.text;
-      const options = $("dialogueOptions");
-      options.innerHTML = "";
-      for (const option of dialogue.options) {
-        const button = document.createElement("button");
-        button.textContent = option.label;
-        button.onclick = () => townAction(() => town.topic(dialogue.npcId, option.key));
-        options.append(button);
-      }
-      if (dialogue.questId) {
-        const note = document.createElement("span");
-        note.className = "muted small";
-        note.textContent = "A job for you — see the quests below.";
-        options.append(note);
-      }
-    }
-
     const quests = $("townQuests");
     quests.innerHTML = "";
     for (const quest of venue.quests) {
@@ -928,6 +1142,252 @@
     }
     if (!venue.quests.length) {
       const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No work offered here."; quests.append(li);
+    }
+  }
+
+  function renderSurvival() {
+    if (!survival) return;
+    const v = survival.values();
+    const setNeed = (key, value) => {
+      const bar = $(`need${key}Bar`);
+      const label = $(`need${key}Val`);
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+      if (label) label.textContent = String(value);
+    };
+    setNeed("Hunger", v.hunger);
+    setNeed("Thirst", v.thirst);
+    setNeed("Fatigue", v.fatigue);
+    $("rationCount").textContent = `(${v.rations})`;
+    $("waterCount").textContent = `(${v.water})`;
+    $("eatButton").disabled = v.rations <= 0 || isDead();
+    $("drinkButton").disabled = v.water <= 0 || isDead();
+  }
+
+  function relationLabelFor(value) {
+    const v = Math.round(Number(value) || 0);
+    if (v <= -31) return "Hostile";
+    if (v <= 0) return "Unfriendly";
+    if (v <= 40) return "Neutral";
+    if (v <= 60) return "Friendly";
+    return "Devoted";
+  }
+
+  function peopleHere() {
+    const loc = currentLocation();
+    if (!loc) return [];
+    const people = [];
+    const venue = town ? town.venueView(loc.key) : null;
+    if (venue) {
+      for (const npc of venue.npcs) {
+        people.push({
+          kind: "town", id: npc.id, name: npc.name, title: npc.title || "Local",
+          role: npc.title || "Local", personality: null, level: 1,
+          relation: { value: 10, type: "neutral" }, character: null
+        });
+      }
+    }
+    const characters = engine.state.modules.characters || { temp: {} };
+    for (const c of Object.values(characters.temp || {})) {
+      if (c.locationId !== loc.id) continue;
+      if (c.source !== "populace") continue; // encounters and town trouble stay under Threats
+      if (!c.stats || c.stats.hpCurrent <= 0) continue;
+      people.push({
+        kind: "wild", id: c.id, name: c.name,
+        title: c.role || (c.archetype && c.archetype.label) || "Wanderer",
+        role: c.role || "",
+        personality: c.personality || null,
+        level: c.level || 1,
+        relation: c.relation || { value: 0, type: "neutral" },
+        character: c
+      });
+    }
+    return people;
+  }
+
+  function renderPeople() {
+    const panel = $("peoplePanel");
+    const loc = currentLocation();
+    const people = peopleHere();
+    panel.classList.toggle("hidden", !people.length || !loc);
+    if (!people.length) return;
+    $("peopleCount").textContent = `${people.length} about`;
+    const ul = $("peopleList");
+    ul.innerHTML = "";
+    const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    for (const person of people) {
+      const li = document.createElement("li");
+      if (person.relation.value <= -31) li.classList.add("person-hostile");
+      const info = document.createElement("div");
+      const name = document.createElement("div"); name.className = "person-name"; name.textContent = person.name;
+      const sub = document.createElement("div"); sub.className = "person-sub";
+      const bits = [person.title];
+      if (person.personality && person.personality.name) bits.push(person.personality.name);
+      bits.push(`level ${person.level}`);
+      bits.push(relationLabelFor(person.relation.value));
+      sub.textContent = bits.filter(Boolean).join(" · ");
+      info.append(name, sub);
+
+      const actions = document.createElement("div"); actions.className = "people-actions";
+      const talk = document.createElement("button");
+      talk.textContent = "Converse";
+      talk.disabled = busy;
+      talk.onclick = () => openDialogue(person);
+      actions.append(talk);
+
+      const tradeButton = document.createElement("button");
+      tradeButton.textContent = "Trade";
+      tradeButton.disabled = busy || person.relation.value <= -31;
+      tradeButton.title = person.relation.value <= -31 ? "They will not trade with you." : "See what they have.";
+      tradeButton.onclick = () => openTrade(person);
+      actions.append(tradeButton);
+
+      if (person.kind === "wild") {
+        const attack = document.createElement("button");
+        attack.textContent = "Attack";
+        attack.className = "danger";
+        attack.disabled = busy || !person.character;
+        attack.onclick = () => startCombat(person.character);
+        actions.append(attack);
+      }
+
+      li.append(info, actions);
+      ul.append(li);
+    }
+    $("peopleHint").textContent = "Converse, trade or fight. Personality changes how people speak; relation changes how they treat you.";
+  }
+
+  function openDialogue(person) {
+    if (!dialogue || !person) return;
+    if (trade.active()) trade.close();
+    const profile = person.kind === "town"
+      ? town.npcProfile(person.id)
+      : { ...person.character, place: currentLocation() ? currentLocation().name : "", allowAttack: true };
+    if (!profile) return;
+    dialogue.start(profile);
+    engine.flush();
+    renderAll();
+  }
+
+  function renderDialogue() {
+    if (!dialogue) return;
+    const view = dialogue.current();
+    const overlay = $("dialogueOverlay");
+    overlay.classList.toggle("hidden", !view);
+    if (!view) return;
+    $("dialogueRole").textContent = view.npc.title || view.npc.role || "Local";
+    $("dialogueNpcName").textContent = view.npc.name;
+    $("dialogueMeta").textContent = `${view.voiceLabel} voice · ${view.relation.label} · level ${view.npc.level}`;
+    $("dialogueLine").textContent = view.line;
+    const options = $("dialogueOptions");
+    options.innerHTML = "";
+    for (const option of view.options) {
+      const button = document.createElement("button");
+      button.textContent = option.label;
+      if (option.kind === "attack" || option.label.toLowerCase().includes("threaten")) button.classList.add("danger");
+      button.onclick = () => {
+        const result = dialogue.choose(option.key);
+        engine.flush();
+        if (result && result.action === "trade") {
+          const npc = result.npc;
+          dialogue.end();
+          engine.flush();
+          openTrade({ kind: "profile", id: npc.id, name: npc.name, title: npc.title, role: npc.role, level: npc.level, voice: npc.voice, relation: npc.relation });
+          return;
+        }
+        if (result && result.action === "attack") {
+          const npc = result.npc;
+          dialogue.end();
+          engine.flush();
+          const target = engine.state.modules.characters.temp[npc.id] || engine.state.modules.characters.named[npc.id];
+          if (target) startCombat(target);
+          else renderAll();
+          return;
+        }
+        renderAll();
+        if (result && result.questId) $("dialogueHint").textContent = "A job for you — check the town quests.";
+      };
+      options.append(button);
+    }
+    $("dialogueHint").textContent = "Conversation shifts with personality, voice and relation.";
+  }
+
+  function openTrade(person) {
+    if (!trade || !person) return;
+    if (dialogue && dialogue.current()) dialogue.end();
+    const profile = person.kind === "town"
+      ? town.npcProfile(person.id)
+      : (person.kind === "profile" ? person : person.character);
+    if (!profile) return;
+    if (profile.relation && profile.relation.value <= -31) {
+      renderAll();
+      return;
+    }
+    trade.open(profile);
+    engine.flush();
+    renderAll();
+  }
+
+  function renderTrade() {
+    if (!trade) return;
+    const state = trade.current();
+    const overlay = $("tradeOverlay");
+    overlay.classList.toggle("hidden", !state);
+    if (!state) return;
+    $("tradeName").textContent = state.npc.name;
+    $("tradeGold").textContent = `${state.npc.title || state.npc.role || "Trader"} · you have ${character() ? character().gold || 0 : 0} gold`;
+    const offers = $("tradeOffers");
+    offers.innerHTML = "";
+    for (const offer of state.offers) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = offer.name;
+      const sub = document.createElement("small");
+      if (offer.kind === "supply") sub.textContent = "Trail supply";
+      else sub.textContent = `${offer.rarity} ${offer.itemKind}${offer.damage ? ` · damage ${offer.damage}` : ""}${offer.armor ? ` · armor ${offer.armor}` : ""}`;
+      info.append(name, sub);
+      const price = document.createElement("span"); price.className = "price"; price.textContent = `${offer.price}g`;
+      const button = document.createElement("button");
+      button.textContent = "Buy";
+      button.disabled = !character() || (character().gold || 0) < offer.price;
+      button.onclick = () => tradeAction(() => trade.buy(offer.id));
+      li.append(info, price, button);
+      offers.append(li);
+    }
+    if (!state.offers.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Nothing left to sell."; offers.append(li);
+    }
+
+    const inventory = $("tradeInventory");
+    inventory.innerHTML = "";
+    const items = Object.values((engine.state.modules.equipment || {}).items || {});
+    for (const item of items) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = item.name;
+      const sub = document.createElement("small"); sub.textContent = `${item.rarity || "common"} ${item.kind}`;
+      info.append(name, sub);
+      const price = document.createElement("span"); price.className = "price"; price.textContent = `${trade.sellPriceFor(item.rarity)}g`;
+      const button = document.createElement("button");
+      button.textContent = "Sell";
+      button.onclick = () => tradeAction(() => trade.sell({ itemId: item.id, key: item.key, name: item.name, rarity: item.rarity }));
+      li.append(info, price, button);
+      inventory.append(li);
+    }
+    if (!items.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Nothing to sell."; inventory.append(li);
+    }
+    $("tradeHint").textContent = state.lastResult
+      ? `${state.lastResult.action === "buy" ? "Bought" : "Sold"} ${state.lastResult.name} for ${state.lastResult.price} gold.`
+      : "Buy gear and supplies, or sell what you carry.";
+  }
+
+  function tradeAction(fn) {
+    try {
+      fn();
+      engine.flush();
+      renderAll();
+    } catch (error) {
+      console.error("[trade]", error);
     }
   }
 
@@ -978,33 +1438,133 @@
     };
   }
 
+  let duelOverlayOpen = false;
+
   function startCombat(npc) {
     const c = character();
     if (!c || !npc || isDead()) return;
     if (engine.state.modules.combat.active) return;
+    if (engine.state.modules.travel.active) return;
+    duelOverlayOpen = true;
     act("combat:start", { player: combatSnapshot(c), enemy: combatSnapshot(npc) });
+    if (!engine.state.modules.combat.active) {
+      duelOverlayOpen = false;
+      return;
+    }
     renderAll();
   }
 
-  function renderCombat() {
+  function duelMove(actionId) {
     const s = engine.state.modules.combat || {};
-    const panel = $("combatPanel");
-    panel.classList.toggle("hidden", !s.active);
-    const player = s.player, enemy = s.enemy;
-    $("combatPlayer").textContent = player ? `${player.hp}/${player.hpMax}` : "—";
-    $("combatEnemyName").textContent = enemy ? enemy.name : "Enemy";
-    $("combatEnemy").textContent = enemy ? `${enemy.hp}/${enemy.hpMax}` : "—";
-    $("combatStatus").textContent = s.active
-      ? `Round ${s.round} · ${s.turn === "player" ? "your turn" : "enemy turn"}`
+    if (!duelOverlayOpen || !s.active || s.turn !== "player") return;
+    act("combat:action", { action: actionId });
+    renderAll();
+  }
+
+  function renderDuel() {
+    const s = engine.state.modules.combat || {};
+    const overlay = $("duelOverlay");
+    const visible = duelOverlayOpen && !!s.player && !!s.enemy && (s.active || !!s.winnerName);
+    overlay.classList.toggle("hidden", !visible);
+    document.body.classList.toggle("dueling", visible);
+    if (!visible) return;
+
+    $("duelTitle").textContent = `${s.player.name} vs ${s.enemy.name}`;
+    $("duelSub").textContent = s.active
+      ? `Round ${s.round} · ${s.turn === "player" ? "your move" : "enemy turn"}`
+      : `Duel over after ${s.round} round${s.round === 1 ? "" : "s"}`;
+
+    $("duelPlayerName").textContent = s.player.name;
+    $("duelPlayerMeta").textContent = `STR ${s.player.str} · DEX ${s.player.dex} · Armor ${s.player.armor}`;
+    $("duelPlayerHp").textContent = `${s.player.hp}/${s.player.hpMax} HP`;
+    $("duelPlayerBar").style.width = `${Math.max(0, Math.min(100, Math.round((s.player.hp / s.player.hpMax) * 100)))}%`;
+    $("duelEnemyName").textContent = s.enemy.name;
+    $("duelEnemyMeta").textContent = `STR ${s.enemy.str} · DEX ${s.enemy.dex} · Armor ${s.enemy.armor}`;
+    $("duelEnemyHp").textContent = `${s.enemy.hp}/${s.enemy.hpMax} HP`;
+    $("duelEnemyBar").style.width = `${Math.max(0, Math.min(100, Math.round((s.enemy.hp / s.enemy.hpMax) * 100)))}%`;
+
+    const yourTurn = s.active && s.turn === "player";
+    const moves = $("duelMoves");
+    moves.innerHTML = "";
+    const actionDefs = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
+    for (let i = 0; i < actionDefs.length; i++) {
+      const action = actionDefs[i];
+      const button = document.createElement("button");
+      button.textContent = `${i + 1}. ${action.name}`;
+      button.title = action.description || "";
+      button.disabled = !yourTurn;
+      button.onclick = () => duelMove(action.id);
+      moves.append(button);
+    }
+
+    $("duelStatus").textContent = s.active
+      ? (s.turn === "player" ? "Choose a move." : `${s.enemy.name} is acting…`)
       : "";
-    $("attackButton").disabled = !s.active || s.turn !== "player";
-    $("defendButton").disabled = !s.active || s.turn !== "player";
-    const log = $("combatLog");
+
+    const log = $("duelLog");
     log.innerHTML = "";
-    for (const line of (Array.isArray(s.log) ? s.log.slice(-8) : [])) {
-      const li = document.createElement("li"); li.textContent = line; log.append(li);
+    for (const line of (Array.isArray(s.log) ? s.log.slice(-40) : [])) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      log.append(li);
+    }
+    log.scrollTop = log.scrollHeight;
+
+    const result = $("duelResult");
+    result.classList.toggle("hidden", s.active);
+    if (!s.active) {
+      const won = s.winnerId === "main";
+      $("duelResultTitle").textContent = won ? "Victory" : "Defeat";
+      $("duelResultText").textContent = `${s.player.name} ${s.player.hp}/${s.player.hpMax} HP · ${s.enemy.name} ${s.enemy.hp}/${s.enemy.hpMax} HP.`;
     }
   }
+
+  $("duelClose").onclick = () => {
+    duelOverlayOpen = false;
+    renderAll();
+  };
+
+  $("eatButton").onclick = () => {
+    if (!survival) return;
+    survival.eat();
+    engine.flush();
+    renderAll();
+  };
+  $("drinkButton").onclick = () => {
+    if (!survival) return;
+    survival.drink();
+    engine.flush();
+    renderAll();
+  };
+  $("dialogueLeave").onclick = () => {
+    if (!dialogue) return;
+    dialogue.end();
+    engine.flush();
+    renderAll();
+  };
+  $("tradeLeave").onclick = () => {
+    if (!trade) return;
+    trade.close();
+    engine.flush();
+    renderAll();
+  };
+
+  window.addEventListener("keydown", (event) => {
+    if (!duelOverlayOpen) return;
+    const s = engine.state.modules.combat || {};
+    if (event.key === "Escape" && !s.active) {
+      duelOverlayOpen = false;
+      renderAll();
+      return;
+    }
+    if (!s.active || s.turn !== "player") return;
+    const index = Number(event.key);
+    const actions = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
+    if (index >= 1 && index <= actions.length) {
+      event.preventDefault();
+      duelMove(actions[index - 1].id);
+    }
+  });
 
   function renderActions() {
     const s = engine.state.modules.actions || {};
@@ -1170,15 +1730,22 @@
     renderCharacter();
     renderJournal();
     renderScene();
+    renderAsciiMap();
     renderTown();
+    renderPeople();
     renderQuestLog();
     renderEnemies();
-    renderCombat();
+    renderDuel();
+    renderSurvival();
     renderActions();
     renderRoutes();
     renderTravel();
     renderInventory();
     renderKnownPlaces();
+    renderDialogue();
+    renderTrade();
+    const modalOpen = !$("dialogueOverlay").classList.contains("hidden") || !$("tradeOverlay").classList.contains("hidden");
+    document.body.classList.toggle("modal-open", modalOpen);
   }
 
   // ---------- action loop ----------
@@ -1280,10 +1847,7 @@
     }
   };
 
-  // ---------- combat loop ----------
-  $("attackButton").onclick = () => { act("combat:action", { action: "attack" }); renderAll(); };
-  $("defendButton").onclick = () => { act("combat:action", { action: "defend" }); renderAll(); };
-  $("dialogueClose").onclick = () => townAction(() => town.closeDialogue());
+  // ---------- duel / combat loop ----------
 
   // ---------- save / load / new ----------
   $("saveGame").onclick = () => {
@@ -1315,8 +1879,8 @@
 
   // ---------- engine events ----------
   engine.on("event", addChronicle);
-  engine.on("tick:end", () => { renderHud(); renderCharacter(); renderScene(); });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged"]) {
+  engine.on("tick:end", () => { renderHud(); renderCharacter(); renderScene(); renderSurvival(); });
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned"]) {
     engine.on(`event:${name}`, renderAll);
   }
   ["reset", "load"].forEach((name) => engine.on(name, () => {

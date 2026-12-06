@@ -3,14 +3,15 @@
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
 > **New AI session? Start with [HANDOFF.md](HANDOFF.md).** It summarizes the current
-> state, architecture rules, tests, known limitations and next steps. For a per-module
-> map and "where do I change this?" guide, use [MODULES.md](MODULES.md). For what the
-> game is and why, read [DESIGN.md](DESIGN.md); unapproved ideas live in
-> [IDEAS.md](IDEAS.md).
+> state, architecture rules, tests, known limitations and next steps. For the intended
+> play loop, read [GAMELOOP.md](GAMELOOP.md). For a per-module map and "where do I change
+> this?" guide, use [MODULES.md](MODULES.md). For what the game is and why, read
+> [DESIGN.md](DESIGN.md); unapproved ideas live in [IDEAS.md](IDEAS.md).
 
 Current build: core v0.2, characters v0.7 with stats/skills/levels v1.0, main character v0.8,
-creator v0.2, equipment v0.4, locations v0.5, map v0.2, town v1.0, tutorial v0.1, game v0.1, actions v0.3,
-travel v0.2, combat v0.3, encounters v0.1,
+creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.0, dialogue v1.0,
+trade v1.0, survival v1.0, populace v1.0,
+tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0, encounters v0.1,
 save helper v0.1, plus the read-only status viewer and the content editor (`editor.html`
 — a tool, not a module, and never loaded by the game).
 
@@ -42,7 +43,8 @@ System Access API; it does not prove the real browser folder picker works.
 
 On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd test` or run the test files
 directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
-`node test/map.test.cjs`, `node test/town.test.cjs`,
+`node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`,
+`node test/dialogue.test.cjs`, `node test/trade.test.cjs`, `node test/survival.test.cjs`, `node test/populace.test.cjs`,
 `node test/characters.test.cjs`, `node test/relations.test.cjs`,
 `node test/main-character.test.cjs`, `node test/creator.test.cjs`,
 `node test/tutorial.test.cjs`, `node test/game.test.cjs`, `node test/biome-events.test.cjs`,
@@ -60,6 +62,10 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `encounters/` — hostility-driven hostile spawns on visit and hostility-scaled loot on a win
 - `map/` — static world map with authored sites and routes, plus procedural landmark interiors
 - `town/` — tavern, hunter's guild and backstreets: gold services, room rental, sleeping, dialogue and quests
+- `dialogue/` — weighted, personality-driven conversation voices, topics and relation reactions
+- `trade/` — procedural merchant stock, buying gear/supplies and selling carried goods
+- `survival/` — hunger, thirst, fatigue, rations and waterskins
+- `populace/` — procedural villagers, pilgrims, hunters and outlaws at the three playable locations
 - `tutorial/` — persistent opening checklist and its labels/hints
 - `game/` — journal objectives, site blurbs and exploration/combat progress for the game page
 - `locations/events/` — per-biome event JSON (working events and copy/paste templates)
@@ -126,14 +132,28 @@ them.
 - The first save loads the static map and places the character in **Greywatch Village**.
   The starting kit is already in the **Inventory**.
 - The HUD shows the date/time, current location, HP, STR, DEX, Armor, gold and the current
-  journal objective. The left panel holds the character sheet, journal and active quests;
-  the right panel holds roads, inventory and known places.
+  journal objective. The left panel holds the character sheet, survival needs, journal and
+  active quests; the right panel holds roads, inventory and known places.
+- **People here** lists authored town NPCs and procedurally generated locals. Each person has
+  **Converse**, **Trade** and (for wilderness NPCs) **Attack**. [GAMELOOP.md](GAMELOOP.md)
+  describes the intended loop.
+- **Converse** opens a personality-driven dialogue overlay. Voices and lines change with the
+  NPC's personality and relation; town NPCs add authored topics and quest hints.
+- **Trade** opens a merchant overlay with procedural gear, trail supplies, buying and selling.
+- **Survival** bars track hunger, thirst and fatigue. Eat and Drink consume rations/water;
+  time drains them, and zero hunger/thirst causes damage.
 - **Look around** re-rolls the current location's biome events and encounter roll. Hostiles
-  appear under **Threats**; press **Fight** to enter turn-based combat. Victory can drop gear.
+  appear under **Threats**; press **Fight** to open the duel overlay. Victory can drop gear.
 - **Roads from here** lets you travel along authored routes. Journeys run in five-minute
   checks and pause on travel events; Continue resumes and Turn back abandons the trip.
+- The scene panel draws the **Greywatch ASCII map** whenever you are at one of its places.
+  Click a `[place]` token to quick travel along a direct road; the current place is `[@]`.
+  Distant points are dimmed and explain that you need to go via a road.
 - **Actions** are the local area actions (Scout, Scavenge, Rest, Hunt). Their time and costs
-  advance the clock and alter the character.
+  advance the clock and alter the character; Hunt and Scavenge can add supplies.
+- **Three playable locations** have authored and procedural content: Greywatch Village,
+  Old Stone Road and Whispering Wood. The castle, coast, hills and further wilds remain
+  travel destinations for later.
 - The journal is a five-objective opening arc: reach the village, take an action, follow the
   old road, defeat a hostile, and return to The Broken Wheel. Progress is saved.
 - **Save** stores one browser save slot; **New game** returns to the creator. The landing
@@ -161,6 +181,37 @@ spend it on rooms. There is no shop yet.
 Quests are data in `town/data.js`. Accepting, progress (`kill` / `visit` / `talk`) and
 turn-in are tracked in the `town` slice, shown in the left-hand **Quests** panel and at the
 venue. The **Town** panel appears whenever the current site is a venue.
+
+## Duels
+
+Pressing **Fight** on a hostile opens the duel **in the current page** as a full-screen
+overlay; no new tab or popup is involved. The overlay runs the same combat module as the
+rest of the game:
+
+- **Attack** — STR plus weapon damage, with passive DEX crit/dodge.
+- **Skills** — visible placeholder; no duel skills are wired yet.
+- **Dodge** — deliberate stance; a successful roll avoids the next attack. Chance scales
+  with DEX.
+- **Block** — braces; armor reduction doubles for the next attack.
+- **Items** — visible placeholder; the inventory is not usable in duels yet.
+
+Keys 1–5 trigger the moves. Damage is applied to the real character and NPC immediately,
+so the journal, threats and encounter loot all react as soon as the duel ends. **Continue**
+closes the overlay and returns to the scene.
+
+## People, trade and survival
+
+- **People here** merges authored venue NPCs with procedurally spawned locals. Wilderness
+  NPCs can be attacked; town NPCs can be talked to and traded with.
+- Dialogue voices come from the NPC's personality (30 archetypes) with behavior fallback
+  rules. Lines are weighted per topic; relation adds a hostile/unfriendly/neutral/friendly/
+  devoted closing tone. Town NPCs use authored topics and a fixed voice.
+- Trading uses a procedural stock scaled by NPC level: gear from the equipment catalogue
+  plus trail rations and waterskin refills. Sell carried gear for half its base value.
+- Survival needs decay with game time. Eat/Drink use supplies; Rest restores fatigue; a
+  tavern sleep restores HP/fatigue and advances a day. Zero hunger or thirst deals damage.
+- Population tables fill Greywatch Village, Old Stone Road and Whispering Wood with roles,
+  levels and starting relations. They are cleared when you leave, then re-rolled.
 
 ## Character creator
 
@@ -292,7 +343,7 @@ venue. The **Town** panel appears whenever the current site is a venue.
 ## Static map
 
 - The world lives in `map/data.js`: fourteen authored sites (the tavern, castle, shack,
-  guild, backstreets plus nine wild sites) and fifteen authored routes. Every game loads the
+  guild, backstreets plus nine wild sites) and sixteen authored routes. Every game loads the
   same map; there is no random location count.
 - **Load static map** is idempotent. It charts the sites once, then installs the authored
   routes; pressing it again reports that the map is already loaded and creates nothing.
@@ -304,6 +355,10 @@ venue. The **Town** panel appears whenever the current site is a venue.
 - The tavern, castle and shack declare an interior preset. The first visit generates a
   room-and-corridor tile grid with the seeded RNG, stores it in the save and shows it under
   the Locations panel. Later visits reuse the same layout.
+- `map/ascii.js` holds the authored **Greywatch ASCII drawing**: a monospace grid, six
+  place tokens (`[C] [V] [T] [H] [B] [R]`), labels and a legend. `map.asciiMap()` pads the
+  rows, resolves each point to its location id and returns the data the game UI turns into
+  clickable quick-travel buttons.
 - Full content guide and terrain algorithm: `map/README.md`.
 
 ## Biome events

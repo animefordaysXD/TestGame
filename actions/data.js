@@ -60,7 +60,8 @@ window.LocationActionsData = {
           "name": "A waterskin",
           "weight": 2,
           "text": "You find a mostly full waterskin in the brush.",
-          "effects": [{ "stat": "hpCurrent", "delta": 5 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 5 }],
+          "supplies": { "rations": 0, "water": 1 }
         },
         {
           "id": "scavenge_armor",
@@ -114,7 +115,8 @@ window.LocationActionsData = {
           "name": "Game",
           "weight": 2,
           "text": "You bring down small game and make a meal of it.",
-          "effects": [{ "stat": "hpCurrent", "delta": 5 }]
+          "effects": [{ "stat": "hpCurrent", "delta": 5 }],
+          "supplies": { "rations": 1, "water": 0 }
         },
         {
           "id": "hunt_nothing",

@@ -207,6 +207,7 @@
         engine.on("event:character:clearTemp", (e) => mod.clearTemp(e.depth + 1, e.data || {}));
         engine.on("event:location:changed", (e) => mod.clearTemp(e.depth + 1, e.data || {})); // future location module
         engine.on("event:combat:damage", (e) => mod.applyCombatDamage(e.data || {}));
+        engine.on("event:dialogue:relation", (e) => mod.adjustRelation(e.data && e.data.id, e.data && e.data.delta, e.depth + 1));
       },
 
       onLoad(eng) {
@@ -231,6 +232,7 @@
           level: 1,
           relation: relationValue(options.relation),
           source: typeof options.source === "string" ? options.source : "",
+          role: typeof options.role === "string" ? options.role : "",
           locationId: options.locationId === undefined ? "" : String(options.locationId),
           createdAtTick: n.tick, createdAt: n.text
         };
@@ -241,6 +243,7 @@
         const info = relationInfo(c.relation.value, c.relation.type);
         const data = {
           id: c.id, name: c.name, source: c.source, level: c.level,
+          role: c.role || "",
           race: c.race, archetype: c.archetype ? { ...c.archetype } : null,
           relation: { ...c.relation }, relationLabel: info.label, band: info.band
         };

@@ -29,7 +29,10 @@
       text: (typeof raw.text === "string" && raw.text.trim()) || "",
       weight: Number.isFinite(weight) && weight > 0 ? weight : 1,
       effects: cleanEffects(raw.effects),
-      equipmentKey: typeof raw.equipmentKey === "string" ? raw.equipmentKey.trim() : ""
+      equipmentKey: typeof raw.equipmentKey === "string" ? raw.equipmentKey.trim() : "",
+      supplies: raw.supplies && typeof raw.supplies === "object"
+        ? { rations: Math.max(0, Math.round(Number(raw.supplies.rations) || 0)), water: Math.max(0, Math.round(Number(raw.supplies.water) || 0)) }
+        : null
     };
   };
 
@@ -215,6 +218,7 @@
           effects,
           timeMinutes,
           equipmentKey: outcome ? outcome.equipmentKey : "",
+          supplies: outcome && outcome.supplies ? { ...outcome.supplies } : null,
           travelTo,
           travelDistance,
           locationId: s.locationId,

@@ -132,11 +132,15 @@ Tests currently cover:
 | `mainCharacter` | `character` | one player character, profile image, base stats, optional starting-build metadata, JSON mirror |
 | `creator` | `lastCreated` | data-driven background/origin/focus choices that set starting stats and equipment |
 | `equipment` | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; rarity tiers; sums worn armor into the character stat |
-| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | DEX-ordered duels; STR damage, DEX crit/dodge, Strength-gated weapons, armor piercing; Attack/Defend |
+| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `winner*`, `log[]` | five-move rules: Attack, Skills (empty), Dodge, Block, Items (empty); STR damage, DEX crit/dodge |
 | `locations` | `seed`, `createdAt`, `nextId`, `locations{}` (with `connections[]`), `currentId` | procedural locations with hostility/level, travel graph, visit rolls, JSON mirror |
 | `encounters` | `enemies{}`, `lastVisit`, `lastLoot` | hostility-scaled hostile spawns on visit and hostility-scaled loot on a winning fight |
 | `map` | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | static authored world: loads sites/routes once and generates procedural landmark interiors on first visit |
 | `town` | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venue services, gold, room rental/sleep, dialogue and kill/visit/talk quests |
+| `survival` | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | time decay, eat/drink/rest, starvation damage, supplies |
+| `dialogue` | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality/behavior voices, weighted lines, relation tone |
+| `trade` | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply stock, buy/sell |
+| `populace` | `lastVisit` | procedural villagers/pilgrims/hunters/outlaws at the three playable sites |
 | `tutorial` | `started`, `steps{}`, `updatedAtTick`, `completedAtTick` | persistent opening checklist: create, arrive, first action, reach the tavern |
 | `game` | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, actions/victories/defeats | journal, exploration record and fight count for the game page |
 | `actions` | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | five area actions with costs, outcomes, time and route-aware Travel |
@@ -200,6 +204,33 @@ directly; see the content-editor section below.
 - Quests live in `town/data.js`; `kill` uses spawn metadata, `visit` uses the map site and
   `talk` uses the NPC id. Turn-in at the quest site grants gold, reputation and skill
   points.
+
+### Duels (inline)
+
+- The combat module is the rules engine and exposes five moves: `attack`, `skills`
+  (placeholder), `dodge`, `block`, `items` (placeholder). `defend` is a legacy alias for
+  `block`.
+- Choosing **Fight** fires `combat:start` in the main engine and shows a full-screen overlay
+  in `index.html`. No new tab or popup is opened.
+- The overlay renders both HP bars, the five moves (keys 1-5), round/turn, log and result.
+  Damage updates the real character/NPC during the fight.
+- **Continue** after `combat:ended` closes the overlay and returns to the scene.
+- There is no cross-tab protocol, localStorage handshake or second engine.
+
+### Sandbox pass (dialogue, trade, survival, populace)
+
+- `dialogue` picks a voice from `npc.personality.id`, then behavior axes, then
+  `defaultVoice`. Weighted pools live in `dialogue/data.js`; relation appends a suffix.
+  `start` fires `dialogue:talked` (town quest bridge) and `choose` can return trade/attack/
+  leave actions. Town profiles come from `town.npcProfile(id)` and can disable attack.
+- `trade` stocks 2-4 catalogue items by NPC level plus rations/water. Buying uses gold and
+  `equipment:add`/`survival:supply`; selling removes the item and pays half value.
+- `survival` decays hunger/thirst/fatigue on `onTick`; zero needs deal `combat:damage`.
+  Eat/Drink buttons, Hunt/Scavenge supplies, Rest fatigue and tavern sleep are wired.
+- `populace` spawns 1-2 procedural people at Greywatch Village, Old Stone Road and
+  Whispering Wood on visit, then clears them on the next visit. The People panel merges
+  authored town NPCs and these generated locals with Converse/Trade/Attack.
+- `GAMELOOP.md` sketches the intended loop and the three playable locations.
 
 ### Game page and debug split
 
@@ -278,21 +309,21 @@ directly; see the content-editor section below.
 
 ### Combat
 
-- `combat/data.js` owns action names, attack/defend tuning, the enemy-action hook and
-  the log limit. `combat/combat.js` owns the turn flow.
-- The UI starts a duel from an NPC card's **Fight** button. It sends main/NPC snapshots
-  in `combat:start`; the module never reads another module's slice.
+- `combat/data.js` owns the five move names, attack/block/dex/dodge tuning, the
+  enemy-action hook and the log limit. `combat/combat.js` owns the turn flow.
+- The UI starts a duel from an NPC card's **Fight** button and shows the overlay. It sends
+  main/NPC snapshots in `combat:start`; the module never reads another module's slice.
 - The quicker combatant moves first (equal DEX favours the player). **Attack** deals STR
   damage plus the equipped weapon's damage (when STR meets its requirement); DEX above the
-  baseline adds crit and dodge. A surviving enemy immediately counterattacks. **Defend**
-  braces for that counterattack.
+  baseline adds crit and dodge. A surviving enemy immediately counterattacks. **Block**
+  braces, **Dodge** tries to avoid the next attack, and Skills/Items are placeholders.
 - `combat:damage` is applied to the real main/NPC slices by their modules; `combat:dodged`
   carries no damage. Lethal player hits skip the counterattack; 0 HP ends the fight with
   `combat:ended`.
-- Armor reduces every hit and Defend doubles that reduction. A weapon's armor piercing
+- Armor reduces every hit and Block doubles that reduction. A weapon's armor piercing
   shrinks the target's effective armor before the reduction. Armor is written by the
   equipment module; with no armor equipped it blocks nothing.
-- The enemy always attacks in v0.2. There is no flee, positioning, initiative, hit
+- The enemy always attacks. There is no flee, positioning, initiative, hit
   chance or damage variance yet.
 
 ### Locations
@@ -355,11 +386,11 @@ directly; see the content-editor section below.
 
 ### Static map and interiors
 
-- `map/data.js` owns the whole world: `world.locations` (twelve authored sites with `key`,
+- `map/data.js` owns the whole world: `world.locations` (fourteen authored sites with `key`,
   `kind`, `name`, `biome`, `biomeKey`, `weather`, `hostility`, `level`, optional
   `interior`), `world.routes` (`{ id, from, to, distance }`), `terrain.tiles`,
   `terrain.legend` and `terrain.interiors` presets. The tavern, castle and shack are
-  landmarks; the other nine sites are wilds.
+  landmarks; the other eleven sites are wilds or town points.
 - `map:load` is idempotent. It fires one `location:add { count: 0, fixed, batch }`; sites
   carry `autoLink: false`, so the locations module adds no random routes. After the last
   `location:added` the map fires `location:link` per authored route, then `map:generated`.
@@ -373,6 +404,11 @@ directly; see the content-editor section below.
   doors or loot.
 - The UI adds **Load static map**, a map status line, a terrain text grid and its legend.
   `status.html` shows sites, landmarks, generated interiors and the map event catalog.
+- `map/ascii.js` is the authored Greywatch ASCII drawing. `map.asciiMap()` pads rows,
+  resolves every `[X]` point to its location id and returns the data used by the scene
+  panel. The current site is shown as `[@]`; clicking a direct-road point starts normal
+  travel. Distant points are dimmed and explain that a road is needed. The data never
+  contains `@`.
 
 ### Actions
 

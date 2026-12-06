@@ -28,6 +28,10 @@ const snap = (character, weapon = null) => ({
   weapon
 });
 
+const ACTION_IDS = CombatData.actions.map((action) => action.id);
+assert.deepEqual(ACTION_IDS, ["attack", "skills", "dodge", "block", "items"], "five duel moves are defined");
+assert.ok(CombatData.dodge && CombatData.dodge.baseChance > 0, "the Dodge move has a chance table");
+
 function makeWorld(seed) {
   const engine = new Engine({ seed, tickMinutes: 10 });
   const main = createMainCharacterModule();
@@ -43,7 +47,7 @@ function makeWorld(seed) {
   engine.flush();
 
   const events = [];
-  for (const type of ["combat:started", "combat:damage", "combat:defended", "combat:ended"])
+  for (const type of ["combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended"])
     engine.on(`event:${type}`, (event) => events.push(event));
 
   return { engine, main, chars, combat, player, npc, events };
@@ -139,6 +143,58 @@ function state(world) { return world.engine.state.modules.combat; }
   assert.equal(platedHit.data.amount, 5);
   assert.equal(platedHit.data.effectiveArmor, 5);
   assert.equal(platedHit.data.reduction, 5);
+
+  // Block is the same bracing rule under its new name.
+  const blockWorld = makeWorld(1025);
+  prepare(blockWorld, { playerArmor: 3, enemyStr: 8 });
+  blockWorld.engine.fire({ type: "combat:action", data: { action: "block" } });
+  blockWorld.engine.flush();
+  assert.equal(blockWorld.player.stats.hpCurrent, 98, "Block doubles the 3 armor reduction");
+  const blockHit = blockWorld.events.filter((event) => event.type === "combat:damage").at(-1);
+  assert.equal(blockHit.data.defended, true);
+  assert.equal(blockHit.data.reduction, 6);
+
+  // Dodge is a deliberate stance: a successful roll avoids the next attack.
+  const dodged = makeWorld(1026);
+  prepare(dodged, { playerDex: 15, enemyStr: 8 });
+  assert.equal(dodged.combat.dodgeMoveChance(state(dodged).player), 0.65, "15 DEX gives a 65% Dodge move");
+  const dodgeOriginal = dodged.engine.rng.next;
+  dodged.engine.rng.next = () => 0.01;
+  dodged.engine.fire({ type: "combat:action", data: { action: "dodge" } });
+  dodged.engine.flush();
+  dodged.engine.rng.next = dodgeOriginal;
+  assert.equal(dodged.player.stats.hpCurrent, 100, "a successful Dodge takes no damage");
+  assert.equal(state(dodged).dodging, false, "the Dodge stance is consumed");
+  assert.equal(state(dodged).round, 2);
+  assert.equal(state(dodged).turn, "player");
+  const dodgeEvent = dodged.events.filter((event) => event.type === "combat:dodged").at(-1);
+  assert.ok(dodgeEvent && dodgeEvent.data.dodgeMove, "the dodge is announced with a flag");
+  assert.equal(dodgeEvent.data.amount, 0);
+
+  // A failed Dodge lets the attack land.
+  const failedDodge = makeWorld(1027);
+  prepare(failedDodge, { playerDex: 5, enemyStr: 8 });
+  const failOriginal = failedDodge.engine.rng.next;
+  failedDodge.engine.rng.next = () => 0.99;
+  failedDodge.engine.fire({ type: "combat:action", data: { action: "dodge" } });
+  failedDodge.engine.flush();
+  failedDodge.engine.rng.next = failOriginal;
+  assert.equal(failedDodge.player.stats.hpCurrent, 92, "8 damage lands when the dodge fails");
+
+  // Skills and Items are empty placeholders and do not spend the turn.
+  const idle = makeWorld(1028);
+  prepare(idle);
+  const idleRound = state(idle).round;
+  idle.engine.fire({ type: "combat:action", data: { action: "skills" } });
+  idle.engine.flush();
+  assert.equal(state(idle).round, idleRound, "Skills does not advance the round");
+  assert.equal(state(idle).turn, "player");
+  assert.match(state(idle).log.at(-1), /no skills ready/);
+  idle.engine.fire({ type: "combat:action", data: { action: "items" } });
+  idle.engine.flush();
+  assert.equal(state(idle).round, idleRound, "Items does not advance the round");
+  assert.match(state(idle).log.at(-1), /no items ready/);
+  assert.equal(idle.events.filter((event) => event.type === "combat:unavailable").length, 2);
 
   // A usable weapon adds damage and its armor piercing cuts the target's armor.
   const longsword = {
@@ -279,7 +335,7 @@ function state(world) { return world.engine.state.modules.combat; }
   const beforeResetDamage = reloaded.events.filter((event) => event.type === "combat:damage").length;
   reloaded.engine.reset(777);
   assert.deepEqual(reloaded.engine.state.modules.combat, {
-    active: false, round: 0, turn: null, player: null, enemy: null, defending: false,
+    active: false, round: 0, turn: null, player: null, enemy: null, defending: false, dodging: false,
     winnerId: null, winnerName: "", loserId: null, loserName: "",
     startedAtTick: null, startedAt: "", endedAtTick: null, endedAt: "", log: []
   });

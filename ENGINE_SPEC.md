@@ -168,11 +168,14 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | equipment:unequipped | equipment | `{ itemId, itemIds, items, key, name, kind, rarity, weaponType?, armorType?, parts, armor, totalArmor }` |
 | equipment:removed | equipment | `{ itemId, key, name, kind, rarity, weaponType?, armorType?, wasEquipped, totalArmor }` |
 | combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `str`, `dex`, `armor`, `weapon` |
-| combat:action (request) | UI | `{ action: "attack" \| "defend" }` |
+| combat:action (request) | UI | `{ action: "attack" \| "skills" \| "dodge" \| "block" \| "items" }` (legacy `defend` maps to block) |
 | combat:started | combat | `{ playerId, playerName, enemyId, enemyName, playerFirst, playerWeapon, enemyWeapon }` |
-| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy }` |
+| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, dodgeMove, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy }` |
+| combat:dodged | combat | same shape as `combat:damage`, `dodged: true`; `dodgeMove: true` for the Dodge move |
 | combat:dodged | combat | same shape as `combat:damage`, with `dodged: true` and no damage |
-| combat:defended | combat | `{ id, name, armor, reduction }` |
+| combat:defended | combat | `{ id, name, armor, reduction }` (Block) |
+| combat:prepared | combat | `{ action: "dodge", id, name, chancePercent }` |
+| combat:unavailable | combat | `{ action, id, name }` for the empty Skills/Items moves |
 | combat:ended | combat | `{ winnerId, winnerName, loserId, loserName, rounds }` |
 | mainCharacter:saved | mainCharacter | `{ id, name, gender, age }` (no image) |
 | mainCharacter:statChanged | mainCharacter | `{ id, stat, delta, value, max, eventId }` (any non-equipment base stat) |
@@ -188,10 +191,14 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | core | none | `time`, `eventLog` | clock, state, save/load, event checking |
 | characters | none | `nextId`, `named{}`, `temp{}` | NPC generator with personality, behavior, relation, level, base stats and body; Named NPC / Temporary Spawn |
 | mainCharacter | none | `character` | player character; base stats, body, starting-build metadata; profile image; event/action/travel effects; JSON mirror |
-| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`, `log[]` | basic DEX-ordered duel; STR damage, crit/dodge; attack/defend |
+| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `winner*`, `log[]` | five-move duel rules: attack, skills (empty), dodge, block, items (empty) |
 | locations | none | `seed`, `createdAt`, `nextId`, `locations{}`, `currentId` | procedural locations with hostility/level, routes, visit/event checker, JSON mirror |
 | map | locations | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | loads the authored static world once and generates procedural terrain inside landmarks |
 | town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, dialogue and basic quests |
+| survival | none | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | time decay, eat/drink/rest, starvation damage and supplies |
+| dialogue | none | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality-driven weighted conversation lines and relation reactions |
+| trade | mainCharacter | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply stock; buy and sell with gold |
+| populace | map | `lastVisit` | procedural villagers/pilgrims/hunters/outlaws at the three playable sites |
 | tutorial | none | `started`, `steps{}`, `updatedAtTick`, `completedAtTick` | persistent first-steps progress: create, arrive, act, reach the tavern |
 | game | none | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, `actions`, `lastActionOrder`, `victories`, `lastVictoryOrder`, `defeats` | journal objectives and exploration/combat progress for the game page |
 | actions | none | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | five area actions with costs, outcomes, time and route-based travel |
@@ -524,7 +531,7 @@ mainCharacter: {
 - No RNG and no tick generator. Reset clears `lastCreated`; load normalises old saves
   without the slice. The editor edits `characters/creatorData.js`.
 
-## Combat module v0.3
+## Combat module v1.0
 
 - Files: `combat/data.js`, `combat/combat.js`; notes in `combat/README.md`.
 - Slice:
@@ -536,7 +543,8 @@ combat: {
   turn: null,             // "player" while waiting for input
   player: null,           // { id, name, hp, hpMax, str, dex, armor, weapon }
   enemy: null,
-  defending: false,
+  defending: false,       // Block stance
+  dodging: false,         // Dodge stance
   winnerId: null, winnerName: "",
   loserId: null, loserName: "",
   startedAtTick: null, startedAt: "",
@@ -546,44 +554,37 @@ combat: {
 ```
 
 - The UI starts a duel with `combat:start` and passes `{ player, enemy }` snapshots.
-  The module never reads another module's slice; the snapshots contain the stats needed
-  for the fight. `str` and `dex` default to 5 when omitted. `weapon` is `null` or
+  `str` and `dex` default to 5 when omitted. `weapon` is `null` or
   `{ key, name, damage, strength, armorPiercing, rarity, weaponType? }`.
-- Higher DEX moves first; equal DEX gives the player round 1, `turn: "player"`. If the
-  enemy is quicker it attacks immediately. The player chooses **Attack** or **Defend**
-  with `combat:action`.
-- Attack damage is based on the attacker's STR plus a usable weapon:
-  `max(minDamage, round(str * multiplier) + weapon.damage)`. Defaults are `1` and `1`, so
-  STR 10 deals 10 damage without a weapon.
-- DEX is a scaling factor: points above `dex.baseline` (5) add crit and dodge chance.
-  `critChance = clamp((dex - baseline) * critPerPoint, 0, critCap) / 100`;
-  `dodgeChance` follows the same shape with `dodgePerPoint`/`dodgeCap`. A starting human
-  has 0% of both. Rolls use `engine.rng`, so a seed replays the same results.
-- A weapon is usable only when the attacker's `str` is at least `weapon.strength`.
-  A too-heavy weapon adds no damage and no armor piercing; the hit still happens with the
-  bare STR value and the log says the weapon is too heavy.
-- Armor reduces **every** incoming hit. The attacker's weapon armor piercing shrinks it:
-  `effectiveArmor = round(armor * (100 - armorPiercing) / 100)`, then
-  `reduction = round(effectiveArmor * armorMultiplier)`, and finally
-  `damage = max(0, baseDamage - reduction)`. `armorMultiplier` is 1 for a normal hit and
-  `CombatData.defend.armorMultiplier` (2) while the defender used Defend.
-- Defend sets `defending` for the next enemy attack; the flag is consumed by that hit.
-  After a surviving enemy is hit, it immediately attacks back. A lethal player hit ends
-  the fight before the counterattack.
-- The enemy always attacks in v0.3; `CombatData.enemyAction` is the future AI hook.
-- Damage is emitted as `combat:damage`; a dodge is `combat:dodged`. The mainCharacter and
-  characters modules apply damage to the real character slices. The module also emits
-  `combat:started`, `combat:defended` and `combat:ended` at `depth + 1` (or one deeper for
-  the enemy turn).
-- `combat:damage` includes `amount`, `base`, `hpBefore`, `hpAfter`, `hpMax`, `defended`,
-  `dodged`, `crit`, `dodgeChance`, `critChance`, `armor`, `effectiveArmor`,
-  `armorMultiplier`, `reduction`, `armorPiercing`, `str`, `dex`, `weapon`, `weaponDamage`
-  and `tooHeavy`, so the UI and future modules can react without parsing text.
-- The slice keeps the final snapshots, winner and log after a fight, so the UI can show
-  the result. Starting a new fight resets the slice. Reset clears it.
-- UI on the test page: every NPC card has a **Fight** button; the **Combat** panel shows
-  both HP totals, round/turn, **Attack** and **Defend**, and the last eight log lines.
-  The player snapshot includes the equipped weapon and Strength from the equipment panel.
+- Higher DEX moves first; equal DEX gives the player round 1. The player chooses one of five
+  moves via `combat:action`: `attack`, `skills`, `dodge`, `block`, `items` (legacy `defend`
+  maps to `block`).
+- **Attack** uses STR plus a usable weapon: `max(minDamage, round(str * multiplier) +
+  weapon.damage)`.
+- **Skills** and **Items** are visible placeholders: they log `combat:unavailable` and do
+  not spend the turn.
+- **Dodge** sets `dodging`; the next enemy attack rolls
+  `clamp(dodge.baseChance + (dex - baseline) * dodge.dexPerPoint, 0, dodge.cap) / 100`.
+  Success avoids the whole attack and emits `combat:dodged` with `dodgeMove: true`.
+- **Block** sets `defending`; armor reduction doubles (`block.armorMultiplier`, 2). It emits
+  `combat:defended`.
+- DEX above `dex.baseline` (5) also adds passive crit and dodge chance to every hit. A
+  starting human has none. Rolls use `engine.rng`, so a seed replays the same results.
+- A weapon is usable only when the attacker's `str` meets `weapon.strength`; otherwise it is
+  too heavy and contributes nothing.
+- Armor reduces every hit: `effectiveArmor = round(armor * (100 - armorPiercing) / 100)`,
+  then `reduction = round(effectiveArmor * armorMultiplier)`, then
+  `damage = max(0, baseDamage - reduction)`.
+- After a surviving enemy is hit, it immediately attacks back. A lethal player hit ends the
+  fight before the counterattack.
+- Damage is `combat:damage`; a dodge is `combat:dodged`; empty moves are
+  `combat:unavailable`. The module also emits `combat:started`, `combat:defended` and
+  `combat:ended` at `depth + 1`.
+- The browser-facing duel is an inline overlay in `index.html`. Choosing **Fight** fires
+  `combat:start` with the snapshots, shows the overlay, and renders the five moves (keys
+  1-5), HP bars, log and result. No new tab or popup is opened. Real HP updates during the
+  fight through the normal `combat:damage` path; **Continue** closes the overlay after
+  `combat:ended`.
 
 ## Locations module v0.5
 
@@ -769,7 +770,7 @@ encounters: {
 - UI on the test page: the Visit status line reports the encounter chance and spawn count;
   the status page shows the last visit, active encounter enemies and the last loot.
 
-## Map module v0.2
+## Map module v0.3
 
 - Files: `map/data.js`, `map/map.js`; notes in `map/README.md`.
 - Slice:
@@ -804,9 +805,14 @@ map: {
   emits `map:terrainGenerated`. Later visits reuse the stored grid; saves keep it. The
   algorithm is self-contained so future travel terrain can call the same generator.
 - Accessors: `terrainFor(id)`, `ensureTerrain(id)`, `siteForLocation(id)`, `siteFor(key)`,
-  `startKey()`, `startSite()` and `status()`. `startSite()` returns the authored starting
-  site merged with its location id after the map loads; it falls back to the first site if
-  the configured key is missing.
+  `startKey()`, `startSite()`, `asciiMap()` and `status()`. `startSite()` returns the
+  authored starting site merged with its location id after the map loads; it falls back to
+  the first site if the configured key is missing.
+- `asciiMap()` returns the authored Greywatch ASCII data (`map/ascii.js`) with rows padded
+  to one width, every point resolved to its `sites[site]` location id, and a `present` flag
+  for its `[X]` token. The data holds no `@`; the current-position marker is added by the
+  UI. The game renders each `[X]` as a three-column button; a direct road starts the normal
+  travel flow, while a non-adjacent point is dimmed and explains the lack of a road.
 - `map` declares `depends: ["locations"]`. It has no tick generator. Reset clears the
   slice and any in-flight batch; load normalizes saves without the new fields.
 
@@ -919,6 +925,60 @@ town: {
   replaces the text and emits `town:topic`; topics may reference a quest id.
 - No tick generator and no `Math.random`. Save/load keeps rooms, quest state, dialogue
   and spawn mapping; `normalize()` drops quest ids missing from content.
+
+## Survival module v1.0
+
+- Files: `survival/data.js`, `survival/survival.js`; notes in `survival/README.md`.
+- Slice: `{ hunger, thirst, fatigue, rations, water, lastMinutes, lastDamageMinute,
+  updatedAtTick }`. Needs are 0-100; supplies are counts capped at 20.
+- `onTick()` applies `decayPerHour` for elapsed minutes. At zero hunger/thirst it fires
+  `combat:damage` on the main character every `starvation.intervalMinutes` (2 hunger damage,
+  3 thirst damage per interval).
+- Public: `eat()`, `drink()`, `rest()`, `addSupplies(rations, water, reason)`, `values()`,
+  `status()`. Listens to `action:resolved` for `supplies` and the Rest action,
+  `town:slept` (fatigue to 100) and `survival:supply` (trade).
+- On load the elapsed clock resets to the current minute so offline time is not punished.
+
+## Dialogue module v1.0
+
+- Files: `dialogue/data.js`, `dialogue/dialogue.js`; notes in `dialogue/README.md`.
+- Slice: `{ active, npc, voice, topic, line, options[], history[], startedAtTick,
+  updatedAtTick }`.
+- `start(npcSnapshot)` chooses a voice from `voiceByPersonality`, then behavior rules, then
+  `defaultVoice`; picks a weighted greeting and builds options. It emits `dialogue:started`
+  and `dialogue:talked`.
+- `choose(optionKey)` resolves a generic topic (weighted line + relation suffix), a custom
+  town topic, or returns `{ action: "trade" | "attack" | "leave" }` for the UI. Compliment
+  and Threaten apply `relationDelta` and emit `dialogue:relation`.
+- Relation bands: hostile ≤ -31, unfriendly ≤ 0, neutral ≤ 40, friendly ≤ 60, devoted > 60.
+  The matching suffix is appended to generic lines.
+- NPC snapshots may include `voice`, `greeting`, `customTopics`, `townId`, `allowAttack`,
+  `place`. Town profiles come from `town.npcProfile(id)`; procedural NPCs come from the
+  characters slice.
+- Events: `dialogue:started`, `dialogue:talked`, `dialogue:topic`, `dialogue:relation`,
+  `dialogue:ended`. The characters module listens to `dialogue:relation` for generated NPCs.
+
+## Trade module v1.0
+
+- Files: `trade/data.js`, `trade/trade.js`; notes in `trade/README.md`.
+- Slice: `{ active, npc, offers[], lastResult, updatedAtTick }`.
+- `open(npc)` stocks 2-4 catalogue items whose rarity fits the NPC level plus rations and a
+  waterskin. Prices come from `rarityPrices` scaled by level.
+- `buy(offerId)` spends gold through `mainCharacter.spendGold`, then `equipment:add` for gear
+  or `survival:supply` for supplies. `sell({ itemId, name, rarity })` fires
+  `equipment:remove` and pays half value. `close()` clears the session.
+- Events: `trade:opened`, `trade:bought`, `trade:sold`, `trade:closed`, `trade:failed`.
+
+## Populace module v1.0
+
+- Files: `populace/data.js`, `populace/populace.js`; notes in `populace/README.md`.
+- On `location:visited` it clears previous `source: "populace"` spawns, resolves the site
+  key through the map module, rolls the site's chance/count and fires `character:spawn`
+  with `{ source, role, archetype, level, relation, locationId }`.
+- Site tables ship for `greywatch_village`, `old_stone_road` and `whispering_wood`. Roles
+  supply the archetype, relation range/type and a display role. Encounter hostiles remain
+  separate under Threats.
+- Slice: `{ lastVisit }` for the status page. The characters slice is the source of truth.
 
 ## Actions module v0.3
 

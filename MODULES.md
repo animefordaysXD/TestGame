@@ -44,6 +44,9 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-06 | Sandbox pass: added `dialogue` (personality/behavior voices, weighted topics, relation suffixes, town custom topics), `trade` (procedural gear + supplies, buy/sell), `survival` (hunger/thirst/fatigue, rations/water, starvation damage, eat/drink/rest) and `populace` (procedural villagers/pilgrims/hunters/outlaws at Greywatch Village, Old Stone Road and Whispering Wood). UI gains a People panel, dialogue/trade overlays, survival bars and Eat/Drink, and the ASCII map remains clickable. Added `GAMELOOP.md`. | `dialogue/*`, `trade/*`, `survival/*`, `populace/*`, `characters/characters.js`, `town/*`, `actions/*`, `index.html`, `debug.html`, `status.html`, tests, docs |
+| 2026-12-05 | ASCII Greywatch map: added `map/ascii.js` with a monospace 2D drawing, six place tokens and a legend; `map.asciiMap()` pads rows and resolves points to location ids. The scene panel renders the grid as a CSS grid with three-column place buttons: the current site is `[@]`, direct-road places are clickable quick travel, distant places explain that a road is needed. Added a direct Village–Old Stone Road route so every Greywatch point is one click from the start. | `map/ascii.js`, `map/map.js`, `map/data.js`, `index.html`, `package.json`, new test, docs |
+| 2026-12-02 | Dueling v1.0: the combat rules now expose five moves — Attack, Skills (placeholder), Dodge, Block and Items (placeholder). Dodge is a deliberate DEX-scaled stance; Block is the old Defend rule. Choosing **Fight** opens a full-screen duel overlay in the current page (no new tab) with HP bars, keys 1-5, log and result. Damage applies to the real character and NPC during the fight, so journal/loot react normally. | `combat/*`, `index.html`, `debug.html`, `status.html`, tests, docs |
 | 2026-12-01 | Starting town v1.0: added `hunters_guild` and `greywatch_backstreets` sites one league from Greywatch Village. New `town` module with venue panels, gold (character currency starting at 25), room rental for 10 gold, sleep that restores HP and advances one day, data-driven NPC dialogue, and basic quests (accept/progress/turn-in). Backstreets "look for trouble" spawns 1-3 weak bandits that count toward a bounty. Tavern quests, guild trial and a cross-venue errand ship in `town/data.js`. | `town/*`, `map/data.js`, `game/data.js`, `characters/mainCharacter.js`, `characters/creatorData.js`, `characters/creator.js`, `index.html`, `debug.html`, `status.html`, tests, docs |
 | 2026-12-01 | Character overhaul (Arc 1, Step 1): replaced the old ten-stat block with seven spendable stats (HP, STR, DEX, INT, CUN, CHA, WIL), a Current HP resource and derived Max HP/Armor. Added race data (Humans: 100 base HP, 0 base armor), hidden stats (reputation, hiddenReputation, NPC-only corruption), six hidden 0-100 skills with display tiers and diminishing returns, 3 points per level and four data-driven NPC archetypes. `characters/stats.js` is the new shared rule layer; characters, mainCharacter and creator migrate through it. Combat now uses STR for damage and DEX for speed/crit/dodge. Actions, travel and biome events use `hpCurrent`/new keys. | `characters/*`, `combat/*`, `actions/data.js`, `travel/data.js`, `locations/events/*`, `index.html`, `debug.html`, `status.html`, `editor/schemas.js`, tests, docs |
 | 2026-11-24 | Game page and debug split: `index.html` is now a dark medieval game UI with a creator landing screen, HUD, journal, scene, actions, map roads, enemies, combat, inventory and known places. The old all-panels sandbox moved to `debug.html`. Added `game` v0.1 with authored journal objectives (visit/action/victory, `after` gates), visited sites, victory/defeat counts and `game:progress`. The game page drives travel and combat, re-rolls encounters with **Look around**, and shows the starting kit in the inventory. Old Stone Road is slightly more hostile so the first fight is reachable. | `index.html`, `debug.html`, `game/*`, `map/data.js`, `status.html`, tests, docs |
@@ -555,7 +558,7 @@ stat. It never reads or writes another module's slice.
 
 ---
 
-## Combat (`combat/combat.js` v0.2)
+## Combat (`combat/combat.js` v1.0)
 
 ### Role
 
@@ -843,31 +846,41 @@ hostility-scaled rarity band. It never reads another module's slice.
 
 ---
 
-## Map (`map/map.js` v0.2)
+## Map (`map/map.js` v0.3)
 
 ### Role
 
-Owns the authored world map and its procedural interiors. The world is **static**: every
-game loads the same sites and routes from `map/data.js`, so this module never charts random
-world locations. It asks the locations module to create the fixed sites through
-`location:add`, installs the authored routes through `location:link`, and generates a
-room-and-corridor interior for a landmark the first time it is visited. It never reads or
-writes the locations slice; requests and results travel as events. The terrain generator is
-self-contained so future travel terrain can reuse it.
+Owns the authored world map, the authored Greywatch ASCII drawing and its procedural
+interiors. The world is **static**: every game loads the same sites and routes from
+`map/data.js`, so this module never charts random world locations. It asks the locations
+module to create the fixed sites through `location:add`, installs the authored routes through
+`location:link`, and generates a room-and-corridor interior for a landmark the first time it
+is visited. It never reads or writes the locations slice; requests and results travel as
+events. The terrain generator is self-contained so future travel terrain can reuse it.
+
+### ASCII Greywatch
+
+`map/ascii.js` holds the 2D drawing: monospace `grid` rows, `points` (`glyph`, `site`,
+`label`, `note`), and a `legend`. Places are `[X]` tokens. `map.asciiMap()` pads every row
+to one width, resolves each point to `sites[site]`, and flags whether its token is present.
+`index.html` scans for `[X]`, renders a three-column button, swaps the current site for
+`[@]`, dims places with no direct road and starts the normal travel flow on click. The data
+never contains `@`; the marker is a UI concern.
 
 ### Files and state
 
 - `map/data.js` - `world.name`, `world.start` (the starting site key), `world.locations`
-  (twelve authored sites with `key`, `kind`, `name`, `biome`, `biomeKey`, `weather`,
+  (fourteen authored sites with `key`, `kind`, `name`, `biome`, `biomeKey`, `weather`,
   `hostility`, `level`, optional `interior`), `world.routes` (`{ id, from, to, distance }`),
   `terrain.tiles`, `terrain.legend` and `terrain.interiors` presets.
+- `map/ascii.js` - the Greywatch ASCII grid, place tokens and legend.
 - `map/map.js` - validation, the idempotent load, route install, terrain generator and
   accessors.
 - Slice:
 
 ```js
 {
-  version: 2, loaded: false, seed: 0, total: 12,
+  version: 2, loaded: false, seed: 0, total: 14,
   lastGeneratedTick: null, lastGeneratedAt: "",
   sites: { contentKey: locationId },
   landmarks: { kind: locationId },
@@ -1086,6 +1099,126 @@ reputation go through `mainCharacter` methods, and bandits spawn through
   site), not NPC names. `look_for_trouble` uses source `backstreets`.
 - **Gold is on the character.** Use `mainCharacter.spendGold` for transactions; do not edit
   `character.gold` from another module.
+
+---
+
+## Duel UI (inline in `index.html`)
+
+Choosing **Fight** opens a full-screen duel overlay in the current page. It uses the
+combat module directly, so no new tab, popup, storage handshake or second engine exists.
+The overlay renders both HP bars, the five moves (keys 1-5), round/turn, log and result.
+Damage is applied to the real character and NPC during the fight; **Continue** closes the
+overlay after `combat:ended`.
+
+Skills and Items are visible placeholders that do not spend the turn. Dodge is a deliberate
+DEX-scaled stance; Block doubles armor reduction. `defend` remains accepted as a legacy
+alias for Block.
+
+---
+
+## Dialogue (`dialogue/dialogue.js` v1.0)
+
+### Role
+
+Personality-driven conversation. It owns `dialogue`; the UI passes an NPC snapshot and the
+module picks a voice, weighted lines, relation tone and options. Town NPCs use
+`town.npcProfile(id)` and authored custom topics; procedural NPCs come from the characters
+slice.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `start(npc)` | Voice + greeting + options; emits `dialogue:started` and `dialogue:talked` |
+| `choose(key)` | Resolves a topic, relation delta or returns a `trade`/`attack`/`leave` action |
+| `end()` | Clears the conversation |
+| `voiceFor(npc)` | Explicit voice → personality map → behavior rules → default |
+
+### Content
+
+`dialogue/data.js` ships nine voices (warm, wary, sly, gruff, proud, devout, cheerful,
+gloomy, scholarly, plus plain fallback), 30 personality mappings, behavior fallback rules,
+five topic pools per voice and five relation suffixes.
+
+### Gotchas
+
+- `dialogue:relation` only changes generated NPCs; town NPCs are not in the characters slice.
+- Starting a conversation emits `dialogue:talked`; town listens to complete talk objectives.
+- Attack is hidden when the profile sets `allowAttack: false` (town NPCs).
+
+---
+
+## Trade (`trade/trade.js` v1.0)
+
+### Role
+
+Procedural merchant stock and gold exchange. It owns `trade`, depends on `mainCharacter` and
+fires equipment/survival requests.
+
+### Flow
+
+`open(npc)` rolls 2-4 catalogue items by rarity/level plus supplies. `buy` spends gold, then
+adds gear (`equipment:add`) or supplies (`survival:supply`). `sell` removes the item and pays
+half value. Offers are removed as they are bought.
+
+### Content
+
+`trade/data.js` sets offer counts, rarity base prices, sell multiplier and the supply list.
+
+### Gotchas
+
+- Selling an equipped item unequips it through `equipment:remove`.
+- Buy returns `{ ok:false, reason:"gold" }` when the player is short.
+- Offers are generated with `engine.rng`; the same seed gives the same stock.
+
+---
+
+## Survival (`survival/survival.js` v1.0)
+
+### Role
+
+Hunger, thirst, fatigue and simple supplies. It owns `survival`, decays needs on `onTick`,
+and uses `combat:damage` on the main character for starvation.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `onTick()` | Applies elapsed-time decay and zero-need damage |
+| `eat()` / `drink()` | Spend a ration/waterskin and restore hunger/thirst |
+| `rest()` / `restAt()` | Restore fatigue |
+| `addSupplies()` | Add rations/water (actions, trade) |
+
+### Content
+
+`survival/data.js` sets start values, per-hour decay, damage interval and restore amounts.
+Hunt and Scavenge outcomes carry `supplies`; `action:resolved` delivers them.
+
+### Gotchas
+
+- On load, the clock baseline resets to now so offline time does not drain needs.
+- The UI's Eat/Drink buttons call the module directly; trade and actions go through events.
+
+---
+
+## Populace (`populace/populace.js` v1.0)
+
+### Role
+
+Procedural people for the three playable locations. On `location:visited` it clears the
+previous `populace` spawns and fires `character:spawn` from a site table.
+
+### Content
+
+`populace/data.js` maps `greywatch_village`, `old_stone_road` and `whispering_wood` to
+weighted roles (villager, watchman, pedlar, pilgrim, hunter, woodcutter, outlaw), level ranges
+and starting relations. A role names the stats archetype and relation range/type.
+
+### Gotchas
+
+- The characters slice is the source of truth; this module only schedules spawns.
+- Encounter hostiles are separate (`source: "encounter"`) and stay under Threats.
+- Roles with negative relation cannot be traded with and can be attacked.
 
 ---
 

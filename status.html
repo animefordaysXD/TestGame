@@ -162,6 +162,7 @@
 <script src="equipment/data.js"></script>
 <script src="locations/data.js"></script>
 <script src="map/data.js"></script>
+<script src="map/ascii.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="game/data.js"></script>
 <script src="actions/data.js"></script>
@@ -190,6 +191,7 @@
   const TUT = window.TutorialData || { steps: [], startText: "", completeText: "" };
   const GD = window.GameData || { objectives: [], siteText: {} };
   const TD = window.TownData || { venues: [], npcs: [], quests: [], services: {} };
+  const MAD = window.MapAsciiData || null;
 
   const $ = (id) => document.getElementById(id);
   const svg = $("tree");
@@ -521,10 +523,11 @@
       node("Player", combatLine(combatPlayer), "state"),
       node("Enemy", combatLine(combatEnemy), "state"),
       node("Turn", combatSummary, "state"),
-      node("Rules", "higher DEX acts first · attack = STR + weapon damage (the weapon needs enough STR) · DEX above 5 adds crit and dodge chance · armor reduces every hit and Defend doubles it · weapon armor piercing shrinks effective armor · enemy always attacks", "content"),
+      node("Rules", "higher DEX acts first · attack = STR + weapon damage (the weapon needs enough STR) · DEX above 5 adds crit and dodge chance · armor reduces every hit and Block doubles it · weapon armor piercing shrinks effective armor · enemy always attacks", "content"),
       group(`Log (${combatLog.length})`, combatLog.length ? "most recent entries" : "empty",
         combatLog.slice(-6).map((line) => node(line, "", "state")), "state")
     ], combatState.active || combatState.winnerName ? "built" : "empty");
+
 
     /* Locations ----------------------------------------------------------- */
     const locState = modules.locations || {};
@@ -596,8 +599,9 @@
       `${terrain.locationId} · ${terrain.width}×${terrain.height} · ${terrain.rooms} room${terrain.rooms === 1 ? "" : "s"} · generated ${terrain.generatedAt || "—"}`,
       "state"
     ));
-    const mapBranch = node("map", `v0.2 · ${mapState.loaded ? `${mapState.total} static sites` : "not loaded"}`, "module", [
+    const mapBranch = node("map", `v0.3 · ${mapState.loaded ? `${mapState.total} static sites` : "not loaded"}`, "module", [
       node("Static world", mapState.loaded ? `${mapState.total} sites · ${Object.keys(mapLandmarks).length} landmarks · loaded ${mapState.lastGeneratedAt || "—"}` : "no static map loaded yet", mapState.loaded ? "state" : "warn"),
+      node("ASCII map", MAD ? `${MAD.title || MAD.region} · ${(MAD.points || []).length} places · ${(MAD.grid || []).length} rows · clickable points in the game scene` : "map/ascii.js not loaded", MAD ? "state" : "warn"),
       node("Starting site", `${(MD.world && MD.world.start) || "—"}${(MD.world && MD.world.start) ? ` · ${((MD.world.locations || []).find((site) => site.key === MD.world.start) || {}).name || ""}` : ""}`, "state"),
       group(`Sites (${mapSiteItems.length})`, "authored in map/data.js · fixed routes replace random links", mapSiteItems, "state"),
       group(`Landmarks (${mapLandmarkItems.length})`, "tavern, castle and shack generate interiors on visit", mapLandmarkItems, "state"),
@@ -676,6 +680,38 @@
       node("Rules", "rent_room and sleep spend gold through mainCharacter · sleep restores HP and advances one day · look_for_trouble spawns source-tagged bandits · kill/visit/talk objectives advance quests", "content")
     ], townState.roomRented || townActive.length ? "built" : "empty");
 
+    /* Survival ------------------------------------------------------------ */
+    const survivalState = modules.survival || {};
+    const survivalBranch = node("survival", `v1.0 · hunger ${survivalState.hunger ?? "—"} · thirst ${survivalState.thirst ?? "—"} · fatigue ${survivalState.fatigue ?? "—"}`, "module", [
+      node("Needs", `hunger ${survivalState.hunger ?? "—"}/100 · thirst ${survivalState.thirst ?? "—"}/100 · fatigue ${survivalState.fatigue ?? "—"}/100`, "state"),
+      node("Supplies", `${survivalState.rations ?? 0} ration(s) · ${survivalState.water ?? 0} waterskin(s)`, "state"),
+      node("Rules", "time decays needs · zero hunger/thirst causes combat:damage · Eat/Drink use supplies · rest and sleep restore fatigue · traders and actions add supplies", "content")
+    ], survivalState.hunger !== undefined ? "built" : "empty");
+
+    /* Dialogue ------------------------------------------------------------ */
+    const dialogueState = modules.dialogue || {};
+    const dialogueBranch = node("dialogue", `v1.0 · ${dialogueState.active ? "open" : "idle"}`, "module", [
+      node("NPC", dialogueState.active && dialogueState.npc ? `${dialogueState.npc.name} · ${dialogueState.npc.title || dialogueState.npc.role || "local"} · voice ${dialogueState.voice}` : "no conversation", dialogueState.active ? "state" : "warn"),
+      node("Line", dialogueState.active ? dialogueState.line : "—", "state"),
+      node("Options", Array.isArray(dialogueState.options) ? dialogueState.options.map((option) => option.label).join(" · ") : "—", "content"),
+      node("Rules", "voice from personality, then behavior · weighted per-topic lines · relation suffix and compliment/threaten deltas · town profiles supply custom topics", "content")
+    ], dialogueState.active ? "built" : "empty");
+
+    /* Trade --------------------------------------------------------------- */
+    const tradeState = modules.trade || {};
+    const tradeBranch = node("trade", `v1.0 · ${tradeState.active ? `${(tradeState.offers || []).length} offers` : "idle"}`, "module", [
+      node("Merchant", tradeState.active && tradeState.npc ? `${tradeState.npc.name} · ${tradeState.npc.title || tradeState.npc.role || "trader"} · level ${tradeState.npc.level}` : "no trade open", tradeState.active ? "state" : "warn"),
+      node("Last result", tradeState.lastResult ? `${tradeState.lastResult.action} ${tradeState.lastResult.name} for ${tradeState.lastResult.price} gold` : "—", tradeState.lastResult ? "state" : "warn"),
+      node("Rules", "procedural stock by rarity/level · gear through equipment:add · supplies through survival:supply · selling removes gear and pays gold", "content")
+    ], tradeState.active ? "built" : "empty");
+
+    /* Populace ------------------------------------------------------------ */
+    const populaceState = modules.populace || {};
+    const populaceBranch = node("populace", `v1.0 · ${populaceState.lastVisit ? `${populaceState.lastVisit.spawned || 0} at ${populaceState.lastVisit.site || "?"}` : "idle"}`, "module", [
+      node("Last visit", populaceState.lastVisit ? `${populaceState.lastVisit.site} · roll ${populaceState.lastVisit.roll ?? "—"} / ${populaceState.lastVisit.chancePercent ?? 0}% · spawned ${populaceState.lastVisit.spawned || 0}` : "no visit", populaceState.lastVisit ? "state" : "warn"),
+      node("Rules", "village, old stone road and whispering wood · role/archetype/level/relation · source populace · cleared on the next visit", "content")
+    ], populaceState.lastVisit ? "built" : "empty");
+
     /* Actions ------------------------------------------------------------- */
     const actionState = modules.actions || {};
     const actions = Array.isArray(actionState.actions) ? actionState.actions : [];
@@ -725,9 +761,9 @@
       node("Rules", "UI advances 5-minute ticks · travel:event pauses · Continue resumes · completion calls locations.visit", "content")
     ], travelActive || travelDone ? "built" : "empty");
 
-    const modulesBranch = node("Modules", "13 registered · event-driven · one slice each", "state", [
-      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
-    ], "13");
+    const modulesBranch = node("Modules", "17 registered · event-driven · one slice each", "state", [
+      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+    ], "17");
 
     /* Content ------------------------------------------------------------- */
     const biomeNodes = biomes.map((biome) => {

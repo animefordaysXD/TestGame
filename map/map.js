@@ -8,6 +8,7 @@
 (function (global) {
   "use strict";
   const D = global.MapData;
+  const AD = global.MapAsciiData && typeof global.MapAsciiData === "object" ? global.MapAsciiData : null;
 
   if (!D || !D.world || !Array.isArray(D.world.locations) || !D.world.locations.length)
     throw new Error("map/data.js must define MapData.world.locations with at least one site");
@@ -416,6 +417,44 @@
       },
 
       startKey,
+
+      // The authored ASCII map for the starting region. Rows are padded to one width so
+      // the UI can draw a fixed monospace grid. Place tokens stay in the rows; the UI scans
+      // for [X] and swaps in a button.
+      asciiMap() {
+        if (!AD || !Array.isArray(AD.grid) || !AD.grid.length) return null;
+        const s = normalize();
+        const rows = AD.grid.map((row) => String(row == null ? "" : row));
+        const width = Math.max(
+          Number(AD.width) || 0,
+          ...rows.map((row) => row.length),
+          1
+        );
+        const padded = rows.map((row) => row.padEnd(width, " "));
+        const points = (Array.isArray(AD.points) ? AD.points : [])
+          .filter((point) => point && typeof point.glyph === "string" && point.glyph)
+          .map((point) => {
+            const token = `[${point.glyph}]`;
+            return {
+              glyph: point.glyph,
+              site: typeof point.site === "string" ? point.site : "",
+              label: typeof point.label === "string" ? point.label : point.site,
+              note: typeof point.note === "string" ? point.note : "",
+              id: s.sites[point.site] || "",
+              present: padded.some((row) => row.includes(token))
+            };
+          });
+        return {
+          region: typeof AD.region === "string" ? AD.region : "greywatch",
+          title: typeof AD.title === "string" ? AD.title : "Map",
+          subtitle: typeof AD.subtitle === "string" ? AD.subtitle : "",
+          width,
+          height: rows.length,
+          rows: padded,
+          points,
+          legend: Array.isArray(AD.legend) ? AD.legend.map((entry) => ({ ...entry })) : []
+        };
+      },
 
       startSite() {
         const key = startKey();

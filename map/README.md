@@ -1,10 +1,10 @@
 # Static map and landmark terrain
 
-`map/map.js` v0.2 owns the authored world map and its procedural interiors. The world
-itself never rolls random locations: every game loads the same sites and routes from
-`map/data.js`. The room-and-corridor generator that used to shape world locations now
-builds terrain inside landmarks on the first visit (and is ready to shape travel terrain
-later).
+`map/map.js` v0.3 owns the authored world map, its ASCII Greywatch drawing and its
+procedural interiors. The world itself never rolls random locations: every game loads the
+same sites and routes from `map/data.js`. The room-and-corridor generator that used to shape
+world locations now builds terrain inside landmarks on the first visit (and is ready to
+shape travel terrain later).
 
 ## Flow
 
@@ -33,7 +33,7 @@ map: {
   version: 2,
   loaded: false,
   seed: 0,
-  total: 12,                    // authored sites
+  total: 14,                    // authored sites
   lastGeneratedTick: null,
   lastGeneratedAt: "",
   sites: {                      // content key -> location id
@@ -65,6 +65,34 @@ map: {
 
 Interiors are generated with `engine.rng`, stored in the save, and reused. A given world
 seed plus the same first visit produces the same layout.
+
+## ASCII Greywatch map
+
+`map/ascii.js` is the authored 2D ASCII drawing of the starting region. It is data only:
+
+- `grid` — monospace rows. Places are three-character tokens (`[V]`, `[T]`, `[C]`, `[H]`,
+  `[B]`, `[R]`); everything else is decoration (`# . ^ ~ + - | / \`).
+- `points` — `{ glyph, site, label, note }`. `site` must be a `map/data.js` key.
+- `legend` — optional display hints.
+
+`map.asciiMap()` returns:
+
+```js
+{
+  region, title, subtitle, width, height,
+  rows,        // every row padded to width
+  points,      // + id (location id after map:load) and present (token found)
+  legend
+}
+```
+
+The game UI scans each row for `[X]` tokens and renders a three-column button. The current
+site becomes `[@]`; points with no direct road are dimmed and explain why. Clicking a point
+with a direct road starts the normal travel flow (so interruptions still apply). The data
+deliberately holds no `@`; the player marker is a UI concern.
+
+**Adding a place:** add the map site and route first, then a point here and its `[X]` token
+in `grid`. Keep glyphs unique and rows roughly aligned; the module pads short rows.
 
 ## Content
 
@@ -107,4 +135,5 @@ another preset.
 - `siteFor(key)` — authored site by content key, or `null`.
 - `startKey()` — the configured starting site key (with a first-site fallback).
 - `startSite()` — the starting site merged with its location id, or `null` before load.
+- `asciiMap()` — padded Greywatch rows, points resolved to location ids, and legend.
 - `status()` — copy of the slice for the UI/status page.

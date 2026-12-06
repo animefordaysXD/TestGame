@@ -57,6 +57,7 @@
       id: text(npc.id),
       name: text(npc.name) || text(npc.id),
       title: text(npc.title),
+      voice: text(npc.voice),
       site: text(npc.site),
       greeting: text(npc.greeting),
       topics: Array.isArray(npc.topics) ? npc.topics.map((topic) => ({
@@ -500,6 +501,10 @@
         if (bound) return;   // init runs again on reset: subscribe only once
         bound = true;
         engine.on("event:character:spawned", (e) => rememberSpawn(e.data || {}));
+        engine.on("event:dialogue:talked", (e) => {
+          const npcId = text(e.data && e.data.npcId);
+          if (NPC_BY_ID.has(npcId)) advance({ type: "talk", npc: npcId }, e.depth + 1);
+        });
         engine.on("event:character:tempCleared", (e) => clearSpawns((e.data && e.data.ids) || []));
         engine.on("event:combat:ended", (e) => {
           const data = e.data || {};
@@ -529,6 +534,25 @@
 
       venueFor,
       venueView,
+      npcProfile: (npcId) => {
+        const npc = NPC_BY_ID.get(text(npcId));
+        if (!npc) return null;
+        const venue = venueFor(npc.site);
+        return {
+          id: npc.id,
+          name: npc.name,
+          title: npc.title,
+          role: npc.title,
+          level: 1,
+          voice: npc.voice,
+          greeting: npc.greeting,
+          customTopics: npc.topics.map((topic) => ({ ...topic })),
+          relation: { value: 10, type: "neutral" },
+          townId: npc.id,
+          allowAttack: false,
+          place: venue ? venue.name : ""
+        };
+      },
       questsFor,
       activeQuests,
       questView: (questId) => {

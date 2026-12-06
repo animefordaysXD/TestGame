@@ -25,12 +25,13 @@
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const ACTIONS = new Map(D.actions.map((action) => [action.id, action]));
   const ATTACK = D.attack || {};
-  const DEFEND = D.defend || {};
+  const BLOCK = D.block || D.defend || {};
   const DEX = D.dex || {};
+  const DODGE = D.dodge || {};
   const ATTACK_STAT = ATTACK.stat || "str";
   const ATTACK_MULTIPLIER = Number(ATTACK.multiplier) || 1;
   const MIN_DAMAGE = Math.max(1, Math.round(Number(ATTACK.minDamage) || 1));
-  const ARMOR_MULTIPLIER = Math.max(1, Number(DEFEND.armorMultiplier) || 2);
+  const ARMOR_MULTIPLIER = Math.max(1, Number(BLOCK.armorMultiplier) || 2);
   const DEFAULT_STR = 5;
   const DEFAULT_DEX = 5;
   const DEX_BASE = Math.round(Number(DEX.baseline) || DEFAULT_DEX);
@@ -39,6 +40,9 @@
   const CRIT_MULTIPLIER = Math.max(1, Number(DEX.critMultiplier) || 1.5);
   const DODGE_PER_POINT = Math.max(0, Number(DEX.dodgePerPoint) || 0);
   const DODGE_CAP = clamp(Number(DEX.dodgeCap) || 0, 0, 100);
+  const DODGE_MOVE_BASE = clamp(Number(DODGE.baseChance) || 0, 0, 100);
+  const DODGE_MOVE_PER_POINT = Math.max(0, Number(DODGE.dexPerPoint) || 0);
+  const DODGE_MOVE_CAP = clamp(Number(DODGE.cap) || 0, 0, 100);
   const LOG_LIMIT = Math.max(1, Math.round(Number(D.logLimit) || 20));
 
   const defaults = () => ({
@@ -47,7 +51,8 @@
     turn: null,             // "player" while waiting for the player, otherwise null
     player: null,           // snapshot: { id, name, hp, hpMax, str, dex, armor, weapon }
     enemy: null,
-    defending: false,       // set by Defend, consumed by the next enemy attack
+    defending: false,       // set by Block, consumed by the next enemy attack
+    dodging: false,         // set by Dodge, consumed by the next enemy attack
     winnerId: null,
     winnerName: "",
     loserId: null,
@@ -100,6 +105,8 @@
 
   const critChance = (dex) => clamp((dex - DEX_BASE) * CRIT_PER_POINT, 0, CRIT_CAP) / 100;
   const dodgeChance = (dex) => clamp((dex - DEX_BASE) * DODGE_PER_POINT, 0, DODGE_CAP) / 100;
+  const dodgeMoveChance = (combatant) =>
+    clamp(DODGE_MOVE_BASE + Math.max(0, (Number(combatant && combatant.dex) || DEFAULT_DEX) - DEX_BASE) * DODGE_MOVE_PER_POINT, 0, DODGE_MOVE_CAP) / 100;
 
   function attackDamage(attacker) {
     const stat = Number(attacker[ATTACK_STAT]);
@@ -165,6 +172,7 @@
       s.active = false;
       s.turn = null;
       s.defending = false;
+      s.dodging = false;
       s.winnerId = playerWon ? s.player.id : s.enemy.id;
       s.winnerName = playerWon ? s.player.name : s.enemy.name;
       s.loserId = playerWon ? s.enemy.id : s.player.id;
@@ -201,7 +209,7 @@
       targetId: defender.id, targetName: defender.name,
       amount: hit.amount, base: hit.base, hpBefore: before, hpAfter: after, hpMax: defender.hpMax,
       defended,
-      dodged: !!hit.dodged, crit: !!hit.crit,
+      dodged: !!hit.dodged, crit: !!hit.crit, dodgeMove: !!hit.dodgeMove,
       dodgeChance: hit.dodgeChance, critChance: hit.critChance,
       armor: hit.armor, effectiveArmor: hit.effectiveArmor, armorMultiplier: hit.armorMultiplier,
       reduction: hit.reduction, armorPiercing: hit.armorPiercing,
@@ -218,6 +226,27 @@
     const enemyTurn = (depth) => {
       const s = S();
       if (!s.active) return;
+
+      // A deliberate Dodge avoids the whole attack when the roll succeeds.
+      if (s.dodging) {
+        s.dodging = false;
+        const chance = dodgeMoveChance(s.player);
+        if (chance > 0 && random() < chance) {
+          const before = s.player.hp;
+          const hit = {
+            dodged: true, crit: false, dodgeMove: true, base: 0, amount: 0, reduction: 0,
+            armor: s.player.armor, effectiveArmor: 0, armorPiercing: 0, armorMultiplier: 1,
+            weapon: weaponInHand(s.enemy), weaponDamage: 0, tooHeavy: false,
+            dodgeChance: chance, critChance: 0
+          };
+          const line = `${s.enemy.name} attacks ${s.player.name}. ${s.player.name} slips aside.`;
+          pushLog(s, line);
+          engine.fire({ type: "combat:dodged", text: line, data: damageData(s.enemy, s.player, hit, before, before, false) }, depth);
+          s.round += 1;
+          s.turn = "player";
+          return;
+        }
+      }
 
       const defended = s.defending;
       const hit = resolveHit(s.enemy, s.player, defended, random);
@@ -268,8 +297,9 @@
       enemyTurn(depth + 1);
     };
 
-    const playerDefend = (depth) => {
+    const playerBlock = (depth) => {
       const s = S();
+      s.dodging = false;
       s.defending = true;
       const reduction = Math.round(s.player.armor * ARMOR_MULTIPLIER);
       const line = `${s.player.name} braces for the next attack.`;
@@ -283,6 +313,33 @@
         }
       }, depth);
       enemyTurn(depth + 1);
+    };
+
+    const playerDodge = (depth) => {
+      const s = S();
+      s.defending = false;
+      s.dodging = true;
+      const chance = dodgeMoveChance(s.player);
+      const line = `${s.player.name} readies to dodge.`;
+      pushLog(s, line);
+      engine.fire({
+        type: "combat:prepared",
+        text: line,
+        data: { action: "dodge", id: s.player.id, name: s.player.name, chancePercent: Math.round(chance * 100) }
+      }, depth);
+      enemyTurn(depth + 1);
+    };
+
+    // Skills and Items are deliberately empty placeholders. They do not spend the turn.
+    const playerUnavailable = (action, depth) => {
+      const s = S();
+      const line = `${s.player.name} has no ${action.name.toLowerCase()} ready in this duel.`;
+      pushLog(s, line);
+      engine.fire({
+        type: "combat:unavailable",
+        text: line,
+        data: { action: action.id, id: s.player.id, name: s.player.name }
+      }, depth);
     };
 
     const mod = {
@@ -343,18 +400,22 @@
       action(data = {}, depth = 0) {
         const s = S();
         if (!s.active || s.turn !== "player") return null;
-        const action = ACTIONS.get(String(data.action || ""));
+        const requested = String(data.action || "");
+        const action = ACTIONS.get(requested) || (requested === "defend" ? ACTIONS.get("block") : null);
         if (!action) return null;
 
         if (action.id === "attack") playerAttack(depth);
-        else if (action.id === "defend") playerDefend(depth);
+        else if (action.id === "block" || action.id === "defend") playerBlock(depth);
+        else if (action.id === "dodge") playerDodge(depth);
+        else if (action.id === "skills" || action.id === "items") playerUnavailable(action, depth);
         else return null;
         return s;
       },
 
       // Exposed for tests and future UI: the chance tables DEX produces.
       critChance,
-      dodgeChance
+      dodgeChance,
+      dodgeMoveChance
     };
     return mod;
   }
