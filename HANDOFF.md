@@ -16,7 +16,7 @@ status tree and a content editor. A separate `war/` module adds deterministic sq
 with an ASCII command page (`war.html`); it is not registered in the main game.
 
 This file is the starting point for a new AI session. Read it first, then `README.md`,
-`DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `ENGINE_SPEC.md` and
+`DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `EVENT_PLAN.md` (event architecture), `ENGINE_SPEC.md` and
 `MODULES.md` (the per-module map and adjustment guide). `IDEAS.md` is the running list of
 ideas that are not decisions.
 

@@ -80,7 +80,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `travel/` — route-based journeys with 5-minute interruption checks and pause/resume
 - `save/` — seed + baseline + changes save files, JSON export/import and legacy migration
 - `editor/` — content editor core and schemas (no state, not loaded by the game)
-- `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town, bestiary, progression and map content
+- `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town, bestiary, progression, combat, war units/abilities and map content
 - `debug.html` — developer-facing all-panels sandbox (linked from the game header)
 - `Locations/` — JSON mirror folder (written after connecting it in the page)
 - `status.html` — read-only node-tree viewer for the current game state

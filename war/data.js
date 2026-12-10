@@ -1,5 +1,6 @@
 /* War module content. A battle is squads on a grid, not thousands of individual soldiers.
-   Everything here is data: unit stats, formations, terrain and deployment presets. */
+   Everything here is data: unit stats, formations, terrain, abilities and deployment presets.
+   Edited by editor.html. */
 window.WarData = {
   "settings": {
     "width": 64,

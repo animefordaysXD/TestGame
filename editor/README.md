@@ -3,7 +3,7 @@
 `editor.html` is a form-based editor for the game's content: biome events, travel events and
 tuning, equipment items (armor, weapons, types, rarity tiers), area actions, NPC names and
 traits, character creation (backgrounds, origins, focuses), character stats/ranks/races/skills,
-stackable items, the bestiary, progression rewards, combat moves/formulas/skills,
+stackable items, the bestiary, progression rewards, combat moves/formulas/skills, war units/abilities/formations/terrain/battle presets,
 survival/trade/populace tuning, town venues/NPCs/quests, dialogue topics, locations and
 encounters, the static world map and its ASCII place tokens. It replaces hand-editing data
 files and asking an AI to write each entry. It is a tool, not a game module: it owns no state

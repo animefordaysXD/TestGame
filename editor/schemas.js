@@ -31,6 +31,7 @@
     { id: "bestiary", path: "bestiary/data.js", format: "js", global: "BestiaryData" },
     { id: "progression", path: "progression/data.js", format: "js", global: "ProgressionData" },
     { id: "combat", path: "combat/data.js", format: "js", global: "CombatData" },
+    { id: "war", path: "war/data.js", format: "js", global: "WarData" },
     ...BIOMES.map((b) => ({ id: "biome:" + b, path: `locations/events/${b}/events.json`, format: "json" }))
   ];
   const REFS = [
@@ -739,6 +740,125 @@
       ]
     },
     {
+      id: "war-settings", group: "War", title: "Battle settings", file: "war", kind: "form", at: ["settings"],
+      fields: [
+        { key: "width", label: "Grid width", type: "number", min: 20, max: 120, step: 1 },
+        { key: "height", label: "Grid height", type: "number", min: 10, max: 60, step: 1 },
+        { key: "tickSeconds", label: "Seconds per tick", type: "number", min: 1, max: 60, step: 1 },
+        { key: "maxTicks", label: "Maximum ticks", type: "number", min: 10, max: 2000, step: 1 },
+        { key: "routMorale", label: "Squad rout morale", type: "number", min: 0, max: 100, step: 1 },
+        { key: "armyRoutMorale", label: "Army rout morale", type: "number", min: 0, max: 100, step: 1 },
+        { key: "logLimit", label: "Battle log limit", type: "number", min: 10, step: 1 }
+      ]
+    },
+    {
+      id: "war-units", group: "War", title: "Units", file: "war", kind: "list", at: ["units"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "category", label: "Category", type: "select", source: "unitCategories" },
+        { key: "soldiers", label: "Soldiers", type: "number", min: 1, step: 1 },
+        { key: "attack", label: "Attack", type: "number", min: 0, step: 0.5 },
+        { key: "defense", label: "Defense", type: "number", min: 0, step: 0.5 },
+        { key: "armor", label: "Armor", type: "number", min: 0, step: 0.5 },
+        { key: "speed", label: "Speed", type: "number", min: 0, step: 0.05 },
+        { key: "charge", label: "Charge multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "frontage", label: "Frontage", type: "number", min: 1, step: 1 },
+        { key: "range", label: "Range", type: "number", min: 0, step: 1 },
+        { key: "ammo", label: "Ammo", type: "number", min: 0, step: 1 },
+        { key: "volleyDamage", label: "Volley damage", type: "number", min: 0, step: 0.5 },
+        { key: "reload", label: "Reload ticks", type: "number", min: 0, step: 1 },
+        { key: "morale", label: "Starting morale", type: "number", min: 0, max: 100, step: 1 },
+        { key: "discipline", label: "Discipline", type: "number", min: 0, max: 1, step: 0.05 },
+        { key: "glyph", label: "Map glyph", type: "text", mono: true, maxLength: 1 },
+        { key: "abilities", label: "Abilities", type: "multiselect", source: "warAbilities" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({
+        key: C.uniqueId(list.map((unit) => unit.key), "new_unit"), name: "New unit",
+        category: "infantry", soldiers: 100, attack: 8, defense: 8, armor: 2,
+        speed: 0.6, charge: 1.1, frontage: 12, range: 0, ammo: 0, volleyDamage: 0,
+        reload: 0, morale: 70, discipline: 0.5, glyph: "U", abilities: [], description: ""
+      })
+    },
+    {
+      id: "war-abilities", group: "War", title: "Abilities", file: "war", kind: "list", at: ["abilities"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "kind", label: "Kind", type: "select", source: "abilityKinds" },
+        { key: "target", label: "Target", type: "select", source: "abilityTargets" },
+        { key: "radius", label: "Radius", type: "number", min: 0, step: 0.5 },
+        { key: "range", label: "Range", type: "number", min: 0, step: 1 },
+        { key: "cooldown", label: "Cooldown (ticks)", type: "number", min: 1, step: 1 },
+        { key: "duration", label: "Buff duration (ticks)", type: "number", min: 1, step: 1 },
+        { key: "attack", label: "Attack multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "defense", label: "Defense multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "speed", label: "Speed multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "morale", label: "Morale change", type: "number", min: -50, max: 50, step: 1 },
+        { key: "damage", label: "Damage", type: "number", min: 0, step: 0.5 },
+        { key: "moraleShock", label: "Damage morale shock", type: "number", min: 0, max: 100, step: 1 },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({
+        key: C.uniqueId(list.map((ability) => ability.key), "new_ability"), name: "New ability",
+        kind: "buff", target: "allies", radius: 8, range: 0, cooldown: 8, duration: 3,
+        attack: 1, defense: 1, speed: 1, morale: 0, damage: 0, moraleShock: 0, description: ""
+      })
+    },
+    {
+      id: "war-formations", group: "War", title: "Formations", file: "war", kind: "list", at: ["formations"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "frontageMultiplier", label: "Frontage multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "speedMultiplier", label: "Speed multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "defenseMultiplier", label: "Defense multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "chargeMultiplier", label: "Charge multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "cavalryDefense", label: "Cavalry defense", type: "number", min: 0, step: 0.05 },
+        { key: "rangedDefense", label: "Ranged defense", type: "number", min: 0, step: 0.05 }
+      ],
+      newItem: (ctx, list) => ({
+        key: C.uniqueId(list.map((formation) => formation.key), "new_formation"), name: "New formation",
+        frontageMultiplier: 1, speedMultiplier: 1, defenseMultiplier: 1,
+        chargeMultiplier: 1, cavalryDefense: 1, rangedDefense: 1
+      })
+    },
+    {
+      id: "war-terrain", group: "War", title: "Terrain", file: "war", kind: "list", at: ["terrain"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "speedMultiplier", label: "Speed multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "defenseMultiplier", label: "Defense multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "rangedDefense", label: "Ranged defense", type: "number", min: 0, step: 0.05 },
+        { key: "moraleModifier", label: "Morale modifier", type: "number", min: -50, max: 50, step: 1 },
+        { key: "glyph", label: "Map glyph", type: "text", mono: true, maxLength: 1 }
+      ],
+      newItem: (ctx, list) => ({
+        key: C.uniqueId(list.map((terrain) => terrain.key), "new_terrain"), name: "New terrain",
+        speedMultiplier: 1, defenseMultiplier: 1, rangedDefense: 1, moraleModifier: 0, glyph: "."
+      })
+    },
+    {
+      id: "war-battles", group: "War", title: "Battle presets", file: "war", kind: "list", at: ["battles"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "terrain", label: "Terrain", type: "select", source: "warTerrains" },
+        { key: "brief", label: "Brief", type: "textarea", rows: 3, help: "Player/enemy squads are preserved; edit those in war/data.js." }
+      ],
+      newItem: (ctx, list) => {
+        const units = ctx.warUnitKeys || [];
+        return {
+          key: C.uniqueId(list.map((battle) => battle.key), "new_battle"), name: "New battle",
+          terrain: (ctx.warTerrainKeys || [])[0] || "plain", brief: "",
+          player: { name: "Player", squads: [{ unit: units[0] || "militia", name: "Player squad", x: 10, y: 12, facing: 0, formation: "line" }] },
+          enemy: { name: "Enemy", squads: [{ unit: units[1] || units[0] || "militia", name: "Enemy squad", x: 50, y: 12, facing: 180, formation: "line" }] }
+        };
+      }
+    },
+    {
       id: "stats-settings", group: "Character data", title: "Stat settings", file: "stats", kind: "form", at: ["settings"],
       fields: [
         { key: "hpPerPoint", label: "Max HP per HP point", type: "number", min: 1, step: 1 },
@@ -1148,6 +1268,7 @@
     const townData = data.town && typeof data.town === "object" ? data.town : {};
     const dialogueData = data.dialogue && typeof data.dialogue === "object" ? data.dialogue : {};
     const statsDefs = statsData || {};
+    const warData = data.war && typeof data.war === "object" ? data.war : {};
     return {
       statDefs,
       statKeys: statDefs.filter((d) => d.kind === "spendable" || d.kind === "resource").map((d) => d.key),
@@ -1180,6 +1301,10 @@
       voiceKeys: Object.keys(dialogueData.voices && typeof dialogueData.voices === "object" ? dialogueData.voices : {}),
       itemKeys: data.items && Array.isArray(data.items.items) ? data.items.items.map((item) => item.key) : [],
       mobKeys: data.bestiary && Array.isArray(data.bestiary.mobs) ? data.bestiary.mobs.map((mob) => mob.key) : [],
+      warUnitKeys: Array.isArray(warData.units) ? warData.units.map((unit) => unit.key) : [],
+      warAbilityKeys: Array.isArray(warData.abilities) ? warData.abilities.map((ability) => ability.key) : [],
+      warFormationKeys: Array.isArray(warData.formations) ? warData.formations.map((formation) => formation.key) : [],
+      warTerrainKeys: Array.isArray(warData.terrain) ? warData.terrain.map((terrain) => terrain.key) : [],
       armorMultiplier: (data.combat && data.combat.block && data.combat.block.armorMultiplier) || 2
     };
   }
@@ -1202,6 +1327,13 @@
     if (source === "voices") return (ctx.voiceKeys || []).map((key) => ({ value: key, label: cap(key) }));
     if (source === "items") return (ctx.itemKeys || []).map((key) => ({ value: key, label: key }));
     if (source === "mobs") return (ctx.mobKeys || []).map((key) => ({ value: key, label: key }));
+    if (source === "warUnits") return (ctx.warUnitKeys || []).map((key) => ({ value: key, label: key }));
+    if (source === "warAbilities") return (ctx.warAbilityKeys || []).map((key) => ({ value: key, label: key }));
+    if (source === "warFormations") return (ctx.warFormationKeys || []).map((key) => ({ value: key, label: cap(key) }));
+    if (source === "warTerrains") return (ctx.warTerrainKeys || []).map((key) => ({ value: key, label: cap(key) }));
+    if (source === "unitCategories") return ["infantry", "ranged", "cavalry"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "abilityKinds") return ["buff", "damage"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "abilityTargets") return ["allies", "enemy"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "mapSites") return (ctx.mapSiteKeys || []).map((key) => ({ value: key, label: key }));
     if (source === "interiors") return (ctx.mapInteriorKeys || []).map((key) => ({ value: key, label: key }));
     const list = { equipmentKeys: ctx.equipmentKeys, biomes: ctx.biomes, traits: ctx.traits }[source] || [];
@@ -1725,6 +1857,61 @@
       for (const skill of d.skills) {
         if (!ctx.skillKeys.includes(skill.skill)) report("error", `Skill ${skill.id}: unknown skill ${skill.skill}.`, null, "skill");
         if (!(Number(skill.multiplier) > 0)) report("error", `Skill ${skill.id}: multiplier must be positive.`);
+      }
+    },
+
+    war(file, d, ctx, out) {
+      const report = makeReporter(out, "war");
+      if (!d.settings || typeof d.settings !== "object") report("error", "The file needs settings.");
+      for (const key of ["units", "abilities", "formations", "terrain", "battles"]) {
+        if (!Array.isArray(d[key])) report("error", `The file needs a ${key} list.`);
+      }
+      if (!Array.isArray(d.units) || !Array.isArray(d.abilities) || !Array.isArray(d.formations) ||
+          !Array.isArray(d.terrain) || !Array.isArray(d.battles)) return;
+      checkIds(d.units, "key", report, "Unit");
+      checkIds(d.abilities, "key", report, "Ability");
+      checkIds(d.formations, "key", report, "Formation");
+      checkIds(d.terrain, "key", report, "Terrain");
+      checkIds(d.battles, "key", report, "Battle");
+      const abilityKeys = new Set(d.abilities.map((ability) => ability.key));
+      const unitKeys = new Set(d.units.map((unit) => unit.key));
+      const formationKeys = new Set(d.formations.map((formation) => formation.key));
+      const terrainKeys = new Set(d.terrain.map((terrain) => terrain.key));
+      for (const unit of d.units) {
+        if (!["infantry", "ranged", "cavalry"].includes(unit.category)) report("warn", `Unit ${unit.key}: unknown category ${unit.category}.`, null, "category");
+        if (!(Number(unit.soldiers) > 0)) report("error", `Unit ${unit.key}: soldiers must be positive.`, null, "soldiers");
+        if (!(Number(unit.attack) >= 0 && Number(unit.defense) >= 0)) report("error", `Unit ${unit.key}: attack/defense must be 0 or more.`);
+        for (const key of unit.abilities || []) {
+          if (!abilityKeys.has(key)) report("error", `Unit ${unit.key}: unknown ability ${key}.`, null, "abilities");
+        }
+      }
+      for (const ability of d.abilities) {
+        if (!["buff", "damage"].includes(ability.kind)) report("error", `Ability ${ability.key}: kind must be buff or damage.`, null, "kind");
+        if (!["allies", "enemy"].includes(ability.target)) report("error", `Ability ${ability.key}: target must be allies or enemy.`, null, "target");
+        if (!(Number(ability.cooldown) >= 1)) report("error", `Ability ${ability.key}: cooldown must be at least 1.`, null, "cooldown");
+        if (ability.kind === "damage" && !(Number(ability.damage) > 0)) report("error", `Ability ${ability.key}: damage must be positive.`, null, "damage");
+        if (ability.kind === "buff" && !(Number(ability.duration) >= 1)) report("error", `Ability ${ability.key}: buffs need a duration.`, null, "duration");
+      }
+      for (const formation of d.formations) {
+        for (const key of ["frontageMultiplier", "speedMultiplier", "defenseMultiplier", "chargeMultiplier", "cavalryDefense", "rangedDefense"]) {
+          if (!(Number(formation[key]) > 0)) report("error", `Formation ${formation.key}: ${key} must be positive.`);
+        }
+      }
+      for (const terrain of d.terrain) {
+        for (const key of ["speedMultiplier", "defenseMultiplier", "rangedDefense"]) {
+          if (!(Number(terrain[key]) > 0)) report("error", `Terrain ${terrain.key}: ${key} must be positive.`);
+        }
+      }
+      for (const battle of d.battles) {
+        if (!terrainKeys.has(battle.terrain)) report("error", `Battle ${battle.key}: unknown terrain ${battle.terrain}.`, null, "terrain");
+        for (const side of ["player", "enemy"]) {
+          if (!battle[side] || !Array.isArray(battle[side].squads) || !battle[side].squads.length)
+            report("error", `Battle ${battle.key}: ${side} needs at least one squad.`, null, side);
+          for (const squad of (battle[side] && battle[side].squads) || []) {
+            if (!unitKeys.has(squad.unit)) report("error", `Battle ${battle.key}: unknown unit ${squad.unit}.`, null, "unit");
+            if (squad.formation && !formationKeys.has(squad.formation)) report("warn", `Battle ${battle.key}: unknown formation ${squad.formation}.`, null, "formation");
+          }
+        }
       }
     },
 
