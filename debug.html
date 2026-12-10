@@ -275,12 +275,18 @@
 <script src="town/town.js"></script>
 <script src="survival/data.js"></script>
 <script src="survival/survival.js"></script>
+<script src="items/data.js"></script>
+<script src="items/items.js"></script>
 <script src="dialogue/data.js"></script>
 <script src="dialogue/dialogue.js"></script>
 <script src="trade/data.js"></script>
 <script src="trade/trade.js"></script>
 <script src="populace/data.js"></script>
 <script src="populace/populace.js"></script>
+<script src="bestiary/data.js"></script>
+<script src="bestiary/bestiary.js"></script>
+<script src="progression/data.js"></script>
+<script src="progression/progression.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -309,9 +315,12 @@
     e.register(createMapModule());
     e.register(createTownModule());
     e.register(createSurvivalModule());
+    e.register(createItemsModule());
     e.register(createDialogueModule());
     e.register(createTradeModule());
     e.register(createPopulaceModule());
+    e.register(createBestiaryModule());
+    e.register(createProgressionModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());

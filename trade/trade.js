@@ -36,6 +36,7 @@
     const S = () => engine.state.modules.trade;   // never cache: load() replaces state
     const main = () => engine.modules.get("mainCharacter");
     const catalogue = () => global.EquipmentData && Array.isArray(global.EquipmentData.items) ? global.EquipmentData.items : [];
+  const itemCatalogue = () => global.ItemsData && Array.isArray(global.ItemsData.items) ? global.ItemsData.items : [];
     const rarities = () => global.EquipmentData && Array.isArray(global.EquipmentData.rarities)
       ? global.EquipmentData.rarities.map((entry) => entry.key)
       : Object.keys(PRICES);
@@ -122,6 +123,19 @@
           });
         }
       }
+      const consumables = itemCatalogue().filter((item) => item && item.price > 0 && (item.kind === "heal" || item.kind === "damage"));
+      for (const item of consumables) {
+        chosen.push({
+          id: `consumable_${item.key}`,
+          kind: "consumable",
+          key: item.key,
+          name: item.name,
+          price: Math.max(1, int(item.price, 5)),
+          heal: Math.max(0, int(item.heal, 0)),
+          damage: Math.max(0, int(item.damage, 0)),
+          description: item.description || ""
+        });
+      }
       return chosen;
     };
 
@@ -158,6 +172,12 @@
           type: "survival:supply",
           text: `You buy ${offer.name}.`,
           data: { rations: offer.rations, water: offer.water, source: `bought from ${s.npc.name}` }
+        }, depth);
+      } else if (offer.kind === "consumable") {
+        engine.fire({
+          type: "items:add",
+          text: `You buy ${offer.name} from ${s.npc.name}.`,
+          data: { key: offer.key, amount: 1, reason: "trade" }
         }, depth);
       } else {
         engine.fire({

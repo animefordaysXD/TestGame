@@ -19,13 +19,22 @@
     { id: "creator", path: "characters/creatorData.js", format: "js", global: "CharacterCreatorData" },
     { id: "locations", path: "locations/data.js", format: "js", global: "LocationData" },
     { id: "map", path: "map/data.js", format: "js", global: "MapData" },
+    { id: "mapAscii", path: "map/ascii.js", format: "js", global: "MapAsciiData" },
     { id: "encounters", path: "encounters/data.js", format: "js", global: "EncounterData" },
+    { id: "stats", path: "characters/statsData.js", format: "js", global: "CharacterStatsData" },
+    { id: "town", path: "town/data.js", format: "js", global: "TownData" },
+    { id: "dialogue", path: "dialogue/data.js", format: "js", global: "DialogueData" },
+    { id: "trade", path: "trade/data.js", format: "js", global: "TradeData" },
+    { id: "survival", path: "survival/data.js", format: "js", global: "SurvivalData" },
+    { id: "populace", path: "populace/data.js", format: "js", global: "PopulaceData" },
+    { id: "items", path: "items/data.js", format: "js", global: "ItemsData" },
+    { id: "bestiary", path: "bestiary/data.js", format: "js", global: "BestiaryData" },
+    { id: "progression", path: "progression/data.js", format: "js", global: "ProgressionData" },
+    { id: "combat", path: "combat/data.js", format: "js", global: "CombatData" },
     ...BIOMES.map((b) => ({ id: "biome:" + b, path: `locations/events/${b}/events.json`, format: "json" }))
   ];
   const REFS = [
-    { id: "stats", path: "characters/statsData.js", global: "CharacterStatsData" },
-    { id: "body", path: "characters/bodyData.js", global: "CharacterBodyData" },
-    { id: "combat", path: "combat/data.js", global: "CombatData" }
+    { id: "body", path: "characters/bodyData.js", global: "CharacterBodyData" }
   ];
 
   // ---- reusable field lists ---------------------------------------------------------------
@@ -663,6 +672,405 @@
     }
   ];
 
+  SECTIONS.push(
+    {
+      id: "combat-actions", group: "Combat", title: "Duel moves", file: "combat", kind: "list", at: ["actions"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({ id: C.uniqueId(list.map((action) => action.id), "new_move"), name: "New move", description: "" })
+    },
+    {
+      id: "combat-attack", group: "Combat", title: "Attack formula", file: "combat", kind: "form", at: ["attack"],
+      fields: [
+        { key: "stat", label: "Damage stat", type: "select", source: "stats" },
+        { key: "multiplier", label: "Stat multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "minDamage", label: "Minimum damage", type: "number", min: 0, step: 1 }
+      ]
+    },
+    {
+      id: "combat-block", group: "Combat", title: "Block", file: "combat", kind: "form", at: ["block"],
+      fields: [{ key: "armorMultiplier", label: "Armor multiplier while blocking", type: "number", min: 0, step: 0.5 }]
+    },
+    {
+      id: "combat-dex", group: "Combat", title: "Dexterity scaling", file: "combat", kind: "form", at: ["dex"],
+      fields: [
+        { key: "baseline", label: "Baseline DEX", type: "number", min: 0, step: 1 },
+        { key: "critPerPoint", label: "Crit % per point", type: "number", min: 0, step: 0.1 },
+        { key: "critCap", label: "Crit cap %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "critMultiplier", label: "Crit multiplier", type: "number", min: 1, step: 0.1 },
+        { key: "dodgePerPoint", label: "Passive dodge % per point", type: "number", min: 0, step: 0.1 },
+        { key: "dodgeCap", label: "Passive dodge cap %", type: "number", min: 0, max: 100, step: 1 }
+      ]
+    },
+    {
+      id: "combat-dodge", group: "Combat", title: "Dodge move", file: "combat", kind: "form", at: ["dodge"],
+      fields: [
+        { key: "baseChance", label: "Base chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "dexPerPoint", label: "Chance % per DEX", type: "number", min: 0, step: 0.1 },
+        { key: "cap", label: "Cap %", type: "number", min: 0, max: 100, step: 1 }
+      ]
+    },
+    {
+      id: "combat-skills", group: "Combat", title: "Trained skills", file: "combat", kind: "list", at: ["skills"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "skill", label: "Required skill", type: "select", source: "skills" },
+        { key: "minSkill", label: "Minimum skill", type: "number", min: 0, max: 100, step: 1 },
+        { key: "multiplier", label: "Damage multiplier", type: "number", min: 0, step: 0.05 },
+        { key: "armorPiercing", label: "Armor piercing %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "cooldown", label: "Cooldown (rounds)", type: "number", min: 0, step: 1 },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({
+        id: C.uniqueId(list.map((skill) => skill.id), "new_skill"),
+        name: "New skill", skill: (ctx.skillKeys || [])[0] || "swords",
+        minSkill: 10, multiplier: 1, armorPiercing: 0, cooldown: 2, description: ""
+      })
+    },
+    {
+      id: "combat-settings", group: "Combat", title: "Enemy and log", file: "combat", kind: "form", at: [],
+      fields: [
+        { key: "enemyAction", label: "Enemy action", type: "text", help: "Currently attack; the hook for future AI." },
+        { key: "logLimit", label: "Combat log limit", type: "number", min: 1, step: 1 }
+      ]
+    },
+    {
+      id: "stats-settings", group: "Character data", title: "Stat settings", file: "stats", kind: "form", at: ["settings"],
+      fields: [
+        { key: "hpPerPoint", label: "Max HP per HP point", type: "number", min: 1, step: 1 },
+        { key: "levelStatPoints", label: "Points per level", type: "number", min: 1, step: 1 },
+        { key: "skillMax", label: "Skill maximum", type: "number", min: 1, step: 1 },
+        { key: "defaultRace", label: "Default race", type: "select", source: "races" }
+      ]
+    },
+    {
+      id: "stats-xp", group: "Character data", title: "XP curve", file: "stats", kind: "form", at: ["settings", "xp"],
+      fields: [
+        { key: "base", label: "Base XP", type: "number", min: 1, step: 1 },
+        { key: "exponent", label: "Curve exponent", type: "number", min: 1, step: 0.05 },
+        { key: "maxLevel", label: "Maximum level", type: "number", min: 1, step: 1 }
+      ]
+    },
+    {
+      id: "stats-ranks", group: "Character data", title: "Power ranks", file: "stats", kind: "list", at: ["ranks"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "min", label: "Minimum level", type: "number", min: 1, step: 1 },
+        { key: "max", label: "Maximum level", type: "number", min: 1, step: 1 },
+        { key: "xpMultiplier", label: "XP multiplier", type: "number", min: 0.01, max: 1, step: 0.01 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((r) => r.key), "new_rank"), label: "New rank", min: 1, max: 10, xpMultiplier: 1 })
+    },
+    {
+      id: "stats-races", group: "Character data", title: "Races", file: "stats", kind: "list", at: ["races"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "baseHp", label: "Base HP", type: "number", min: 1, step: 1 },
+        { key: "baseArmor", label: "Base armor", type: "number", min: 0, step: 1 },
+        { key: "baseXp", label: "Kill base XP", type: "number", min: 0, step: 1 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((r) => r.key), "new_race"), label: "New race", baseHp: 100, baseArmor: 0, baseXp: 10 })
+    },
+    {
+      id: "stats-skills", group: "Character data", title: "Skills", file: "stats", kind: "list", at: ["skills"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "short", label: "Short", type: "text" },
+        { key: "group", label: "Group", type: "text" }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((s) => s.key), "new_skill"), label: "New skill", short: "NEW", group: "General" })
+    },
+    {
+      id: "stats-tiers", group: "Character data", title: "Skill tiers", file: "stats", kind: "list", at: ["skillTiers"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "min", label: "Minimum", type: "number", min: 0, step: 1 },
+        { key: "max", label: "Maximum", type: "number", min: 0, step: 1 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((s) => s.key), "new_tier"), label: "New tier", min: 0, max: 0 })
+    },
+    {
+      id: "stats-archetypes", group: "Character data", title: "NPC archetypes", file: "stats", kind: "list", at: ["npcArchetypes"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 },
+        { key: "weights", label: "Stat weights", type: "map", keySource: "stats", min: 0, step: 1 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((a) => a.key), "new_archetype"), label: "New archetype", description: "", weights: {} })
+    },
+    {
+      id: "items-list", group: "Items", title: "Stackable items", file: "items", kind: "list", at: ["items"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "kind", label: "Kind", type: "text", help: "heal, damage or material" },
+        { key: "heal", label: "Heal", type: "number", min: 0, step: 1 },
+        { key: "damage", label: "Damage", type: "number", min: 0, step: 1 },
+        { key: "price", label: "Price", type: "number", min: 0, step: 1 },
+        { key: "battle", label: "Usable in duels", type: "bool" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((i) => i.key), "new_item"), name: "New item", kind: "material", price: 1, battle: false, description: "" })
+    },
+    {
+      id: "items-settings", group: "Items", title: "Item settings", file: "items", kind: "form", at: ["settings"],
+      fields: [{ key: "maxStack", label: "Maximum stack", type: "number", min: 1, step: 1 }]
+    },
+    {
+      id: "survival-start", group: "Survival", title: "Starting needs", file: "survival", kind: "form", at: ["settings", "start"],
+      fields: [
+        { key: "hunger", label: "Hunger", type: "number", min: 0, max: 100, step: 1 },
+        { key: "thirst", label: "Thirst", type: "number", min: 0, max: 100, step: 1 },
+        { key: "fatigue", label: "Fatigue", type: "number", min: 0, max: 100, step: 1 },
+        { key: "rations", label: "Rations", type: "number", min: 0, step: 1 },
+        { key: "water", label: "Waterskins", type: "number", min: 0, step: 1 }
+      ]
+    },
+    {
+      id: "survival-decay", group: "Survival", title: "Decay and damage", file: "survival", kind: "form", at: ["settings", "decayPerHour"],
+      fields: [
+        { key: "hunger", label: "Hunger per hour", type: "number", min: 0, step: 0.1 },
+        { key: "thirst", label: "Thirst per hour", type: "number", min: 0, step: 0.1 },
+        { key: "fatigue", label: "Fatigue per hour", type: "number", min: 0, step: 0.1 }
+      ]
+    },
+    {
+      id: "survival-starvation", group: "Survival", title: "Starvation", file: "survival", kind: "form", at: ["settings", "starvation"],
+      fields: [
+        { key: "hungerDamage", label: "Hunger damage", type: "number", min: 1, step: 1 },
+        { key: "thirstDamage", label: "Thirst damage", type: "number", min: 1, step: 1 },
+        { key: "intervalMinutes", label: "Damage interval (min)", type: "number", min: 1, step: 1 }
+      ]
+    },
+    {
+      id: "survival-restore", group: "Survival", title: "Food", file: "survival", kind: "form", at: ["settings", "eat"],
+      fields: [{ key: "hunger", label: "Hunger restored by eating", type: "number", min: 1, step: 1 }]
+    },
+    {
+      id: "trade-settings", group: "Trade", title: "Trade settings", file: "trade", kind: "form", at: ["settings"],
+      fields: [
+        { key: "minOffers", label: "Minimum offers", type: "number", min: 1, step: 1 },
+        { key: "maxOffers", label: "Maximum offers", type: "number", min: 1, step: 1 },
+        { key: "sellMultiplier", label: "Sell multiplier", type: "number", min: 0.05, max: 1, step: 0.05 },
+        { key: "levelPriceBonus", label: "Price bonus per level", type: "number", min: 0, step: 0.01 },
+        { key: "alwaysSupplies", label: "Always stock supplies", type: "bool" }
+      ]
+    },
+    {
+      id: "trade-prices", group: "Trade", title: "Rarity prices", file: "trade", kind: "form", at: ["rarityPrices"],
+      fields: [
+        { key: "common", label: "Common", type: "number", min: 0, step: 1 },
+        { key: "uncommon", label: "Uncommon", type: "number", min: 0, step: 1 },
+        { key: "rare", label: "Rare", type: "number", min: 0, step: 1 },
+        { key: "legendary", label: "Legendary", type: "number", min: 0, step: 1 },
+        { key: "unique", label: "Unique", type: "number", min: 0, step: 1 }
+      ]
+    },
+    {
+      id: "trade-supplies", group: "Trade", title: "Trail supplies", file: "trade", kind: "list", at: ["supplies"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "price", label: "Price", type: "number", min: 1, step: 1 },
+        { key: "rations", label: "Rations", type: "number", min: 0, step: 1 },
+        { key: "water", label: "Water", type: "number", min: 0, step: 1 },
+        { key: "description", label: "Description", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({ id: C.uniqueId(list.map((s) => s.id), "new_supply"), name: "New supply", price: 1, rations: 1, water: 1, description: "" })
+    },
+    {
+      id: "progression-settings", group: "Progression", title: "XP rewards", file: "progression", kind: "form", at: [],
+      fields: [
+        { key: "questXp", label: "Quest XP", type: "number", min: 0, step: 1 },
+        { key: "fallbackBaseXp", label: "Fallback kill base XP", type: "number", min: 1, step: 1 }
+      ]
+    },
+    {
+      id: "bestiary-mobs", group: "Bestiary", title: "Mobs", file: "bestiary", kind: "list", at: ["mobs"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "race", label: "Race", type: "select", source: "races" },
+        { key: "archetype", label: "Archetype", type: "select", source: "archetypes" },
+        { key: "levelRange", label: "Level range", type: "range", min: 1, max: 100 },
+        { key: "relation", label: "Relation range", type: "range", min: -100, max: 100 },
+        { key: "relationType", label: "Relation type", type: "text" },
+        { key: "gold", label: "Gold range", type: "range", min: 0, max: 1000 },
+        { key: "material", label: "Material item", type: "select", source: "items", allowEmpty: true },
+        { key: "materialChancePercent", label: "Material chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "gearChancePercent", label: "Gear chance %", type: "number", min: 0, max: 100, step: 1 }
+      ],
+      newItem: (ctx, list) => ({
+        key: C.uniqueId(list.map((mob) => mob.key), "new_mob"), name: "New creature",
+        race: (ctx.raceKeys || [])[0] || "wolf", archetype: (ctx.archetypeKeys || [])[0] || "bandit",
+        levelRange: [1, 1], relation: [-50, -30], relationType: "beast", gold: [0, 0],
+        material: "", materialChancePercent: 0, gearChancePercent: 0
+      })
+    },
+    {
+      id: "bestiary-sites", group: "Bestiary", title: "Mob sites", file: "bestiary", kind: "list", at: ["sites"],
+      fields: [
+        { key: "key", label: "Map site", type: "select", source: "mapSites" },
+        { key: "chancePercent", label: "Chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "minCount", label: "Minimum count", type: "number", min: 1, step: 1 },
+        { key: "maxCount", label: "Maximum count", type: "number", min: 1, step: 1 },
+        { key: "mobs", label: "Mob weights", type: "list", fields: [
+          { key: "key", label: "Mob", type: "select", source: "mobs" },
+          { key: "weight", label: "Weight", type: "number", min: 0, step: 1 }
+        ] }
+      ],
+      newItem: (ctx, list) => {
+        const used = new Set(list.map((site) => site.key));
+        const free = (ctx.mapSiteKeys || []).find((key) => !used.has(key)) || C.uniqueId(list.map((site) => site.key), "new_site");
+        return { key: free, chancePercent: 50, minCount: 1, maxCount: 1, mobs: [] };
+      }
+    },
+    {
+      id: "populace-settings", group: "Populace", title: "Populace settings", file: "populace", kind: "form", at: ["settings"],
+      fields: [
+        { key: "source", label: "Spawn source", type: "text", mono: true },
+        { key: "maxPeople", label: "Maximum people", type: "number", min: 1, step: 1 }
+      ]
+    },
+    {
+      id: "town-settings", group: "Town", title: "Town settings", file: "town", kind: "form", at: ["settings"],
+      fields: [
+        { key: "roomPriceGold", label: "Room price (gold)", type: "number", min: 0, step: 1 },
+        { key: "sleepMinutes", label: "Sleep minutes", type: "number", min: 60, step: 60 }
+      ]
+    },
+    {
+      id: "town-venue-services", group: "Town", title: "Room service", file: "town", kind: "form", at: ["services", "rent_room"],
+      fields: [
+        { key: "label", label: "Label", type: "text" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 },
+        { key: "priceGold", label: "Price (gold)", type: "number", min: 0, step: 1 }
+      ]
+    },
+    {
+      id: "town-venues", group: "Town", title: "Venues", file: "town", kind: "list", at: ["venues"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "site", label: "Map site key", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "tagline", label: "Tagline", type: "text" },
+        { key: "description", label: "Description", type: "textarea", rows: 2 },
+        { key: "services", label: "Services", type: "multiselect", source: "services" },
+        { key: "npcs", label: "NPCs", type: "multiselect", source: "townNpcs" },
+        { key: "quests", label: "Quests", type: "multiselect", source: "townQuests" }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((v) => v.key), "new_venue"), site: (ctx.mapSiteKeys || [])[0] || "", name: "New venue", tagline: "", description: "", services: [], npcs: [], quests: [] })
+    },
+    {
+      id: "town-npcs", group: "Town", title: "Town NPCs", file: "town", kind: "list", at: ["npcs"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "title", label: "Title", type: "text" },
+        { key: "voice", label: "Voice", type: "select", source: "voices" },
+        { key: "site", label: "Map site key", type: "text", mono: true },
+        { key: "greeting", label: "Greeting", type: "textarea", rows: 3 },
+        { key: "topics", label: "Topics", type: "list", fields: [
+          { key: "key", label: "Key", type: "text", mono: true },
+          { key: "label", label: "Label", type: "text" },
+          { key: "text", label: "Text", type: "textarea", rows: 2 },
+          { key: "quest", label: "Quest", type: "select", source: "townQuests", allowEmpty: true }
+        ] }
+      ],
+      newItem: (ctx, list) => ({ id: C.uniqueId(list.map((n) => n.id), "new_npc"), name: "New person", title: "", voice: (ctx.voiceKeys || [])[0] || "", site: (ctx.mapSiteKeys || [])[0] || "", greeting: "", topics: [] })
+    },
+    {
+      id: "town-quests", group: "Town", title: "Quests", file: "town", kind: "list", at: ["quests"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "site", label: "Turn-in site", type: "text", mono: true },
+        { key: "giver", label: "Giver NPC id", type: "text", mono: true },
+        { key: "name", label: "Name", type: "text" },
+        { key: "summary", label: "Summary", type: "textarea", rows: 2 },
+        { key: "objectives", label: "Objectives", type: "list", fields: [
+          { key: "key", label: "Key", type: "text", mono: true },
+          { key: "type", label: "Type", type: "text", help: "kill, visit or talk" },
+          { key: "source", label: "Spawn source", type: "text" },
+          { key: "site", label: "Site", type: "text" },
+          { key: "npc", label: "NPC id", type: "text" },
+          { key: "race", label: "Race", type: "text" },
+          { key: "count", label: "Count", type: "number", min: 1, step: 1 },
+          { key: "label", label: "Label", type: "text" }
+        ] }
+      ],
+      newItem: (ctx, list) => ({ id: C.uniqueId(list.map((q) => q.id), "new_quest"), site: (ctx.mapSiteKeys || [])[0] || "", giver: "", name: "New quest", summary: "", objectives: [] })
+    },
+    {
+      id: "dialogue-topics", group: "Dialogue", title: "Generic topics", file: "dialogue", kind: "list", at: ["topics"],
+      fields: [
+        { key: "key", label: "Key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "topic", label: "Voice topic key", type: "text", mono: true },
+        { key: "relationDelta", label: "Relation delta", type: "number", min: -50, max: 50, step: 1 }
+      ],
+      newItem: (ctx, list) => ({ key: C.uniqueId(list.map((x) => x.key), "new_topic"), label: "New topic", topic: "", relationDelta: 0 })
+    },
+    {
+      id: "dialogue-default", group: "Dialogue", title: "Default voice", file: "dialogue", kind: "form", at: [],
+      fields: [{ key: "defaultVoice", label: "Default voice", type: "select", source: "voices" }]
+    },
+    {
+      id: "ascii-points", group: "Map ASCII", title: "Place tokens", file: "mapAscii", kind: "list", at: ["points"],
+      fields: [
+        { key: "glyph", label: "Glyph", type: "text", mono: true },
+        { key: "site", label: "Map site key", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" },
+        { key: "note", label: "Note", type: "text" }
+      ],
+      newItem: (ctx, list) => {
+        const used = new Set(list.map((point) => point.glyph));
+        const free = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((letter) => !used.has(letter)) || "?";
+        return { glyph: free, site: (ctx.mapSiteKeys || [])[0] || "", label: "New place", note: "" };
+      }
+    },
+    {
+      id: "ascii-grid", group: "Map ASCII", title: "Grid", file: "mapAscii", kind: "form", at: [],
+      fields: [
+        { key: "title", label: "Title", type: "text" },
+        { key: "subtitle", label: "Subtitle", type: "text" },
+        { key: "grid", label: "Rows", type: "lines", rows: 8, help: "One monospace row per line. Places are [X] tokens defined below." }
+      ]
+    },
+    {
+      id: "ascii-legend", group: "Map ASCII", title: "Legend", file: "mapAscii", kind: "list", at: ["legend"],
+      fields: [
+        { key: "glyph", label: "Glyph", type: "text", mono: true },
+        { key: "label", label: "Label", type: "text" }
+      ],
+      newItem: (ctx, list) => {
+        const used = new Set(list.map((entry) => entry.glyph));
+        const free = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?".split("").find((symbol) => !used.has(symbol)) || "+";
+        return { glyph: free, label: "New legend entry" };
+      }
+    }
+  );
+
+  for (const sec of SECTIONS) {
+    const ensureList = (fields) => {
+      for (const field of Array.isArray(fields) ? fields : []) {
+        if (field.type === "list") {
+          if (typeof field.newItem !== "function") field.newItem = () => ({});
+          ensureList(field.fields);
+        }
+      }
+    };
+    ensureList(sec.fields);
+  }
+
   function actionPreview(a, ctx) {
     const outs = Array.isArray(a.outcomes) ? a.outcomes : [];
     const total = outs.reduce((s, o) => s + Math.max(0, o.weight === undefined ? 1 : Number(o.weight) || 0), 0);
@@ -723,7 +1131,8 @@
   }
 
   function buildContext(data, refs) {
-    const statDefs = (refs.stats && refs.stats.stats) || [];
+    const statsData = (data && data.stats) || (refs && refs.stats) || {};
+    const statDefs = Array.isArray(statsData.stats) ? statsData.stats : [];
     const equipment = data.equipment || {};
     const locations = data.locations || refs.locations || {};
     const relationDefs = (data.characters && data.characters.relations) || {};
@@ -736,6 +1145,9 @@
     const map = data.map || {};
     const mapSites = Array.isArray(map.world && map.world.locations) ? map.world.locations : [];
     const mapInteriors = Array.isArray(map.terrain && map.terrain.interiors) ? map.terrain.interiors : [];
+    const townData = data.town && typeof data.town === "object" ? data.town : {};
+    const dialogueData = data.dialogue && typeof data.dialogue === "object" ? data.dialogue : {};
+    const statsDefs = statsData || {};
     return {
       statDefs,
       statKeys: statDefs.filter((d) => d.kind === "spendable" || d.kind === "resource").map((d) => d.key),
@@ -757,7 +1169,18 @@
       mapSiteKeys: mapSites.map((site) => site && site.key).filter(Boolean),
       mapInteriorKeys: mapInteriors.map((preset) => preset && preset.key).filter(Boolean),
       outcomeIds: outcomeIds(data),
-      armorMultiplier: (refs.combat && refs.combat.defend && refs.combat.defend.armorMultiplier) || 2
+      raceKeys: (statsDefs.races || []).map((race) => race.key).filter(Boolean),
+      skillKeys: (statsDefs.skills || []).map((skill) => skill.key).filter(Boolean),
+      archetypeKeys: (statsDefs.npcArchetypes || []).map((archetype) => archetype.key).filter(Boolean),
+      rankKeys: (statsDefs.ranks || []).map((rank) => rank.key).filter(Boolean),
+      serviceKeys: Object.keys(townData.services && typeof townData.services === "object" ? townData.services : {}),
+      townNpcIds: (townData.npcs || []).map((npc) => npc.id).filter(Boolean),
+      townQuestIds: (townData.quests || []).map((quest) => quest.id).filter(Boolean),
+      personalityIds: data.characters && Array.isArray(data.characters.personalities) ? data.characters.personalities.map((p) => p.id) : [],
+      voiceKeys: Object.keys(dialogueData.voices && typeof dialogueData.voices === "object" ? dialogueData.voices : {}),
+      itemKeys: data.items && Array.isArray(data.items.items) ? data.items.items.map((item) => item.key) : [],
+      mobKeys: data.bestiary && Array.isArray(data.bestiary.mobs) ? data.bestiary.mobs.map((mob) => mob.key) : [],
+      armorMultiplier: (data.combat && data.combat.block && data.combat.block.armorMultiplier) || 2
     };
   }
 
@@ -769,6 +1192,16 @@
     if (source === "weaponTypes") return (ctx.weaponTypeDefs || []).map((t) => ({ value: t.key, label: t.label || t.key }));
     if (source === "armorTypes") return (ctx.armorTypeDefs || []).map((t) => ({ value: t.key, label: t.label || t.key }));
     if (source === "relationTypes") return (ctx.relationTypeDefs || []).map((t) => ({ value: t.key, label: t.label || t.key }));
+    if (source === "races") return (ctx.raceKeys || []).map((key) => ({ value: key, label: cap(key) }));
+    if (source === "archetypes") return (ctx.archetypeKeys || []).map((key) => ({ value: key, label: cap(key.replace(/_/g, " ")) }));
+    if (source === "skills") return (ctx.skillKeys || []).map((key) => ({ value: key, label: cap(key) }));
+    if (source === "services") return (ctx.serviceKeys || []).map((key) => ({ value: key, label: cap(key.replace(/_/g, " ")) }));
+    if (source === "townNpcs") return (ctx.townNpcIds || []).map((key) => ({ value: key, label: key }));
+    if (source === "townQuests") return (ctx.townQuestIds || []).map((key) => ({ value: key, label: key }));
+    if (source === "personalities") return (ctx.personalityIds || []).map((key) => ({ value: key, label: key }));
+    if (source === "voices") return (ctx.voiceKeys || []).map((key) => ({ value: key, label: cap(key) }));
+    if (source === "items") return (ctx.itemKeys || []).map((key) => ({ value: key, label: key }));
+    if (source === "mobs") return (ctx.mobKeys || []).map((key) => ({ value: key, label: key }));
     if (source === "mapSites") return (ctx.mapSiteKeys || []).map((key) => ({ value: key, label: key }));
     if (source === "interiors") return (ctx.mapInteriorKeys || []).map((key) => ({ value: key, label: key }));
     const list = { equipmentKeys: ctx.equipmentKeys, biomes: ctx.biomes, traits: ctx.traits }[source] || [];
@@ -1275,6 +1708,159 @@
         if (Number.isInteger(d.levels.min) && Number.isInteger(d.levels.max) && d.levels.min > d.levels.max)
           levels("error", "Minimum level cannot exceed the maximum.", null, "min");
         if (!Number.isInteger(d.levels.default)) levels("error", "Default level must be a whole number.", null, "default");
+      }
+    },
+
+    combat(file, d, ctx, out) {
+      const report = makeReporter(out, "combat");
+      if (!Array.isArray(d.actions)) return report("error", "The file needs an actions list.");
+      if (!Array.isArray(d.skills)) return report("error", "The file needs a skills list.");
+      checkIds(d.actions, "id", report, "Duel move");
+      checkIds(d.skills, "id", report, "Combat skill");
+      if (!d.attack || typeof d.attack !== "object") report("error", "The file needs an attack block.");
+      else if (!ctx.statKeys.includes(d.attack.stat)) report("error", `Attack stat ${d.attack.stat} is not a stat.`, null, "stat");
+      if (!d.block || !(Number(d.block.armorMultiplier) > 0)) report("error", "Block needs a positive armorMultiplier.");
+      if (!d.dex || !(Number(d.dex.baseline) >= 0)) report("error", "DEX needs a baseline of 0 or more.");
+      if (!d.dodge || !(Number(d.dodge.baseChance) >= 0 && Number(d.dodge.cap) <= 100)) report("error", "Dodge needs a chance and a cap of at most 100.");
+      for (const skill of d.skills) {
+        if (!ctx.skillKeys.includes(skill.skill)) report("error", `Skill ${skill.id}: unknown skill ${skill.skill}.`, null, "skill");
+        if (!(Number(skill.multiplier) > 0)) report("error", `Skill ${skill.id}: multiplier must be positive.`);
+      }
+    },
+
+    stats(file, d, ctx, out) {
+      const report = makeReporter(out, "stats");
+      if (!Array.isArray(d.races) || !d.races.length) return report("error", "The file needs a races list.");
+      if (!Array.isArray(d.ranks) || !d.ranks.length) return report("error", "The file needs a ranks list.");
+      checkIds(d.races, "key", report, "Race");
+      checkIds(d.ranks, "key", report, "Rank");
+      for (const race of d.races) {
+        if (!Number.isInteger(race.baseHp) || race.baseHp < 1) report("error", `Race ${race.key}: baseHp must be at least 1.`);
+        if (!Number.isFinite(Number(race.baseXp)) || Number(race.baseXp) < 0) report("error", `Race ${race.key}: baseXp must be a number of at least 0.`);
+      }
+      let expected = 1;
+      for (const rank of d.ranks) {
+        if (rank.min !== expected) report("warn", `Rank ${rank.key} starts at ${rank.min}; the previous rank should end at ${expected - 1}.`);
+        if (rank.max < rank.min) report("error", `Rank ${rank.key}: max is below min.`);
+        if (!(Number(rank.xpMultiplier) > 0 && Number(rank.xpMultiplier) <= 1)) report("error", `Rank ${rank.key}: xpMultiplier must be between 0.01 and 1.`);
+        expected = rank.max + 1;
+      }
+      if (expected <= 100) report("warn", `Ranks stop at level ${expected - 1}; the game supports up to 100.`);
+      if (!d.settings || !d.settings.xp) report("warn", "The settings block should include an xp curve.");
+    },
+
+    items(file, d, ctx, out) {
+      const report = makeReporter(out, "items");
+      if (!Array.isArray(d.items)) return report("error", "The file needs an items list.");
+      checkIds(d.items, "key", report, "Item");
+      for (const item of d.items) {
+        if (!["heal", "damage", "material"].includes(item.kind)) report("warn", `Item ${item.key}: unknown kind ${item.kind}.`);
+        if (!Number.isFinite(Number(item.price)) || Number(item.price) < 0) report("error", `Item ${item.key}: price must be 0 or more.`);
+      }
+    },
+
+    survival(file, d, ctx, out) {
+      const report = makeReporter(out, "survival");
+      if (!d.settings || typeof d.settings !== "object") return report("error", "The file needs a settings object.");
+      const start = d.settings.start || {};
+      for (const key of ["hunger", "thirst", "fatigue"]) {
+        if (!Number.isFinite(Number(start[key]))) report("error", `Starting ${key} must be a number.`);
+      }
+      if (!d.settings.decayPerHour) report("error", "The settings need decayPerHour.");
+      if (!d.settings.starvation) report("error", "The settings need starvation.");
+    },
+
+    trade(file, d, ctx, out) {
+      const report = makeReporter(out, "trade");
+      if (!d.settings || typeof d.settings !== "object") return report("error", "The file needs a settings object.");
+      if (!Array.isArray(d.supplies)) report("error", "The file needs a supplies list.");
+      if (!d.rarityPrices || typeof d.rarityPrices !== "object") report("error", "The file needs rarityPrices.");
+    },
+
+    progression(file, d, ctx, out) {
+      const report = makeReporter(out, "progression");
+      if (!Number.isFinite(Number(d.questXp)) || Number(d.questXp) < 0) report("error", "questXp must be 0 or more.");
+      if (!Number.isFinite(Number(d.fallbackBaseXp)) || Number(d.fallbackBaseXp) < 1) report("error", "fallbackBaseXp must be at least 1.");
+    },
+
+    bestiary(file, d, ctx, out) {
+      const report = makeReporter(out, "bestiary");
+      if (!Array.isArray(d.mobs)) return report("error", "The file needs a mobs list.");
+      if (!Array.isArray(d.sites)) return report("error", "The file needs a sites list.");
+      checkIds(d.mobs, "key", report, "Mob");
+      checkIds(d.sites, "key", report, "Mob site");
+      const mobKeys = new Set(d.mobs.map((mob) => mob.key));
+      for (const mob of d.mobs) {
+        if (!ctx.raceKeys.includes(mob.race)) report("error", `Mob ${mob.key}: unknown race ${mob.race}.`, null, "race");
+        if (!Array.isArray(mob.levelRange) || mob.levelRange.length !== 2) report("error", `Mob ${mob.key}: levelRange must be [min, max].`);
+        if (mob.material && !ctx.itemKeys.includes(mob.material)) report("warn", `Mob ${mob.key}: unknown material ${mob.material}.`);
+      }
+      for (const table of d.sites) {
+        if (!ctx.mapSiteKeys.includes(table.key)) report("warn", `Mob site ${table.key}: not a map site.`, null, "key");
+        for (const entry of table.mobs || []) {
+          if (!mobKeys.has(entry.key)) report("error", `Site ${table.key}: unknown mob ${entry.key}.`);
+        }
+      }
+    },
+
+    populace(file, d, ctx, out) {
+      const report = makeReporter(out, "populace");
+      if (!d.sites || typeof d.sites !== "object") return report("error", "The file needs a sites object.");
+      for (const [site, table] of Object.entries(d.sites)) {
+        for (const role of table.roles || []) {
+          if (!role.role) report("warn", `Site ${site}: a role is missing its name.`);
+          if (!Array.isArray(role.relation) || role.relation.length !== 2) report("error", `Site ${site}: role ${role.role} needs a relation range.`);
+        }
+      }
+    },
+
+    town(file, d, ctx, out) {
+      const report = makeReporter(out, "town");
+      if (!Array.isArray(d.venues)) return report("error", "The file needs a venues list.");
+      if (!Array.isArray(d.npcs)) return report("error", "The file needs an npcs list.");
+      if (!Array.isArray(d.quests)) return report("error", "The file needs a quests list.");
+      checkIds(d.npcs, "id", report, "NPC");
+      checkIds(d.quests, "id", report, "Quest");
+      const npcIds = new Set(d.npcs.map((npc) => npc.id));
+      const questIds = new Set(d.quests.map((quest) => quest.id));
+      for (const venue of d.venues) {
+        if (!ctx.mapSiteKeys.includes(venue.site)) report("error", `Venue ${venue.key}: unknown map site ${venue.site}.`, null, "site");
+        for (const id of venue.npcs || []) if (!npcIds.has(id)) report("error", `Venue ${venue.key}: unknown NPC ${id}.`);
+        for (const id of venue.quests || []) if (!questIds.has(id)) report("error", `Venue ${venue.key}: unknown quest ${id}.`);
+        for (const id of venue.services || []) if (!d.services || !d.services[id]) report("error", `Venue ${venue.key}: unknown service ${id}.`);
+      }
+      for (const npc of d.npcs) {
+        if (!ctx.mapSiteKeys.includes(npc.site)) report("error", `NPC ${npc.id}: unknown map site ${npc.site}.`);
+        if (npc.voice && !ctx.voiceKeys.includes(npc.voice)) report("warn", `NPC ${npc.id}: unknown voice ${npc.voice}.`);
+      }
+      for (const quest of d.quests) {
+        if (!ctx.mapSiteKeys.includes(quest.site)) report("error", `Quest ${quest.id}: unknown site ${quest.site}.`);
+        for (const objective of quest.objectives || []) {
+          if (!["kill", "visit", "talk"].includes(objective.type)) report("error", `Quest ${quest.id}: objective ${objective.key} has unknown type ${objective.type}.`);
+          if (objective.race && !ctx.raceKeys.includes(objective.race)) report("warn", `Quest ${quest.id}: unknown race ${objective.race}.`);
+        }
+      }
+    },
+
+    dialogue(file, d, ctx, out) {
+      const report = makeReporter(out, "dialogue");
+      if (!d.voices || typeof d.voices !== "object") return report("error", "The file needs a voices object.");
+      if (!Array.isArray(d.topics)) return report("error", "The file needs a topics list.");
+      if (!d.voices[d.defaultVoice]) report("error", `defaultVoice ${d.defaultVoice} is not defined.`);
+      checkIds(d.topics, "key", report, "Topic");
+    },
+
+    mapAscii(file, d, ctx, out) {
+      const report = makeReporter(out, "mapAscii");
+      if (!Array.isArray(d.grid) || !d.grid.length) return report("error", "The file needs a grid list.");
+      if (!Array.isArray(d.points)) return report("error", "The file needs a points list.");
+      const glyphs = new Set();
+      for (const point of d.points) {
+        if (!/^[A-Za-z]$/.test(point.glyph || "")) report("error", `Point ${point.site}: glyph must be one letter.`);
+        if (glyphs.has(point.glyph)) report("error", `Point glyph ${point.glyph} is used twice.`);
+        glyphs.add(point.glyph);
+        if (!ctx.mapSiteKeys.includes(point.site)) report("error", `Point ${point.site}: unknown map site.`);
+        if (!d.grid.some((row) => String(row).includes(`[${point.glyph}]`))) report("error", `Point ${point.site}: [${point.glyph}] is missing from the grid.`);
       }
     }
   };

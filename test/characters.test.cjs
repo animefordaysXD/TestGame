@@ -17,9 +17,10 @@ assert.equal(new Set(STAT_DEFS.map((def) => def.key)).size, 10, "stat keys are u
 assert.equal(CharacterStats.spendableKeys.length, 7, "seven spendable main stats");
 assert.deepEqual(CharacterStats.spendableKeys, ["hp", "str", "dex", "int", "cun", "cha", "wil"]);
 assert.equal(CharacterStats.statDefs.filter((def) => def.kind === "derived").length, 2, "Max HP and Armor are derived");
-assert.equal(CharacterStats.skills.length, 6, "six starting skills are defined");
+assert.equal(CharacterStats.skills.length, 9, "nine starting skills are defined");
 assert.equal(CharacterStats.skillTiers.length, 7, "seven display tiers are defined");
 assert.equal(CharacterStats.archetypes.length, 4, "four NPC archetypes are defined");
+assert.equal(CharacterStats.races.length, 3, "human, wolf and goblin races are defined");
 
 const BODY_PARTS = CharacterBodyData.parts;
 assert.deepEqual(BODY_PARTS.map((part) => part.key), [

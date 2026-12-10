@@ -9,7 +9,7 @@
      + - | / \  roads and tracks
 
    Keep the object below strict JSON (quoted keys, no comments, no trailing commas);
-   put notes in this header instead. */
+   put notes in this header instead.    Edited by editor.html. */
 window.MapAsciiData = {
   "region": "greywatch",
   "title": "Greywatch",
@@ -19,6 +19,8 @@ window.MapAsciiData = {
     { "glyph": "V", "site": "greywatch_village", "label": "Greywatch Village", "note": "The crossroads and market" },
     { "glyph": "T", "site": "broken_wheel", "label": "The Broken Wheel", "note": "Tavern, rooms and rumours" },
     { "glyph": "H", "site": "hunters_guild", "label": "The Hunter's Guild", "note": "Work, trophies and trails" },
+    { "glyph": "K", "site": "greywatch_blacksmith", "label": "Kaldra's Forge", "note": "Weapons, armor and a hot fire" },
+    { "glyph": "M", "site": "greywatch_market", "label": "Greywatch Market", "note": "Goods, gossip and caravan traders" },
     { "glyph": "B", "site": "greywatch_backstreets", "label": "Greywatch Backstreets", "note": "Cutthroats and quiet deals" },
     { "glyph": "R", "site": "old_stone_road", "label": "Old Stone Road", "note": "The road out of the valley" }
   ],
@@ -36,7 +38,7 @@ window.MapAsciiData = {
     "#...^^^^^^.........^^^^^^...................................#",
     "#....^^^^...........^^^^....................................#",
     "#...................[C].....................................#",
-    "#.................../.\.....................................#",
+    "#.................../.\\.....................................#",
     "#................../. .\\....................................#",
     "#................./.   .\\...................................#",
     "#................/.     .\\..................................#",
@@ -45,8 +47,8 @@ window.MapAsciiData = {
     "#....~~~~~.....|         |..................................#",
     "#.....~~~......|   [V]   |..................................#",
     "#.......|......+--+---+--+..................................#",
-    "#.......|.........|   |.....................................#",
-    "#......[T]........|   |........[H]..........................#",
+    "#.......|.........|   |....[M].............................#",
+    "#......[T]...[K]..|   |........[H]..........................#",
     "#.......|.........|   |.........|...........................#",
     "#.......+---------+   +---------+...........................#",
     "#................[B]......[R]...............................#",

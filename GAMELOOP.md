@@ -34,18 +34,22 @@ thirst tick, and every fight can be avoided, talked through or traded around.
                                          └──────────────► next ARRIVE
 ```
 
-## Three playable locations
+## Playable locations
 
 1. **Greywatch Village** — the hub. The Broken Wheel tavern (rooms, Mara, Pip, the bandit
-   bounty), the Hunter's Guild (Garrick, the wood trial), and the backstreets (Nell, the
-   errand, look for trouble). Procedural villagers, watchmen and pedlars fill the square.
-2. **Old Stone Road** — the road out. Pilgrims and pedlars to talk or trade with, and
-   outlaws who may be fought. Quick travel is one click from the village map.
-3. **Whispering Wood** — the wild edge. Hunters and woodcutters, restless beasts and
-   outlaws, forest events and the guild's trial. Survival matters most here.
+   bounty), the Hunter's Guild (Garrick, the wood trial), the backstreets (Nell, the errand,
+   look for trouble), Kaldra's Forge (Goblin Iron, weapons) and the market (Pelts for the
+   Market, supplies). Procedural villagers, watchmen and pedlars fill the square.
+2. **Old Stone Road** — the road out. Halvard and the caravan-road work, pilgrims and pedlars
+   to talk or trade with, and outlaws who may be fought. Quick travel is one click from the
+   village map.
+3. **Whispering Wood** — the first farming zone. Hunters and woodcutters, grey wolves and
+   goblin raiders, its own scout/forage/rest/hunt action set, forest events and the guild's
+   trial. Survival matters most here.
+4. **Blackfen Marsh** — the next wild step, reachable from the wood on a three-league road.
 
-The wider map (castle, coast, hills, swamp, desert, tundra, mountains) remains travel
-content and future expansions.
+The wider map (castle, coast, hills, desert, tundra, mountains) remains travel content and
+future expansions.
 
 ## What the player does each turn
 
@@ -56,14 +60,19 @@ content and future expansions.
      work, compliments and threats; town NPCs add authored topics and quest hints.
    - **Trade** opens a procedural stock of gear and trail supplies. Buy with gold, sell
      carried goods.
-   - **Attack** starts the five-move duel overlay: Attack, Skills (placeholder), Dodge,
-     Block, Items (placeholder).
+   - **Attack** starts the five-move duel overlay: Attack, trained Skills, Dodge, Block,
+     battle Items. A win awards XP and can drop gold, pelts/ears or gear.
    - **Quests** are accepted and turned in at their venue.
-3. **Take an area action** (Scout, Scavenge, Rest, Hunt) or **Travel**.
+3. **Take an area action** (Scout, Scavenge, Rest, Hunt) or **Travel**. The wood uses its own
+   hunting/foraging set.
 4. **Survive.** Hunger, thirst and fatigue fall with time. Eat rations, drink water, rest.
    At zero hunger or thirst the character takes damage.
 5. **Sleep or move on.** A rented tavern room restores HP and fatigue and advances a day.
    Roads start timed journeys with interruption events.
+6. **Grow.** Kills grant `max(1, level gap) × race base XP × rank multiplier`; quests grant
+   flat XP. Levels grant three manual stat points, so hunting weaker mobs is poor XP while
+   higher-rank prey teaches little. Sell pelts at the market, buy consumables and gear, and
+   take caravan work when the road opens.
 
 ## Survival and economy
 
@@ -96,5 +105,6 @@ are authored but use the same dialogue module with a fixed voice and custom topi
 - Recruit companions, faction reputation, hirelings and caravans.
 - Skill checks in dialogue and travel (INT/CUN/CHA) instead of always-open options.
 - More ASCII regions and interiors keyed to the current location.
-- Item use inside duels (Items placeholder) and real combat skills (Skills placeholder).
 - Day/night schedules for NPCs and shop hours.
+- Skill training and skill points from level-ups; more weapon skill trees.
+- Caravan escort jobs with travelling merchants and road ambushes.

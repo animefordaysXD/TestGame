@@ -1,0 +1,191 @@
+/* Bestiary module v1.0 — wolves, goblins and other wild mobs.
+   On location:visited it clears previous `source: "mob"` spawns, rolls the site table and
+   fires character:spawn with a race/name/archetype. On a player win it awards gold and a
+   material or equipment drop. XP is handled by the progression module from the race baseXp. */
+(function (global) {
+  "use strict";
+  const D = global.BestiaryData;
+
+  if (!D || !Array.isArray(D.sites) || !Array.isArray(D.mobs))
+    throw new Error("bestiary/data.js must define BestiaryData.sites and .mobs arrays");
+
+  const MOBS = new Map((D.mobs || []).map((mob) => [mob.key, mob]));
+  const SITES = new Map((D.sites || []).map((site) => [site.key, site]));
+
+  const SOURCE = text((D.settings && D.settings.source) || "mob");
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const int = (value, fallback) => {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? n : fallback;
+  };
+  function text(value) { return typeof value === "string" ? value.trim() : ""; }
+
+  function weightedPick(rng, list) {
+    const total = list.reduce((sum, entry) => sum + Math.max(0, Number(entry.weight) || 1), 0);
+    if (total <= 0) return list[0] || null;
+    let roll = rng.next() * total;
+    for (const entry of list) {
+      roll -= Math.max(0, Number(entry.weight) || 1);
+      if (roll < 0) return entry;
+    }
+    return list[list.length - 1];
+  }
+
+  function createBestiaryModule() {
+    let engine = null, bound = false;
+
+    const S = () => engine.state.modules.bestiary;
+    const mapModule = () => engine.modules.get("map");
+    const main = () => engine.modules.get("mainCharacter");
+
+    const defaults = () => ({ lastVisit: null, mobs: {} });
+    const normalize = () => {
+      const s = engine.slice("bestiary", defaults());
+      if (!s.mobs || typeof s.mobs !== "object" || Array.isArray(s.mobs)) s.mobs = {};
+      if (!s.lastVisit || typeof s.lastVisit !== "object") s.lastVisit = null;
+      return s;
+    };
+
+    const spawnAt = (data, depth = 0) => {
+      const map = mapModule();
+      const site = map && typeof map.siteForLocation === "function" ? map.siteForLocation(data.id) : null;
+      const key = site ? site.key : "";
+      const table = key ? SITES.get(key) || null : null;
+      const s = normalize();
+      s.lastVisit = { locationId: data.id, site: key, spawned: 0, chancePercent: 0, roll: null };
+      if (!table) return s.lastVisit;
+
+      const chance = clamp(Number(table.chancePercent) || 0, 0, 100);
+      const roll = engine.rng.next();
+      s.lastVisit.chancePercent = chance;
+      s.lastVisit.roll = Math.round(roll * 1000) / 1000;
+      if (roll * 100 >= chance) return s.lastVisit;
+
+      const minCount = Math.max(1, int(table.minCount, 1));
+      const maxCount = Math.max(minCount, int(table.maxCount, minCount));
+      const count = minCount + Math.floor(engine.rng.next() * (maxCount - minCount + 1));
+      const entries = Array.isArray(table.mobs) ? table.mobs.filter((entry) => MOBS.has(entry.key)) : [];
+      const siteLevel = Math.max(1, int(data.level, 1));
+      for (let i = 0; i < count && entries.length; i++) {
+        const entry = weightedPick(engine.rng, entries);
+        const def = MOBS.get(entry.key);
+        const range = Array.isArray(def.levelRange) ? def.levelRange : [1, 1];
+        const lo = Math.max(1, int(range[0], 1));
+        const hi = Math.max(lo, int(range[1], lo));
+        const level = clamp(siteLevel + lo + Math.floor(engine.rng.next() * (hi - lo + 1)) - 1, 1, 100);
+        const rel = Array.isArray(def.relation) ? def.relation : [-50, -30];
+        const relMin = clamp(int(rel[0], -50), -100, 100);
+        const relMax = clamp(int(rel[1], relMin), relMin, 100);
+        const relation = relMin + Math.floor(engine.rng.next() * (relMax - relMin + 1));
+        engine.fire({
+          type: "character:spawn",
+          text: `${def.name} appears.`,
+          data: {
+            source: SOURCE,
+            name: def.name,
+            role: def.name,
+            race: def.race,
+            archetype: def.archetype,
+            level,
+            relation: { value: relation, type: text(def.relationType) || "beast" },
+            locationId: data.id,
+            locationName: data.name,
+            mobKey: entry.key
+          }
+        }, depth + 1);
+        s.lastVisit.spawned += 1;
+      }
+      engine.fire({
+        type: "bestiary:spawned",
+        text: `${s.lastVisit.spawned} wild creature${s.lastVisit.spawned === 1 ? "" : "s"} stir in ${data.name}.`,
+        data: { locationId: data.id, site: key, count: s.lastVisit.spawned }
+      }, depth + 1);
+      return s.lastVisit;
+    };
+
+    const remember = (data) => {
+      const id = text(data && data.id);
+      if (!id) return;
+      const s = normalize();
+      s.mobs[id] = {
+        id, name: text(data.name), mobKey: text(data.mobKey),
+        level: Math.max(1, int(data.level, 1)),
+        locationId: text(data.locationId)
+      };
+    };
+
+    const loot = (mob, depth) => {
+      if (!mob) return;
+      const def = MOBS.get(mob.mobKey);
+      if (!def) return;
+      const character = main();
+      const gold = Array.isArray(def.gold) ? int(def.gold[0], 0) + Math.floor(engine.rng.next() * (int(def.gold[1], 0) - int(def.gold[0], 0) + 1)) : 0;
+      if (gold > 0) {
+        if (character && typeof character.addGold === "function") character.addGold(gold, `loot from ${mob.name}`, depth);
+        else engine.fire({ type: "mainCharacter:addGold", data: { amount: gold, reason: `loot from ${mob.name}` } }, depth);
+      }
+      if (def.material && engine.rng.next() * 100 < (Number(def.materialChancePercent) || 0)) {
+        engine.fire({ type: "items:add", text: `${mob.name} drops ${def.material}.`, data: { key: def.material, amount: 1, reason: "loot" } }, depth);
+      }
+      if (engine.rng.next() * 100 < (Number(def.gearChancePercent) || 0)) {
+        engine.fire({ type: "equipment:add", text: `${mob.name} drops gear.`, data: { kind: engine.rng.next() < 0.5 ? "weapon" : "armor", rarity: mob.level >= 3 ? "uncommon" : "common", source: "loot" } }, depth);
+      }
+      engine.fire({
+        type: "bestiary:kill",
+        text: `${mob.name} falls.`,
+        data: { id: mob.id, name: mob.name, mobKey: mob.mobKey, level: mob.level, gold }
+      }, depth + 1);
+    };
+
+    const mod = {
+      name: "bestiary", depends: ["map"],
+
+      init(eng) {
+        engine = eng;
+        normalize();
+        if (bound) return;
+        bound = true;
+        engine.on("event:location:visited", (e) => {
+          const data = e.data || {};
+          if (!data.id) return;
+          engine.fire({ type: "character:clearTemp", data: { source: SOURCE } }, e.depth + 1);
+          spawnAt(data, e.depth + 1);
+        });
+        engine.on("event:character:spawned", (e) => {
+          const data = e.data || {};
+          if (data.source === SOURCE && data.mobKey) remember(data);
+        });
+        engine.on("event:character:tempCleared", (e) => {
+          const ids = Array.isArray(e.data && e.data.ids) ? e.data.ids : [];
+          const s = normalize();
+          for (const id of ids) delete s.mobs[id];
+        });
+        engine.on("event:combat:ended", (e) => {
+          const data = e.data || {};
+          if (data.winnerId !== "main" || !data.loserId) return;
+          const s = normalize();
+          const mob = s.mobs[data.loserId];
+          if (!mob) return;
+          loot(mob, e.depth + 1);
+          delete s.mobs[data.loserId];
+        });
+      },
+
+      onLoad(eng) {
+        engine = eng;
+        normalize();
+      },
+
+      lastVisit: () => normalize().lastVisit,
+      source: SOURCE,
+      status() {
+        const s = normalize();
+        return { lastVisit: s.lastVisit ? { ...s.lastVisit } : null, mobs: Object.keys(s.mobs).length };
+      }
+    };
+
+    return mod;
+  }
+
+  global.createBestiaryModule = createBestiaryModule;
+})(typeof window !== "undefined" ? window : globalThis);

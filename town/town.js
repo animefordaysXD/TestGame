@@ -83,6 +83,7 @@
         source: text(objective.source),
         site: text(objective.site),
         npc: text(objective.npc),
+        race: text(objective.race),
         count: Math.max(1, int(objective.count, 1)),
         label: text(objective.label) || text(objective.key)
       })) : [],
@@ -244,6 +245,7 @@
           if (objective.source && objective.source !== match.source) continue;
           if (objective.site && objective.site !== match.site) continue;
           if (objective.npc && objective.npc !== match.npc) continue;
+          if (objective.race && objective.race !== match.race) continue;
           const current = clamp(int(state.progress[objective.key], 0), 0, objective.count);
           if (current >= objective.count) continue;
           state.progress[objective.key] = current + 1;
@@ -281,6 +283,7 @@
         site: siteKeyForLocation(text(data.locationId)),
         locationId: text(data.locationId),
         level: Math.max(1, int(data.level, 1)),
+        race: text(data.race),
         archetype: data.archetype && typeof data.archetype === "object" ? text(data.archetype.key) : ""
       };
       s.updatedAtTick = engine.now.tick;
@@ -512,7 +515,7 @@
           const s = normalize();
           const spawn = s.spawns[data.loserId];
           if (!spawn) return;
-          advance({ type: "kill", source: spawn.source, site: spawn.site }, e.depth + 1);
+          advance({ type: "kill", source: spawn.source, site: spawn.site, race: spawn.race }, e.depth + 1);
           delete s.spawns[data.loserId];
         });
         engine.on("event:location:visited", (e) => {
@@ -582,7 +585,7 @@
             id: spawn.id,
             name: (temp[spawn.id] && temp[spawn.id].name) || spawn.name,
             level: spawn.level,
-            relationType: "bandit",
+            relationType: (temp[spawn.id] && temp[spawn.id].relation && text(temp[spawn.id].relation.type)) || "bandit",
             source: spawn.source
           }));
       },

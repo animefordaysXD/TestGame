@@ -16,15 +16,26 @@
    Gains use a diminishing-returns curve (settings.skillGain).
 
    npcArchetypes are the level-up weight tables for generated NPCs. A weight decides how
-   the (level - 1) * settings.levelStatPoints points are split; skills are starting values. */
+   the (level - 1) * settings.levelStatPoints points are split; skills are starting values.    Edited by editor.html. */
 window.CharacterStatsData = {
   "settings": {
     "hpPerPoint": 10,
     "levelStatPoints": 3,
     "skillMax": 100,
     "skillGain": { "base": 10, "exponent": 1.2, "minimum": 1 },
-    "defaultRace": "human"
+    "defaultRace": "human",
+    "xp": { "base": 100, "exponent": 1.25, "maxLevel": 100 }
   },
+
+  "ranks": [
+    { "key": "F", "label": "F", "min": 1, "max": 10, "xpMultiplier": 1 },
+    { "key": "E", "label": "E", "min": 11, "max": 20, "xpMultiplier": 0.85 },
+    { "key": "D", "label": "D", "min": 21, "max": 30, "xpMultiplier": 0.7 },
+    { "key": "C", "label": "C", "min": 31, "max": 40, "xpMultiplier": 0.55 },
+    { "key": "B", "label": "B", "min": 41, "max": 50, "xpMultiplier": 0.4 },
+    { "key": "A", "label": "A", "min": 51, "max": 60, "xpMultiplier": 0.25 },
+    { "key": "S", "label": "S", "min": 61, "max": 100, "xpMultiplier": 0.1 }
+  ],
 
   "races": [
     {
@@ -32,7 +43,24 @@ window.CharacterStatsData = {
       "label": "Human",
       "baseHp": 100,
       "baseArmor": 0,
+      "baseXp": 12,
       "startingStats": { "hp": 5, "str": 5, "dex": 5, "int": 5, "cun": 5, "cha": 5, "wil": 5 }
+    },
+    {
+      "key": "wolf",
+      "label": "Wolf",
+      "baseHp": 30,
+      "baseArmor": 1,
+      "baseXp": 8,
+      "startingStats": { "hp": 3, "str": 6, "dex": 9, "int": 2, "cun": 3, "cha": 2, "wil": 4 }
+    },
+    {
+      "key": "goblin",
+      "label": "Goblin",
+      "baseHp": 55,
+      "baseArmor": 2,
+      "baseXp": 14,
+      "startingStats": { "hp": 4, "str": 6, "dex": 7, "int": 5, "cun": 6, "cha": 3, "wil": 3 }
     }
   ],
 
@@ -111,7 +139,10 @@ window.CharacterStatsData = {
     { "key": "spears", "label": "Spears", "short": "Spear", "group": "combat" },
     { "key": "bow", "label": "Bow", "short": "Bow", "group": "combat" },
     { "key": "farming", "label": "Farming", "short": "Farm", "group": "non-combat" },
-    { "key": "stewardship", "label": "Stewardship", "short": "Steward", "group": "non-combat" }
+    { "key": "stewardship", "label": "Stewardship", "short": "Steward", "group": "non-combat" },
+    { "key": "smithing", "label": "Smithing", "short": "Smith", "group": "craft" },
+    { "key": "hunting", "label": "Hunting", "short": "Hunt", "group": "wild" },
+    { "key": "foraging", "label": "Foraging", "short": "Forage", "group": "wild" }
   ],
 
   "skillTiers": [

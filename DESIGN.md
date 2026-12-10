@@ -352,8 +352,45 @@ dark medieval text-RPG interface, and the old all-panels sandbox lives in `debug
   its prerequisite rather than counting an earlier one.
 - **Debug stays available.** `debug.html` exposes every raw panel and request for testing;
   it is linked from the game header but is not the player-facing flow.
-- **Still open:** dialogue, branching quests, an actual quest log with rewards, and richer
-  combat (flee, variance, enemy AI).
+- **Still open:** branching quests with richer rewards, flee/variance/enemy AI, and a drawn
+  world atlas.
+
+### 3.21 Progression and power ranks — Decided, Implemented (progression v1.0)
+
+- **XP is level-gap × race × rank.** A kill is worth
+  `max(1, enemyLevel - playerLevel) × raceBaseXp × rankMultiplier`. Killing far above your
+  level pays, killing far below pays the base but no bonus.
+- **Power ranks are bands, not equals.** F (1-10) is an ordinary peasant; S (61+) is the
+  strongest kind of being. Two S-rank characters can still differ wildly. XP multipliers fall
+  F 1.0, E 0.85, D 0.7, C 0.55, B 0.4, A 0.25, S 0.1, so high-rank prey teaches less.
+- **Three points per level, spent by hand.** Armor is derived and excluded. The character
+  panel shows rank, XP bar and spend buttons.
+- **Skills and items are real.** Weapon-skill moves cost a turn and go on cooldown; stackable
+  consumables heal outside combat and some can be spent from the duel.
+- **Farming is a place.** Whispering Wood is the first loop: wolves (8 base XP, pelts) and
+  goblins (14 base XP, ears), with Old Stone Road as a lighter table.
+
+### 3.22 The Greywatch interface — Decided, Implemented
+
+The page now reads as a candlelit campaign sheet rather than a dashboard: an ornate header,
+portrait and character column on the left, scene/actions in the centre, quests/journal/roads
+on the right, and a full-width chronicle along the bottom. It is inspired by the Greyreach
+reference direction but does not copy its layout or art. All previous panels, ids and actions
+remain functional, and the layout collapses to two columns and then one on smaller screens.
+
+### 3.23 Army battles — Decided, Implemented (war v1.0, standalone)
+
+Army battles use **squads as the simulation unit**, not individual soldiers. Each squad owns
+soldiers, morale, fatigue, cohesion, formation, position and orders; the renderer decides
+whether that means ASCII blocks, 2D dots or Three.js instances. The rules cover movement,
+volleys, melee, flanking, charges, terrain, morale collapse and routs, with a deterministic
+`autoResolve()` using the same ticks.
+
+The `war` module is deliberately independent of the RPG modules: it depends on nothing,
+owns one JSON-safe slice, and is registered only by `war.html` and its test. This keeps the
+door open for a campaign layer that later supplies armies, generals and strategic movement.
+ASCII is the first presentation; a Canvas or Three.js renderer can be added without changing
+the rules.
 
 ## 4. Roadmap — Proposed
 
@@ -385,24 +422,29 @@ companions and beasts do not.
 | area | state |
 |---|---|
 | engine core v0.2, event bus, seeded RNG, turn stepping | working, frozen |
-| characters v0.6: stats, ten-part body, 30 personality archetypes with traits and 0-100 behavior profiles (data-only); `temp`/`named` approximation (three-tier model planned) | working |
-| main character v0.7: stats, ten-part body, portrait, effect bridges, armor mirror, optional starting-build metadata | working |
+| characters v0.7: stats, ten-part body, 30 personality archetypes with traits and 0-100 behavior profiles (data-only), NPC memory; `temp`/`named` approximation (three-tier model planned) | working |
+| main character v0.8: stats, ten-part body, portrait, effect bridges, armor mirror, XP/level/stat points, gold, optional starting-build metadata | working |
 | creator v0.1: background/origin/focus choices set starting stats and equipment; live preview; editor support | working |
 | equipment v0.4: body-part armor, one weapon slot (swords/spears/axes/maces), weapon and armor types, five rarity tiers, inventory, equip/unequip/destroy | working |
-| actions v0.3: five area actions with time, costs, outcomes, route-aware Travel | working |
+| items v1.0: stackable consumables/materials, healing use and duel item spend | working |
+| bestiary v1.0: wolves and goblins in Whispering Wood, kill gold/materials/gear | working |
+| progression v1.0: race base XP, level gaps, F-S rank multipliers, level-up points, quest XP | working |
+| actions v0.3: area actions with time, costs, outcomes, route-aware Travel; forest hunting/foraging set | working |
 | travel v0.2: 5-minute checks, event pause/resume, arrival handoff | working |
 | locations v0.5: procedural locations and a travel graph with distances; fixed `kind` landmarks and authored static sites | working |
-| map v0.2: static authored world (sites + routes), authored starting site, and procedural landmark interiors generated on first visit | working |
+| map v0.3: static authored world (sites + routes), authored starting site, ASCII place map, procedural landmark interiors on first visit | working |
 | tutorial v0.1: persistent four-step opening checklist (create, arrive, first action, tavern) with labels in `tutorial/data.js` | working |
 | game v0.1: dark game page with HUD, journal, roads, encounters, combat, inventory and a five-objective arc; `debug.html` keeps the old sandbox | working |
-| combat v0.2: weapon damage, Strength gating and armor piercing; armor reduces every hit | working |
+| town v1.1: tavern, guild, backstreets, Kaldra's Forge and market; rooms, trade, quests, caravan-road work | working |
+| dialogue/trade/survival/populace v1.0: voices, merchant stock, needs, procedural locals | working |
+| combat v1.1: weapon damage, Strength gating, armor piercing, trained skills/cooldowns and battle items | working |
 | biome events | 7 of 10 biomes have a live event |
 | **save files v0.1 (seed + changes, JSON export/import)** | working |
-| **content editor v0.3 (`editor.html`, tool — not a module)** | working for biome events, travel, equipment (armor, weapons, types, rarity bands), actions, character names/traits/ages, character creation, locations, encounters, and the static map (sites, routes, interiors, tiles) |
+| **content editor v0.4 (`editor.html`, tool — not a module)** | working for biome events, travel, equipment, actions, character names/traits/ages, stats/ranks/races/skills, creator, items, bestiary, progression, combat tuning/skills, survival, trade, populace, town, dialogue, locations, encounters and the static/ASCII map |
 | character injury, healing and body-part effects | not started (body shape + status field exist) |
 | atlas, slots, keyed RNG, founding/razing | not started |
-| family, inheritance, courts, dialogue, NPC event checker | not started |
-| map rendering | interiors render as a tile grid; no drawn atlas or overworld movement |
+| family, inheritance, courts, NPC event checker | not started |
+| map rendering | interiors render as a tile grid; the ASCII place map is clickable; no drawn atlas or overworld movement |
 
 ## 6. Open questions
 

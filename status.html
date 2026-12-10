@@ -169,6 +169,9 @@
 <script src="travel/data.js"></script>
 <script src="combat/data.js"></script>
 <script src="encounters/data.js"></script>
+<script src="items/data.js"></script>
+<script src="bestiary/data.js"></script>
+<script src="progression/data.js"></script>
 <!-- Read-only viewer. It registers no modules and never writes the save.
      The module/event branches are hand-maintained; update them with ENGINE_SPEC.md. -->
 <script>
@@ -191,6 +194,9 @@
   const TUT = window.TutorialData || { steps: [], startText: "", completeText: "" };
   const GD = window.GameData || { objectives: [], siteText: {} };
   const TD = window.TownData || { venues: [], npcs: [], quests: [], services: {} };
+  const ITD = window.ItemsData || { items: [], settings: {} };
+  const BED = window.BestiaryData || { mobs: [], sites: [] };
+  const PRD = window.ProgressionData || { questXp: 0, fallbackBaseXp: 0 };
   const MAD = window.MapAsciiData || null;
 
   const $ = (id) => document.getElementById(id);
@@ -222,6 +228,7 @@
         mainCharacter: { character: null },
         combat: {
           active: false, round: 0, turn: null, player: null, enemy: null, defending: false,
+          cooldowns: {},
           winnerId: null, winnerName: "", loserId: null, loserName: "",
           startedAtTick: null, startedAt: "", endedAtTick: null, endedAt: "", log: []
         },
@@ -233,6 +240,13 @@
         game: { started: false, startedAtTick: null, completedAtTick: null, visited: {}, completed: {}, objectiveOrder: {}, sequence: 0, actions: 0, lastActionOrder: 0, victories: 0, lastVictoryOrder: 0, defeats: 0, updatedAtTick: null },
         actions: { locationId: null, locationName: "", biomeKey: "", actions: [], lastAction: null },
         equipment: { nextId: 1, items: {}, equippedByPart: {}, equippedWeaponId: null },
+        items: { counts: {} },
+        bestiary: { lastVisit: null, mobs: {} },
+        town: { roomRented: false, rentedAtTick: null, quests: {}, spawns: {}, talked: {}, lastDialogue: null },
+        survival: { hunger: 100, thirst: 100, fatigue: 100, rations: 2, water: 2, lastMinutes: 0, lastDamageMinute: null },
+        dialogue: { active: false, npc: null, voice: "", topic: null, line: "", options: [], history: [] },
+        trade: { active: false, npc: null, offers: [], lastResult: null },
+        populace: { lastVisit: null },
         travel: {
           active: false, paused: false,
           originId: null, originName: "",
@@ -519,11 +533,12 @@
       : combatState.winnerName
         ? `ended · ${combatState.winnerName} won in ${combatState.round}`
         : "no combat";
-    const combatBranch = node("combat", `v0.2 · ${combatSummary}`, "module", [
+    const combatBranch = node("combat", `v1.1 · ${combatSummary}`, "module", [
       node("Player", combatLine(combatPlayer), "state"),
       node("Enemy", combatLine(combatEnemy), "state"),
       node("Turn", combatSummary, "state"),
-      node("Rules", "higher DEX acts first · attack = STR + weapon damage (the weapon needs enough STR) · DEX above 5 adds crit and dodge chance · armor reduces every hit and Block doubles it · weapon armor piercing shrinks effective armor · enemy always attacks", "content"),
+      node("Cooldowns", combatState.cooldowns && Object.keys(combatState.cooldowns).length ? Object.entries(combatState.cooldowns).map(([key, value]) => `${key} ${value}`).join(" · ") : "none", "state"),
+      node("Rules", "higher DEX acts first · attack = STR + weapon damage (the weapon needs enough STR) · trained skills scale with STR/DEX and go on cooldown · battle items are spent from the snapshot · armor reduces every hit and Block doubles it · enemy always attacks", "content"),
       group(`Log (${combatLog.length})`, combatLog.length ? "most recent entries" : "empty",
         combatLog.slice(-6).map((line) => node(line, "", "state")), "state")
     ], combatState.active || combatState.winnerName ? "built" : "empty");
@@ -672,10 +687,10 @@
         : "no progress";
       return node(quest.name || quest.id, `${quest.site} · ${status}${status === "active" ? ` · ${progress}` : ""}`, "state");
     });
-    const townBranch = node("town", `v1.0 · ${townActive.length} active · ${townState.roomRented ? "room rented" : "no room"}`, "module", [
+    const townBranch = node("town", `v1.1 · ${townActive.length} active · ${townState.roomRented ? "room rented" : "no room"}`, "module", [
       node("Room", townState.roomRented ? `rented at tick ${townState.rentedAtTick ?? "?"}` : "not rented", townState.roomRented ? "state" : "warn"),
       node("Dialogue", townState.lastDialogue ? `${townState.lastDialogue.name}: ${townState.lastDialogue.text}` : "no open conversation", "state"),
-      group(`Venues (${TD.venues.length})`, "tavern, guild and backstreets", townVenueNodes, "state"),
+      group(`Venues (${TD.venues.length})`, "tavern, guild, backstreets, forge and market", townVenueNodes, "state"),
       group(`Quests (${townActive.length} active)`, "accept and turn in at the giver's site", townQuestNodes, "state"),
       node("Rules", "rent_room and sleep spend gold through mainCharacter · sleep restores HP and advances one day · look_for_trouble spawns source-tagged bandits · kill/visit/talk objectives advance quests", "content")
     ], townState.roomRented || townActive.length ? "built" : "empty");
@@ -761,9 +776,53 @@
       node("Rules", "UI advances 5-minute ticks · travel:event pauses · Continue resumes · completion calls locations.visit", "content")
     ], travelActive || travelDone ? "built" : "empty");
 
-    const modulesBranch = node("Modules", "17 registered · event-driven · one slice each", "state", [
-      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
-    ], "17");
+    /* Items --------------------------------------------------------------- */
+    const itemsState = modules.items || {};
+    const itemCounts = itemsState.counts || {};
+    const carried = ITD.items.reduce((sum, item) => sum + (Number(itemCounts[item.key]) || 0), 0);
+    const itemNodes = ITD.items.map((item) => node(
+      item.name || item.key,
+      `${itemCounts[item.key] || 0} carried · ${item.kind}${item.heal ? ` · heals ${item.heal}` : ""}${item.damage ? ` · damage ${item.damage}` : ""}${item.battle ? " · battle item" : ""} · ${item.price || 0}g`,
+      (itemCounts[item.key] || 0) ? "state" : "warn"
+    ));
+    const itemsBranch = node("items", `v1.0 · ${carried} carried`, "module", [
+      node("Rules", `max stack ${ITD.settings && ITD.settings.maxStack || 99} · healing use calls mainCharacter heal · combat:itemUsed spends the real stack`, "content"),
+      group(`Catalogue (${ITD.items.length})`, "items/data.js · counts in the items slice", itemNodes, "state")
+    ], carried ? "built" : "empty");
+
+    /* Bestiary ------------------------------------------------------------ */
+    const bestiaryState = modules.bestiary || {};
+    const beastNodes = BED.mobs.map((mob) => node(
+      mob.name || mob.key,
+      `${mob.race} · level ${(mob.levelRange || []).join("-")} · ${mob.relationType || "beast"} · ${mob.material || "no material"} · ${mob.gold ? `${mob.gold.join("-")}g` : "no gold"}`,
+      "content"
+    ));
+    const beastSiteNodes = BED.sites.map((site) => node(
+      site.key,
+      `${site.chancePercent}% · ${site.minCount}-${site.maxCount} · ${(site.mobs || []).map((entry) => `${entry.key} x${entry.weight}`).join(" · ")}`,
+      "content"
+    ));
+    const bestiaryBranch = node("bestiary", `v1.0 · ${bestiaryState.lastVisit ? `${bestiaryState.lastVisit.spawned || 0} at ${bestiaryState.lastVisit.site || "?"}` : "idle"}`, "module", [
+      node("Last visit", bestiaryState.lastVisit ? `${bestiaryState.lastVisit.site} · roll ${bestiaryState.lastVisit.roll ?? "—"} / ${bestiaryState.lastVisit.chancePercent ?? 0}% · spawned ${bestiaryState.lastVisit.spawned || 0}` : "no visit", bestiaryState.lastVisit ? "state" : "warn"),
+      group(`Mobs (${BED.mobs.length})`, "bestiary/data.js · race baseXp drives kill XP", beastNodes, "state"),
+      group(`Sites (${BED.sites.length})`, "weighted spawn tables by map site", beastSiteNodes, "state"),
+      node("Rules", "clears source mobs on visit · spawns race/name/archetype · combat:ended pays gold/material/gear", "content")
+    ], bestiaryState.lastVisit ? "built" : "empty");
+
+    /* Progression --------------------------------------------------------- */
+    const player = (modules.mainCharacter || {}).character || null;
+    const rankDef = player && Array.isArray(ST.ranks)
+      ? ST.ranks.find((rank) => player.level >= rank.min && player.level <= (rank.max || 999))
+      : null;
+    const progressionBranch = node("progression", player ? `v1.0 · level ${player.level} · rank ${rankDef ? rankDef.key : "?"}` : "v1.0 · no character", "module", [
+      node("XP", player ? `${player.xp || 0} XP · level ${player.level || 1} · ${Math.max(0, ((ST.settings && ST.settings.levelStatPoints) || 3) * ((player.level || 1) - 1) - (player.statPointsSpent || 0))} point(s) pending` : "no character", player ? "state" : "warn"),
+      node("Rank", rankDef ? `${rankDef.key} · levels ${rankDef.min}-${rankDef.max} · XP x${rankDef.xpMultiplier}` : "—", rankDef ? "state" : "warn"),
+      node("Rules", `kill XP = max(1, level gap) x race baseXp x rank multiplier · quest XP ${PRD.questXp || 0} · three manual points per level`, "content")
+    ], player ? "built" : "empty");
+
+    const modulesBranch = node("Modules", "20 registered · event-driven · one slice each", "state", [
+      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+    ], "20");
 
     /* Content ------------------------------------------------------------- */
     const biomeNodes = biomes.map((biome) => {
@@ -781,7 +840,7 @@
       node("characters/data.js", `${givenNames} given names · ${(CD.surnames || []).length} surnames · ${(CD.traits || []).length} traits · ${(CD.opposites || []).length} opposite pairs · ${(CD.personalities || []).length} personalities · ${(CD.behaviorAxes || []).length} behavior axes · ${(CD.relations && CD.relations.bands || []).length} relation bands · ${(CD.relations && CD.relations.types || []).length} relation types · ages ${(CD.ageRange || []).join("–")}`, "content"),
       node("characters/bodyData.js", `${bodyDefs().length} body parts · ${bodyDefs().filter((part) => part.vital).length} vital · default status ${BD.defaultStatus || "intact"} · equipment targets part keys`, "content"),
       node("map/data.js", `${(MD.world && MD.world.locations || []).length} static sites · ${(MD.world && MD.world.routes || []).length} authored routes · ${(MD.terrain && MD.terrain.interiors || []).length} interior presets · procedural landmarks`, "content"),
-      node("characters/statsData.js", `${ST.stats.length} stats · ${ST.stats.filter((d) => d.kind === "spendable").length} spendable · ${ST.stats.filter((d) => d.kind === "derived").length} derived · ${(ST.skills || []).length} skills · ${(ST.skillTiers || []).length} skill tiers · ${(ST.npcArchetypes || []).length} NPC archetypes · ${(ST.races || []).length} races`, "content"),
+      node("characters/statsData.js", `${ST.stats.length} stats · ${ST.stats.filter((d) => d.kind === "spendable").length} spendable · ${ST.stats.filter((d) => d.kind === "derived").length} derived · ${(ST.skills || []).length} skills · ${(ST.skillTiers || []).length} skill tiers · ${(ST.ranks || []).length} power ranks · ${(ST.races || []).length} races · ${(ST.npcArchetypes || []).length} NPC archetypes`, "content"),
       node("mainCharacterData.js", `portrait ${MC.imageSize ?? 256}px · upload ≤ ${Math.round((MC.maxUploadBytes || 0) / 1048576)} MB · ${(MC.genders || []).length} genders`, "content"),
       node("characters/creatorData.js", `${(CRD.backgrounds || []).length} backgrounds · ${(CRD.origins || []).length} origins · ${(CRD.focuses || []).length} focuses · max ${(CRD.settings && CRD.settings.maxStartingItems) ?? 6} starting items`, "content"),
       node("tutorial/data.js", `${(TUT.steps || []).length} steps · start text · complete text · tokens {start} and {tavern}`, "content"),
@@ -790,11 +849,14 @@
       node("actions/data.js", `${defaultActions.length} default actions · ${overrides.length} biome override(s) · ${defaultActions.reduce((sum, action) => sum + ((action.outcomes || []).length), 0)} outcomes`, "content"),
       node("travel/data.js", `${(TRD.events || []).length} travel events · ${TRD.chancePercent ?? 0}% per check · every ${TRD.minutesPerCheck ?? 5} min · ${Object.keys(TRD.chanceByBiome || {}).length} biome override(s)`, "content"),
       node("equipment/data.js", `${(EQD.items || []).filter((i) => i.kind !== "weapon").length} armor + ${(EQD.items || []).filter((i) => i.kind === "weapon").length} weapons · ${(EQD.rarities || []).length} rarities · ${bodyDefs().length} body parts · max armor ${EQD.maxArmor ?? 100} · auto-equip ${EQD.autoEquip === false ? "off" : "on"}`, "content"),
-      node("combat/data.js", `${(CBD.actions || []).length} actions · attack ${(CBD.attack && CBD.attack.stat) || "str"} x ${(CBD.attack && CBD.attack.multiplier) || 1} · defend armor x ${(CBD.defend && CBD.defend.armorMultiplier) || 2} · DEX crit ${(CBD.dex && CBD.dex.critPerPoint) || 0}%/pt · dodge ${(CBD.dex && CBD.dex.dodgePerPoint) || 0}%/pt`, "content"),
+      node("combat/data.js", `${(CBD.actions || []).length} actions · ${(CBD.skills || []).length} trained skills · attack ${(CBD.attack && CBD.attack.stat) || "str"} x ${(CBD.attack && CBD.attack.multiplier) || 1} · block armor x ${(CBD.block && CBD.block.armorMultiplier) || 2} · DEX crit ${(CBD.dex && CBD.dex.critPerPoint) || 0}%/pt · dodge ${(CBD.dex && CBD.dex.dodgePerPoint) || 0}%/pt`, "content"),
       node("encounters/data.js", `${(END.spawn && END.spawn.bands || []).length} spawn bands · max ${END.spawn && END.spawn.maxPerVisit || 4} per visit · ${(END.loot && END.loot.rarityBands || []).length} loot rarity bands · drop ${END.loot && END.loot.dropChancePercent || 0}% + hostility`, "content"),
-      node("editor/schemas.js", "content-editor model · 8 editable types · strict JSON round-trip · no state or events", "content"),
+      node("items/data.js", `${(ITD.items || []).length} stackable items · ${(ITD.items || []).filter((item) => item.battle).length} battle items · max stack ${ITD.settings && ITD.settings.maxStack || 99}`, "content"),
+      node("bestiary/data.js", `${(BED.mobs || []).length} mobs · ${(BED.sites || []).length} spawn sites · wolves/goblins · race baseXp drives XP`, "content"),
+      node("progression/data.js", `quest XP ${PRD.questXp || 0} · fallback kill base ${PRD.fallbackBaseXp || 0} · ranks F-S`, "content"),
+      node("editor/schemas.js", "content-editor model · every data file · strict JSON round-trip · no state or events", "content"),
       group(`Biome events (${biomes.length} files)`, eventsSummary, biomeNodes, "content"),
-      node("Docs", "DESIGN.md · IDEAS.md · ENGINE_SPEC.md v1.12 · MODULES.md · HANDOFF.md · README.md · save/README.md · editor/README.md · actions/README.md · equipment/README.md · travel/README.md · combat/README.md · locations/README.md · map/README.md · tutorial/README.md · game/README.md · locations/events/README.md · characters/mainChar/README.md", "content")
+      node("Docs", "DESIGN.md · IDEAS.md · ENGINE_SPEC.md v1.13 · MODULES.md · HANDOFF.md · README.md · save/README.md · editor/README.md · actions/README.md · equipment/README.md · travel/README.md · combat/README.md · locations/README.md · map/README.md · tutorial/README.md · game/README.md · items/README.md · bestiary/README.md · progression/README.md · survival/README.md · town/README.md · trade/README.md · dialogue/README.md · populace/README.md · locations/events/README.md · characters/mainChar/README.md", "content")
     ], "data");
 
     /* Events -------------------------------------------------------------- */
@@ -819,8 +881,10 @@
         node("equipment:equip", "UI → equipment.equip() · data { itemId }", "event"),
         node("equipment:unequip", "UI → equipment.unequip() · data { itemId? } (omit to clear all)", "event"),
         node("equipment:remove", "UI, events/mobs → equipment.remove() · data { itemId } (destroys)", "event"),
-        node("combat:start", "UI → combat.start() · data { player, enemy } snapshots", "event"),
-        node("combat:action", "UI → combat.action() · data { action: attack|defend }", "event")
+        node("combat:start", "UI → combat.start() · data { player, enemy } snapshots with skills/items", "event"),
+        node("combat:action", "UI → combat.action() · data { action: attack|skills|dodge|block|items, skillId?, itemId?, effect? }", "event"),
+        node("items:add", "bestiary/loot → items.add() · data { key, amount, reason? }", "event"),
+        node("character:save", "UI → characters.save() · data { id } (promotes to Named NPC)", "event")
       ], "event"),
       group("Module events", "emitted at depth + 1", [
         node("character:spawned", "characters · { id, name, source, level, relation, relationLabel, locationId?, hostility? }", "event"),
@@ -847,6 +911,9 @@
         node("tutorial:progress", "tutorial · { step, steps, completed, updatedAtTick, completedAtTick }", "event"),
         node("game:progress", "game · { event, objective, objectives, done, total, complete, visited, victories, defeats }", "event"),
         node("mainCharacter:statChanged", "mainCharacter · any non-equipment stat: stat, delta, value, max", "event"),
+        node("mainCharacter:statPointSpent", "mainCharacter · { id, stat, value, pending }", "event"),
+        node("mainCharacter:xp", "mainCharacter · { id, amount, xp, level, next, reason, levels, pending }", "event"),
+        node("mainCharacter:leveled", "mainCharacter · { id, level, levels, pending, rank }", "event"),
         node("mainCharacter:armorChanged", "mainCharacter · armor mirrored from equipment", "event"),
         node("equipment:added", "equipment · { itemId, key, name, kind, rarity, weaponType|armorType, parts, stats, equipped, source }", "event"),
         node("equipment:equipped", "equipment · { itemId, name, kind, rarity, weaponType|armorType, parts, stats, totalArmor, replacedItemIds }", "event"),
@@ -855,17 +922,24 @@
         node("combat:started", "combat · player/enemy ids, names and weapons", "event"),
         node("combat:damage", "combat · source, target, amount, base, armor, piercing, strength, weapon, tooHeavy", "event"),
         node("combat:defended", "combat · player brace, armor and reduction", "event"),
-        node("combat:ended", "combat · winner, loser, rounds", "event")
+        node("combat:itemUsed", "combat · { key, name } spent from the battle snapshot", "event"),
+        node("combat:ended", "combat · winner, loser, rounds", "event"),
+        node("items:changed", "items · { key, name, amount, count }", "event"),
+        node("bestiary:spawned", "bestiary · { locationId, site, count }", "event"),
+        node("bestiary:kill", "bestiary · { id, name, mobKey, level, gold }", "event"),
+        node("quest:completed", "town · { questId, name } · progression awards quest XP", "event")
       ], "event")
-    ], "49");
+    ], "58");
 
     /* Docs & tests -------------------------------------------------------- */
     const testsBranch = node("Tests", "Node only · npm test", "test", [
       node("locations.test.cjs", "generation · routes/graph · uniqueness · reset · save/load", "test"),
       node("locations-disk.test.cjs", "Locations folder mirror (in-memory mock)", "test"),
       node("map.test.cjs", "static sites/routes · map:generated · procedural interiors · determinism · save/load · reset", "test"),
+      node("ascii-map.test.cjs", "grid padding · place tokens · current/adjacent travel", "test"),
       node("characters.test.cjs", "personalities · traits/opposites · behavior · stats · relations/levels · generation · legacy load", "test"),
       node("relations.test.cjs", "relation bands/types · high label · adjustRelation · events", "test"),
+      node("memory.test.cjs", "NPC memory counters/history · per-NPC .memory.json mirror", "test"),
       node("encounters.test.cjs", "hostility spawn bands · enemy relation/level · source clearing · combat loot", "test"),
       node("main-character.test.cjs", "validation · image · base stats · effects · mirror", "test"),
       node("creator.test.cjs", "starting stats · equipment grants · profile validation · save/load · reset", "test"),
@@ -873,13 +947,21 @@
       node("game.test.cjs", "journal order · visits/actions/victories · tokens · save/load · reset", "test"),
       node("biome-events.test.cjs", "JSON loading · visit rolls · hostility modifiers · stat effects · reset", "test"),
       node("actions.test.cjs", "five actions · outcomes · costs · route time · travel · equipment", "test"),
+      node("town.test.cjs", "venues · room/sleep · dialogue · quests · trouble · caravan road", "test"),
+      node("dialogue.test.cjs", "voices · weighted topics · relation reactions", "test"),
+      node("trade.test.cjs", "stock · buy gear/supplies · sell · prices", "test"),
+      node("survival.test.cjs", "decay · eat/drink/rest · starvation · supplies", "test"),
+      node("populace.test.cjs", "site roles · levels/relations · clearing", "test"),
+      node("progression.test.cjs", "ranks · kill XP · curve · level-ups · stat points · quest XP", "test"),
+      node("items.test.cjs", "stacks · healing use · battle item spend · save/load", "test"),
+      node("bestiary.test.cjs", "wood spawns · races/levels · kill loot/XP · clearing", "test"),
       node("equipment.test.cjs", "body-part inventory · auto-equip · type/rarity filters · overlap swap · summed armor · combat · reset · save/load migration", "test"),
       node("travel.test.cjs", "5-minute checks · route distance · pause/resume · cancel · save/load", "test"),
-      node("combat.test.cjs", "player-first turns · attack · defend/armor · death · reset · save/load", "test"),
+      node("combat.test.cjs", "player-first turns · attack · defend/armor · trained skills · death · reset · save/load", "test"),
       node("save.test.cjs", "capture · exact restore · v0 migration · unsafe paths · format guard", "test"),
       node("editor.test.cjs", "formatter · byte-identical round-trip · schema checks · outcome ids · new data sections", "test"),
       node("serve.cjs", "static server on 127.0.0.1:8765", "test")
-    ], "17");
+    ], "28");
 
     const rootSub = live.state
       ? `${live.source} · ${clockText(time)} · tick ${time.tick}`

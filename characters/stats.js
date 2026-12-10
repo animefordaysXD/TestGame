@@ -33,6 +33,22 @@
   const HP_PER_POINT = positiveInt(SETTINGS.hpPerPoint, 10);
   const LEVEL_POINTS = positiveInt(SETTINGS.levelStatPoints, 3);
   const SKILL_MAX = clampInt(positiveInt(SETTINGS.skillMax, 100), 1, 100000);
+  const XP_SETTINGS = SETTINGS.xp && typeof SETTINGS.xp === "object" ? SETTINGS.xp : {};
+  const XP_BASE = Math.max(1, Math.round(Number(XP_SETTINGS.base) || 100));
+  const XP_EXPONENT = Math.max(1, Number(XP_SETTINGS.exponent) || 1.25);
+  const XP_MAX_LEVEL = clampInt(positiveInt(XP_SETTINGS.maxLevel, 100), 1, 100000);
+  const RANKS = (Array.isArray(SD.ranks) ? SD.ranks : [])
+    .map((rank, index) => ({
+      key: String(rank.key || ""),
+      label: String(rank.label || rank.key || ""),
+      min: Math.max(1, Math.round(Number(rank.min) || 1)),
+      max: Math.max(1, Math.round(Number(rank.max) || 1)),
+      xpMultiplier: Math.max(0.01, Math.min(1, Number(rank.xpMultiplier) || 1)),
+      index
+    }))
+    .filter((rank) => rank.key)
+    .sort((a, b) => a.min - b.min);
+  const DEFAULT_RANK = RANKS.length ? RANKS[0] : { key: "F", label: "F", min: 1, max: 10, xpMultiplier: 1, index: 0 };
   const GAIN = SETTINGS.skillGain && typeof SETTINGS.skillGain === "object" ? SETTINGS.skillGain : {};
   const GAIN_BASE = Math.max(1, Math.round(Number(GAIN.base) || 10));
   const GAIN_EXPONENT = Math.max(0.1, Number(GAIN.exponent) || 1.2);
@@ -65,6 +81,7 @@
   const LEVEL_MIN = 1;
   const LEVEL_MAX = 100;
 
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   function clampInt(value, lo, hi) {
     const n = Math.round(Number(value));
     const safe = Number.isFinite(n) ? n : lo;
@@ -214,6 +231,34 @@
 
   function levelBudget(level) {
     return Math.max(0, (levelValue(level) - 1) * LEVEL_POINTS);
+  }
+
+  function rankFor(level) {
+    const value = levelValue(level);
+    return RANKS.find((rank) => value >= rank.min && value <= rank.max) || RANKS[RANKS.length - 1] || DEFAULT_RANK;
+  }
+
+  function rankMultiplier(level) {
+    return rankFor(level).xpMultiplier;
+  }
+
+  function xpToNext(level) {
+    const value = Math.min(XP_MAX_LEVEL, levelValue(level));
+    return Math.max(1, Math.round(XP_BASE * Math.pow(value, XP_EXPONENT)));
+  }
+
+  // The requested formula: (entity level - player level) * base XP, with the gap floored
+  // at 1, then the entity's rank malus (F = 1 … S = 0.1).
+  function xpForKill(playerLevel, entityLevel, baseXp) {
+    const gap = Math.max(1, levelValue(entityLevel) - levelValue(playerLevel));
+    const base = Math.max(0, Number(baseXp) || 0);
+    const rank = rankFor(entityLevel);
+    return Math.max(0, Math.round(base * gap * rank.xpMultiplier));
+  }
+
+  function baseXpFor(raceKey) {
+    const race = raceFor(raceKey);
+    return Math.max(0, Math.round(Number(race.baseXp) || 0));
   }
 
   const DEFAULT_WEIGHTS = SPENDABLE.filter((def) => def.key !== "hp").map((def) => ({ key: def.key, weight: 1 }));
@@ -404,7 +449,7 @@
   }
 
   const CharacterStats = {
-    settings: { hpPerPoint: HP_PER_POINT, levelStatPoints: LEVEL_POINTS, skillMax: SKILL_MAX },
+    settings: { hpPerPoint: HP_PER_POINT, levelStatPoints: LEVEL_POINTS, skillMax: SKILL_MAX, xpMaxLevel: XP_MAX_LEVEL, xpBase: XP_BASE, xpExponent: XP_EXPONENT },
     statDefs: STATS,
     spendableDefs: SPENDABLE,
     derivedDefs: DERIVED,
@@ -433,6 +478,12 @@
     skillPractice,
     levelValue,
     levelBudget,
+    ranks: RANKS,
+    rankFor,
+    rankMultiplier,
+    xpToNext,
+    xpForKill,
+    baseXpFor,
     archetypeWeights,
     allocatePoints,
     allocateLevelPoints,

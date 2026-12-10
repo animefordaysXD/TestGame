@@ -75,6 +75,26 @@ window.MapData = {
         "level": 1
       },
       {
+        "key": "greywatch_blacksmith",
+        "kind": "blacksmith",
+        "name": "Kaldra's Forge",
+        "biome": "Landmark",
+        "biomeKey": "landmark",
+        "weather": "Clear",
+        "hostility": 3,
+        "level": 1
+      },
+      {
+        "key": "greywatch_market",
+        "kind": "market",
+        "name": "Greywatch Market",
+        "biome": "Landmark",
+        "biomeKey": "landmark",
+        "weather": "Clear",
+        "hostility": 8,
+        "level": 1
+      },
+      {
         "key": "old_stone_road",
         "kind": "",
         "name": "Old Stone Road",
@@ -159,6 +179,8 @@ window.MapData = {
       { "id": "route_broken_wheel_greywatch_village", "from": "broken_wheel", "to": "greywatch_village", "distance": 1 },
       { "id": "route_hunters_guild_greywatch_village", "from": "hunters_guild", "to": "greywatch_village", "distance": 1 },
       { "id": "route_greywatch_backstreets_greywatch_village", "from": "greywatch_backstreets", "to": "greywatch_village", "distance": 1 },
+      { "id": "route_greywatch_blacksmith_greywatch_village", "from": "greywatch_blacksmith", "to": "greywatch_village", "distance": 1 },
+      { "id": "route_greywatch_market_greywatch_village", "from": "greywatch_market", "to": "greywatch_village", "distance": 1 },
       { "id": "route_old_stone_road_greywatch_village", "from": "old_stone_road", "to": "greywatch_village", "distance": 1 },
       { "id": "route_broken_wheel_old_stone_road", "from": "broken_wheel", "to": "old_stone_road", "distance": 1 },
       { "id": "route_greywatch_castle_greywatch_village", "from": "greywatch_castle", "to": "greywatch_village", "distance": 1 },

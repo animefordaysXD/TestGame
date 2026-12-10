@@ -23,6 +23,7 @@
     throw new Error("combat/data.js must define CombatData.actions");
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const text = (value) => typeof value === "string" ? value.trim() : "";
   const ACTIONS = new Map(D.actions.map((action) => [action.id, action]));
   const ATTACK = D.attack || {};
   const BLOCK = D.block || D.defend || {};
@@ -43,6 +44,8 @@
   const DODGE_MOVE_BASE = clamp(Number(DODGE.baseChance) || 0, 0, 100);
   const DODGE_MOVE_PER_POINT = Math.max(0, Number(DODGE.dexPerPoint) || 0);
   const DODGE_MOVE_CAP = clamp(Number(DODGE.cap) || 0, 0, 100);
+  const SKILLS = (Array.isArray(D.skills) ? D.skills : []).filter((skill) => skill && skill.id);
+  const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
   const LOG_LIMIT = Math.max(1, Math.round(Number(D.logLimit) || 20));
 
   const defaults = () => ({
@@ -53,6 +56,7 @@
     enemy: null,
     defending: false,       // set by Block, consumed by the next enemy attack
     dodging: false,         // set by Dodge, consumed by the next enemy attack
+    cooldowns: {},          // player skill id -> rounds until ready
     winnerId: null,
     winnerName: "",
     loserId: null,
@@ -93,8 +97,20 @@
     const str = clamp(Math.round(Number(raw.str ?? raw.personalCombat) || DEFAULT_STR), 1, 100);
     const dex = clamp(Math.round(Number(raw.dex) || DEFAULT_DEX), 1, 100);
     const armor = Math.max(0, Math.round(Number(raw.armor) || 0));
+    const skills = {};
+    if (raw.skills && typeof raw.skills === "object") {
+      for (const key of Object.keys(raw.skills)) skills[key] = clamp(Math.round(Number(raw.skills[key]) || 0), 0, 100);
+    }
+    const items = {};
+    if (raw.items && typeof raw.items === "object") {
+      for (const key of Object.keys(raw.items)) {
+        const count = Math.max(0, Math.round(Number(raw.items[key]) || 0));
+        if (count) items[key] = count;
+      }
+    }
     return {
       id, name: String(raw.name || fallbackName || id), hp, hpMax, str, dex, armor,
+      skills, items,
       weapon: cleanWeapon(raw.weapon)
     };
   }
@@ -102,6 +118,19 @@
   // A weapon only works when its owner is strong enough to swing it.
   const weaponInHand = (combatant) =>
     combatant.weapon && combatant.str >= combatant.weapon.strength ? combatant.weapon : null;
+
+  function usableSkills(combatant, cooldowns = {}) {
+    if (!combatant) return [];
+    return SKILLS.filter((skill) => {
+      const value = Number(combatant.skills && combatant.skills[skill.skill]);
+      return Number.isFinite(value) && value >= Number(skill.minSkill || 0) && (Number(cooldowns[skill.id]) || 0) <= 0;
+    });
+  }
+
+  function usableItems(combatant) {
+    if (!combatant || !combatant.items) return [];
+    return Object.keys(combatant.items).map((key) => ({ key, count: combatant.items[key] }));
+  }
 
   const critChance = (dex) => clamp((dex - DEX_BASE) * CRIT_PER_POINT, 0, CRIT_CAP) / 100;
   const dodgeChance = (dex) => clamp((dex - DEX_BASE) * DODGE_PER_POINT, 0, DODGE_CAP) / 100;
@@ -162,6 +191,14 @@
     if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
   }
 
+  function tickCooldowns(state) {
+    if (!state.cooldowns || typeof state.cooldowns !== "object") return;
+    for (const key of Object.keys(state.cooldowns)) {
+      state.cooldowns[key] = Math.max(0, (Number(state.cooldowns[key]) || 0) - 1);
+      if (!state.cooldowns[key]) delete state.cooldowns[key];
+    }
+  }
+
   function createCombatModule() {
     let engine = null, bound = false;
     const S = () => engine.state.modules.combat;   // never cache: load() replaces state
@@ -194,22 +231,25 @@
 
     const damageText = (attacker, defender, hit, after, hpMax) => {
       if (hit.dodged) return `${defender.name} dodges ${attacker.name}'s attack.`;
-      const weapon = hit.weapon ? ` with ${hit.weapon.name}` : "";
+      const weapon = hit.weapon && !hit.skill ? ` with ${hit.weapon.name}` : "";
       const crit = hit.crit ? " Critical hit!" : "";
       const blocked = hit.reduction ? ` (${hit.reduction} blocked by armor)` : "";
       const heavy = hit.tooHeavy
         ? ` — ${attacker.name}'s ${attacker.weapon.name} is too heavy (STR ${attacker.str}/${attacker.weapon.strength})`
         : "";
-      return `${attacker.name} attacks ${defender.name}${weapon} for ${hit.amount} damage${crit}${blocked} (${after}/${hpMax} HP)${heavy}.`;
+      const verb = hit.skill ? `uses ${hit.skill.name} on ${defender.name}` : `attacks ${defender.name}${weapon}`;
+      return `${attacker.name} ${verb} for ${hit.amount} damage${crit}${blocked} (${after}/${hpMax} HP)${heavy}.`;
     };
 
     const damageData = (attacker, defender, hit, before, after, defended) => ({
-      action: "attack",
+      action: hit.skill ? "skill" : (hit.item ? "item" : "attack"),
       sourceId: attacker.id, sourceName: attacker.name,
       targetId: defender.id, targetName: defender.name,
       amount: hit.amount, base: hit.base, hpBefore: before, hpAfter: after, hpMax: defender.hpMax,
       defended,
       dodged: !!hit.dodged, crit: !!hit.crit, dodgeMove: !!hit.dodgeMove,
+      skill: hit.skill ? { id: hit.skill.id, name: hit.skill.name } : null,
+      item: hit.item ? { ...hit.item } : null,
       dodgeChance: hit.dodgeChance, critChance: hit.critChance,
       armor: hit.armor, effectiveArmor: hit.effectiveArmor, armorMultiplier: hit.armorMultiplier,
       reduction: hit.reduction, armorPiercing: hit.armorPiercing,
@@ -242,6 +282,7 @@
           const line = `${s.enemy.name} attacks ${s.player.name}. ${s.player.name} slips aside.`;
           pushLog(s, line);
           engine.fire({ type: "combat:dodged", text: line, data: damageData(s.enemy, s.player, hit, before, before, false) }, depth);
+          tickCooldowns(s);
           s.round += 1;
           s.turn = "player";
           return;
@@ -269,6 +310,7 @@
         return;
       }
 
+      tickCooldowns(s);
       s.round += 1;
       s.turn = "player";
     };
@@ -330,7 +372,103 @@
       enemyTurn(depth + 1);
     };
 
-    // Skills and Items are deliberately empty placeholders. They do not spend the turn.
+    const resolveSkillHit = (attacker, defender, skill, random) => {
+      const dodge = dodgeChance(defender.dex);
+      if (dodge > 0 && random() < dodge) {
+        return {
+          dodged: true, crit: false, base: 0, amount: 0, reduction: 0,
+          armor: defender.armor, effectiveArmor: 0, armorPiercing: 0, armorMultiplier: 1,
+          weapon: weaponInHand(attacker), weaponDamage: 0, tooHeavy: false,
+          dodgeChance: dodge, critChance: critChance(attacker.dex), skill
+        };
+      }
+      const weapon = weaponInHand(attacker);
+      const rawBase = Math.max(MIN_DAMAGE, Math.round(attacker.str * Number(skill.multiplier || 1)) + (weapon ? weapon.damage : 0));
+      const crit = critChance(attacker.dex);
+      const critical = crit > 0 && random() < crit;
+      const base = critical ? Math.round(rawBase * CRIT_MULTIPLIER) : rawBase;
+      const armor = Math.max(0, Math.round(Number(defender.armor) || 0));
+      const armorPiercing = clamp((weapon ? weapon.armorPiercing : 0) + Number(skill.armorPiercing || 0), 0, 100);
+      const effectiveArmor = Math.max(0, Math.round(armor * (100 - armorPiercing) / 100));
+      const reduction = Math.min(base, effectiveArmor);
+      return {
+        dodged: false, crit: critical, base, amount: Math.max(0, base - reduction),
+        reduction, armor, effectiveArmor, armorPiercing, armorMultiplier: 1,
+        weapon, weaponDamage: weapon ? weapon.damage : 0, tooHeavy: false,
+        dodgeChance: dodge, critChance: crit, skill
+      };
+    };
+
+    const playerSkill = (skillId, depth) => {
+      const s = S();
+      const skill = SKILL_BY_ID.get(text(skillId));
+      if (!skill) return false;
+      const value = Number(s.player.skills && s.player.skills[skill.skill]) || 0;
+      if (value < Number(skill.minSkill || 0)) return false;
+      if ((Number(s.cooldowns[skill.id]) || 0) > 0) return false;
+      s.defending = false;
+      s.dodging = false;
+      s.cooldowns[skill.id] = Math.max(1, Number(skill.cooldown) || 1);
+
+      const hit = resolveSkillHit(s.player, s.enemy, skill, random);
+      const before = s.enemy.hp;
+      if (hit.dodged) {
+        const line = `${s.enemy.name} dodges ${s.player.name}'s ${skill.name}.`;
+        pushLog(s, line);
+        engine.fire({ type: "combat:dodged", text: line, data: damageData(s.player, s.enemy, hit, before, before, false) }, depth);
+        enemyTurn(depth + 1);
+        return true;
+      }
+      const after = clamp(before - hit.amount, 0, s.enemy.hpMax);
+      hit.amount = before - after;
+      s.enemy.hp = after;
+      const line = damageText(s.player, s.enemy, hit, after, s.enemy.hpMax);
+      pushLog(s, line);
+      engine.fire({ type: "combat:damage", text: line, data: damageData(s.player, s.enemy, hit, before, after, false) }, depth);
+      if (after <= 0) { finish("player", depth + 1); return true; }
+      enemyTurn(depth + 1);
+      return true;
+    };
+
+    const playerItem = (data, depth) => {
+      const s = S();
+      const key = text(data && data.itemId);
+      if (!key || !s.player.items || !(s.player.items[key] > 0)) return false;
+      const effect = data.effect && typeof data.effect === "object" ? data.effect : {};
+      const name = text(effect.name) || key;
+      s.player.items[key] -= 1;
+      if (!s.player.items[key]) delete s.player.items[key];
+      s.defending = false;
+      s.dodging = false;
+      engine.fire({ type: "combat:itemUsed", text: `${s.player.name} uses ${name}.`, data: { key, name, id: s.player.id } }, depth);
+
+      if (effect.kind === "heal") {
+        const amount = Math.max(0, Math.round(Number(effect.heal) || 0));
+        const before = s.player.hp;
+        s.player.hp = clamp(before + amount, 0, s.player.hpMax);
+        const healed = s.player.hp - before;
+        const line = `${s.player.name} uses ${name} and recovers ${healed} HP (${s.player.hp}/${s.player.hpMax}).`;
+        pushLog(s, line);
+        engine.fire({ type: "combat:heal", text: line, data: { targetId: s.player.id, amount: healed, source: "item", key, name } }, depth);
+        enemyTurn(depth + 1);
+        return true;
+      }
+
+      const amount = Math.max(0, Math.round(Number(effect.damage) || 0));
+      if (!amount) return false;
+      const before = s.enemy.hp;
+      const after = clamp(before - amount, 0, s.enemy.hpMax);
+      const dealt = before - after;
+      s.enemy.hp = after;
+      const hit = { dodged: false, crit: false, base: amount, amount: dealt, reduction: 0, armor: s.enemy.armor, effectiveArmor: 0, armorPiercing: 100, armorMultiplier: 1, weapon: null, weaponDamage: 0, tooHeavy: false, dodgeChance: 0, critChance: 0, item: { key, name } };
+      const line = `${s.player.name} uses ${name}. ${s.enemy.name} takes ${dealt} damage (${after}/${s.enemy.hpMax} HP).`;
+      pushLog(s, line);
+      engine.fire({ type: "combat:damage", text: line, data: damageData(s.player, s.enemy, hit, before, after, false) }, depth);
+      if (after <= 0) { finish("player", depth + 1); return true; }
+      enemyTurn(depth + 1);
+      return true;
+    };
+
     const playerUnavailable = (action, depth) => {
       const s = S();
       const line = `${s.player.name} has no ${action.name.toLowerCase()} ready in this duel.`;
@@ -340,6 +478,7 @@
         text: line,
         data: { action: action.id, id: s.player.id, name: s.player.name }
       }, depth);
+      return false;
     };
 
     const mod = {
@@ -407,15 +546,30 @@
         if (action.id === "attack") playerAttack(depth);
         else if (action.id === "block" || action.id === "defend") playerBlock(depth);
         else if (action.id === "dodge") playerDodge(depth);
-        else if (action.id === "skills" || action.id === "items") playerUnavailable(action, depth);
-        else return null;
+        else if (action.id === "skills") {
+          if (data.skillId) playerSkill(data.skillId, depth);
+          else playerUnavailable(action, depth);
+        } else if (action.id === "items") {
+          if (data.itemId) playerItem(data, depth);
+          else playerUnavailable(action, depth);
+        } else return null;
         return s;
+      },
+
+      availableSkills() {
+        const s = S();
+        return usableSkills(s.player, s.cooldowns).map((skill) => ({ ...skill }));
+      },
+
+      availableItems() {
+        return usableItems(S().player);
       },
 
       // Exposed for tests and future UI: the chance tables DEX produces.
       critChance,
       dodgeChance,
-      dodgeMoveChance
+      dodgeMoveChance,
+      skills: SKILLS.map((skill) => ({ ...skill }))
     };
     return mod;
   }

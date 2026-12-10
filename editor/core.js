@@ -28,6 +28,7 @@
 
   function fmt(v, ind, col, force) {
     const one = inline(v);
+    if (isPrimitive(v)) return one;
     if (!force && col + one.length <= WIDTH) return one;
     const next = ind + "  ";
     if (Array.isArray(v)) {

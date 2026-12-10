@@ -174,7 +174,7 @@ const TEST_ACTIONS = [
   assert.equal(slice.locationId, "loc_0002", "travel reloads the destination's actions");
   assert.equal(loadedEvents.length, loadedBeforeTravel + 1);
   assert.deepEqual(slice.actions.map((action) => action.id),
-    ["scout", "scavenge", "rest", "hunt", "travel"], "forest falls back to the default actions");
+    ["forest_scout", "forest_forage", "forest_rest", "forest_hunt", "forest_travel"], "forest uses its own hunting/foraging list");
 
   // An outcome can award equipment; equipment auto-equips it and writes armor.
   act(engine, "location:visited", {
@@ -212,7 +212,7 @@ const TEST_ACTIONS = [
   assert.equal(engine.state.modules.actions.lastAction, null);
   act(engine, "location:visited", { id: "loc_0003", name: "After Reset", biomeKey: "forest" });
   assert.equal(engine.state.modules.actions.actions.length, 5);
-  act(engine, "action:choose", { actionId: "scout" });
+  act(engine, "action:choose", { actionId: "forest_scout" });
   assert.equal(resolvedEvents.length, resolvedBeforeReset + 1, "one resolution after reset");
 
   // Save/load keeps the area, the action list and the last resolution for the UI.
@@ -223,7 +223,7 @@ const TEST_ACTIONS = [
   engine2.load(saved);
   assert.equal(engine2.state.modules.actions.locationName, "After Reset");
   assert.equal(engine2.state.modules.actions.actions.length, 5);
-  assert.equal(engine2.state.modules.actions.lastAction.actionId, "scout");
+  assert.equal(engine2.state.modules.actions.lastAction.actionId, "forest_scout");
   assert.equal(engine2.state.modules.actions.lastAction.timeMinutes, 30);
 
   // Too-short overrides still fall back to the five default actions.

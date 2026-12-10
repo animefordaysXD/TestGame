@@ -2,9 +2,12 @@
 
 `editor.html` is a form-based editor for the game's content: biome events, travel events and
 tuning, equipment items (armor, weapons, types, rarity tiers), area actions, NPC names and
-traits, character creation (backgrounds, origins, focuses), locations and encounters, and the
-static world map. It replaces hand-editing data files and asking an AI to write each entry. It is a tool,
-not a game module: it owns no state and the game does not load it.
+traits, character creation (backgrounds, origins, focuses), character stats/ranks/races/skills,
+stackable items, the bestiary, progression rewards, combat moves/formulas/skills,
+survival/trade/populace tuning, town venues/NPCs/quests, dialogue topics, locations and
+encounters, the static world map and its ASCII place tokens. It replaces hand-editing data
+files and asking an AI to write each entry. It is a tool, not a game module: it owns no state
+and the game does not load it.
 
 ## Using it
 
@@ -75,15 +78,13 @@ biome there when `locations/data.js` gains one.
 ## Not included yet
 
 - No undo; use **Reload from disk** to revert a file.
-- No editing of `statsData.js`, `combat/data.js`, `locations/data.js` or
-  `characters/bodyData.js`; they are used as read-only references (stat names, body parts,
-  biome list, the armor multiplier). Armor items pick their `parts` from the body data, but
+- No editing of `locations/data.js` or `characters/bodyData.js`; they are used as read-only
+  references (biome list, body parts). Armor items pick their `parts` from the body data, but
   the ten-part layout itself has no editor form; add a new content type in `schemas.js` if it
   should become editable.
 - No editing of `CharacterData.behaviorAxes` or `CharacterData.personalities`. They are kept
   untouched when the character file is saved; add form fields in `schemas.js` to edit them.
-- No editor for per-biome action overrides to be created (existing ones appear and are
-  editable), dialogue, the tutorial checklist text, or the game journal. These need their
-  own content types first.
+- No editor for creating per-biome action overrides (existing ones appear and are editable),
+  the tutorial checklist text, or the game journal. These need their own content types first.
 - The folder picker needs Chrome or Edge. It was tested in Node with a mock folder, not in a
   real browser.

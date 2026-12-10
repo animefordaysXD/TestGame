@@ -134,8 +134,8 @@ for (const s of sections) {
   if (s.kind === "list") {
     const fresh = s.newItem(ctx, root);
     assert.ok(fresh && typeof fresh === "object", `${s.id}: newItem builds an entry`);
-    const ids = root.map((x) => x.id || x.key);
-    assert.ok(!ids.includes(fresh.id || fresh.key), `${s.id}: a new entry gets an unused id`);
+    const ids = root.map((x) => x.id || x.key || x.glyph);
+    assert.ok(!ids.includes(fresh.id || fresh.key || fresh.glyph), `${s.id}: a new entry gets an unused id`);
   }
 }
 {

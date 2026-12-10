@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War — Squad Battle Sandbox</title>
+<style>
+  :root {
+    --bg: #0d0b09; --panel: #16110d; --line: #3b2e22; --line-soft: #2a2119;
+    --ink: #d9cbb7; --muted: #94816b; --dim: #6b5a48; --gold: #c9a45e;
+    --gold-soft: #8d6f41; --parchment: #ecdfc6;
+    --player: #9ec5e8; --enemy: #d99a9a; --good: #8fb37a; --warn: #d2a35f; --bad: #c27d7d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    font: 16px/1.55 Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    background:
+      radial-gradient(1100px 600px at 50% -12%, rgba(126, 92, 48, .18), transparent 62%),
+      radial-gradient(900px 500px at 95% 70%, rgba(70, 42, 28, .12), transparent 60%),
+      linear-gradient(180deg, #100d0a, #080706 62%, #0b0907);
+  }
+  h1, h2, h3 { font-weight: 500; letter-spacing: .04em; }
+  h2 { margin: 0 0 8px; font: 600 .66rem/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); }
+  button, select { font: inherit; }
+  button {
+    background: linear-gradient(180deg, #251c14, #15100c); border: 1px solid var(--line);
+    color: var(--ink); padding: 7px 12px; border-radius: 2px; cursor: pointer;
+    font-size: .78rem; letter-spacing: .03em;
+  }
+  button:hover:not(:disabled) { border-color: var(--gold-soft); color: #fff3dd; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: linear-gradient(180deg, #7c5a27, #533a1b); border-color: var(--gold); color: #fff4df; }
+  button.ghost { background: transparent; color: var(--muted); }
+  select { background: #100d0a; color: var(--ink); border: 1px solid var(--line); padding: 6px 8px; border-radius: 2px; width: 100%; }
+  .app { max-width: 1460px; margin: 0 auto; padding: 18px 20px 34px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+    padding: 12px 18px; border: 1px solid #4b3a26; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(36, 28, 20, .97), rgba(13, 10, 8, .98));
+    box-shadow: 0 16px 44px rgba(0, 0, 0, .5);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 250px; }
+  .mark {
+    width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid gold; color: var(--gold); font-size: 1.25rem;
+    background: radial-gradient(circle at 38% 28%, #332619, #0f0b08 72%);
+    box-shadow: 0 0 0 3px #0b0806, inset 0 0 18px rgba(201, 164, 94, .22);
+  }
+  .brand h1 { margin: 0; font-size: 1.1rem; letter-spacing: .18em; text-transform: uppercase; color: #f0e3ca; }
+  .brand p { margin: 0; color: var(--muted); font-size: .72rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
+  .chip { padding: 4px 9px; border: 1px solid rgba(125, 97, 54, .3); border-radius: 2px; background: rgba(0, 0, 0, .22); font-size: .7rem; color: var(--muted); }
+  .chip strong { color: var(--parchment); font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 7px; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; gap: 16px; margin-top: 16px; align-items: start; }
+  .panel {
+    position: relative; border: 1px solid #4b3a26; border-radius: 2px; padding: 14px;
+    background: linear-gradient(180deg, rgba(29, 23, 17, .96), rgba(15, 12, 9, .985));
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .35), inset 0 0 0 2px rgba(176, 138, 79, .06);
+  }
+  .panel::before, .panel::after { content: ""; position: absolute; width: 12px; height: 12px; border: 0 solid var(--gold-soft); opacity: .7; pointer-events: none; }
+  .panel::before { top: 5px; left: 5px; border-width: 1px 0 0 1px; }
+  .panel::after { right: 5px; bottom: 5px; border-width: 0 1px 1px 0; }
+  .map-panel { padding: 12px; overflow: hidden; }
+  .map-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+  .map-head h2 { margin: 0; }
+  .map-head span { color: var(--muted); font-size: .72rem; }
+  .map-scroll { overflow: auto; border: 1px solid var(--line); background: #090806; padding: 8px; }
+  .map-grid { display: grid; grid-template-columns: repeat(var(--cols, 64), var(--cell, 13px)); width: max-content; margin: 0 auto; font: 11px/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; user-select: none; }
+  .cell {
+    width: var(--cell, 13px); height: calc(var(--cell, 13px) + 1px); display: grid; place-items: center; color: #5f5548;
+    cursor: default; border-radius: 1px;
+  }
+  .cell.ground { cursor: crosshair; }
+  .cell.player { color: var(--player); text-shadow: 0 0 6px rgba(158, 197, 232, .35); font-weight: 700; }
+  .cell.enemy { color: var(--enemy); text-shadow: 0 0 6px rgba(217, 154, 154, .3); font-weight: 700; }
+  .cell.selected { background: rgba(201, 164, 94, .3); box-shadow: inset 0 0 0 1px var(--gold); }
+  .cell.order { color: var(--gold); }
+  .map-legend { margin: 8px 0 0; color: var(--dim); font-size: .68rem; font-family: ui-monospace, Consolas, monospace; }
+  .map-legend b { color: var(--gold); }
+  .army { margin-bottom: 14px; }
+  .army-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+  .army-head strong { color: var(--parchment); font-size: .82rem; }
+  .army-head span { color: var(--muted); font-size: .68rem; }
+  .squad {
+    border: 1px solid var(--line-soft); border-left: 2px solid var(--line); padding: 7px 8px;
+    margin-bottom: 6px; cursor: pointer; background: rgba(0, 0, 0, .18); transition: border-color .15s, background .15s;
+  }
+  .squad:hover { border-color: var(--gold-soft); }
+  .squad.selected { border-color: var(--gold); background: rgba(201, 164, 94, .08); }
+  .squad.enemy { border-left-color: #6b3a3a; }
+  .squad.player { border-left-color: #3a5c78; }
+  .squad.routing, .squad.fled, .squad.destroyed { opacity: .55; }
+  .squad-name { display: flex; justify-content: space-between; gap: 8px; color: var(--parchment); font-size: .8rem; }
+  .squad-name em { color: var(--dim); font-style: normal; font-size: .64rem; text-transform: uppercase; letter-spacing: .08em; }
+  .squad-sub { color: var(--dim); font-size: .65rem; margin: 2px 0 5px; }
+  .bar { height: 5px; background: #16110c; border: 1px solid var(--line-soft); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+  .bar i { display: block; height: 100%; width: 100%; }
+  .bar.morale i { background: linear-gradient(90deg, #6d4c22, #d8b26a); }
+  .bar.troops i { background: linear-gradient(90deg, #3d5c78, #8fb3cf); }
+  .bar.fatigue i { background: linear-gradient(90deg, #5d425d, #a17aa1); }
+  .bar-label { display: flex; justify-content: space-between; color: var(--dim); font-size: .6rem; margin-top: 3px; }
+  .detail { border-top: 1px solid var(--line-soft); padding-top: 10px; margin-top: 10px; }
+  .detail h3 { margin: 0 0 4px; color: var(--parchment); font: 600 1rem/1.2 Georgia, serif; }
+  .detail p { margin: 2px 0 7px; color: var(--muted); font-size: .72rem; }
+  .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0; }
+  .order-grid button { padding: 6px 5px; font-size: .68rem; }
+  .order-grid .wide { grid-column: 1 / -1; }
+  .ability-head { margin: 10px 0 5px; color: var(--gold); font: 600 .6rem/1 "Segoe UI", sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+  .ability-list { display: flex; flex-direction: column; gap: 5px; margin: 0 0 8px; }
+  .ability {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    text-align: left; padding: 7px 9px; border-color: rgba(125, 97, 54, .45);
+  }
+  .ability strong { color: #ecdfc6; font-size: .72rem; font-weight: 500; }
+  .ability span { color: var(--dim); font-size: .62rem; white-space: nowrap; }
+  .ability.ready { border-color: var(--gold-soft); }
+  .ability.cooling { opacity: .55; }
+  .ability.targeting { border-color: var(--gold); background: rgba(201, 164, 94, .12); }
+  .buff-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+  .buff { color: #d8b26a; border: 1px solid rgba(201, 164, 94, .4); border-radius: 10px; padding: 1px 7px; font-size: .6rem; }
+  .formation-line { display: flex; gap: 6px; align-items: center; margin: 7px 0; }
+  .formation-line label { color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; border-top: 1px solid var(--line-soft); }
+  .log li { padding: 5px 0; border-bottom: 1px dashed rgba(125, 97, 54, .18); color: var(--muted); font-size: .7rem; line-height: 1.4; }
+  .log time { color: var(--dim); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .result { border: 1px solid var(--gold); border-radius: 2px; background: rgba(176, 138, 79, .09); padding: 9px 10px; margin-bottom: 10px; }
+  .result h3 { margin: 0 0 3px; color: var(--gold); font: 600 .78rem/1.2 "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+  .result p { margin: 0; color: var(--parchment); font-size: .76rem; }
+  .hint { color: var(--dim); font-size: .68rem; margin: 8px 0 0; }
+  .hidden { display: none !important; }
+  @media (max-width: 1180px) {
+    .layout { grid-template-columns: 250px minmax(0, 1fr); }
+    .right { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-items: start; }
+    .chips { order: 3; flex-basis: 100%; }
+    .toolbar { margin-left: auto; }
+    .map-grid { --cell: 10px; font-size: 9px; }
+  }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .right { grid-template-columns: 1fr; }
+    .brand { min-width: 0; }
+    .toolbar { width: 100%; }
+    .map-grid { --cell: 8px; font-size: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="mark">⚔</span>
+      <div><h1>War</h1><p>Squad battle sandbox · independent module</p></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="toolbar">
+      <button id="newBattle" class="primary">New battle</button>
+      <button id="begin">Begin</button>
+      <button id="step">Advance 5s</button>
+      <button id="auto">Auto play</button>
+      <button id="resolve">Auto-resolve</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      <h2>Armies</h2>
+      <div id="rosters"></div>
+    </aside>
+
+    <section class="panel map-panel">
+      <div class="map-head">
+        <div><h2 id="battleName">Battle</h2><span id="battleBrief"></span></div>
+        <span id="mapMeta"></span>
+      </div>
+      <div class="map-scroll"><div id="field" class="map-grid"></div></div>
+      <p class="map-legend"><b>@</b> you · <b>+</b> ordered point · click a squad to select, then click ground to advance there</p>
+    </section>
+
+    <aside class="panel right">
+      <div>
+        <h2>Orders</h2>
+        <div id="detail"></div>
+      </div>
+      <div>
+        <h2>Battle log</h2>
+        <div id="resultBox" class="result hidden"></div>
+        <ol id="log" class="log"></ol>
+        <p class="hint" id="hint">Begin the battle to issue orders.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script src="war/data.js"></script>
+<script src="war/war.js"></script>
+<script>
+(() => {
+  "use strict";
+  const engine = new Engine({ seed: 20261207, tickMinutes: 1 });
+  const war = createWarModule();
+  engine.register(war);
+
+  const $ = (id) => document.getElementById(id);
+  const PRESET = (window.WarData.battles && WarData.battles[0] && WarData.battles[0].key) || "";
+  let selected = null;
+  let targetingAbility = null;
+  let abilityNotice = null;
+  let autoTimer = null;
+
+  const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const pct = (value, max) => Math.max(0, Math.min(100, Math.round((value / Math.max(1, max)) * 100)));
+
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    $("auto").textContent = "Auto play";
+  }
+
+  function startBattle() {
+    stopAuto();
+    selected = null;
+    targetingAbility = null;
+    abilityNotice = null;
+    engine.flush();
+    war.start({ battle: PRESET });
+    engine.flush();
+    render();
+  }
+
+  function selectedSquad(status) {
+    return selected ? status.squads.find((squad) => squad.id === selected) || null : null;
+  }
+
+  function blockCells(squad) {
+    const w = squad.block.width, h = squad.block.height;
+    const cells = [];
+    const x0 = Math.round(squad.x), y0 = Math.round(squad.y);
+    for (let dy = -Math.floor(h / 2); dy <= Math.floor(h / 2); dy++) {
+      for (let dx = -Math.floor(w / 2); dx <= Math.floor(w / 2); dx++) cells.push({ x: x0 + dx, y: y0 + dy });
+    }
+    return cells;
+  }
+
+  function renderMap(status) {
+    const field = $("field");
+    field.innerHTML = "";
+    field.style.setProperty("--cols", status.width);
+    const terrain = (window.WarData.terrain || []).find((entry) => entry.key === status.terrain) || { glyph: ".", name: status.terrain };
+    const squares = new Map();
+    for (const squad of status.squads) {
+      if (squad.status === "destroyed" || squad.status === "fled") continue;
+      for (const cell of blockCells(squad)) {
+        if (cell.x < 0 || cell.y < 0 || cell.x >= status.width || cell.y >= status.height) continue;
+        squares.set(cell.x + "," + cell.y, squad);
+      }
+    }
+    const squadByUnit = new Map((window.WarData.units || []).map((unit) => [unit.key, unit]));
+    const orderPoint = selectedSquad(status) && selectedSquad(status).order.type === "advance"
+      && selectedSquad(status).order.x !== null && selectedSquad(status).order.y !== null
+      && Number.isFinite(Number(selectedSquad(status).order.x))
+      ? { x: Math.round(selectedSquad(status).order.x), y: Math.round(selectedSquad(status).order.y) }
+      : null;
+
+    for (let y = 0; y < status.height; y++) {
+      for (let x = 0; x < status.width; x++) {
+        const cell = document.createElement("span");
+        cell.className = "cell";
+        cell.dataset.x = x; cell.dataset.y = y;
+        const squad = squares.get(x + "," + y);
+        if (squad) {
+          const unit = squadByUnit.get(squad.unit) || { glyph: "?" };
+          cell.textContent = squad.side === "player" ? String(unit.glyph).toUpperCase() : String(unit.glyph).toLowerCase();
+          cell.classList.add(squad.side);
+          cell.classList.add("ground");
+          if (squad.id === selected) cell.classList.add("selected");
+          cell.title = `${squad.name} · ${squad.soldiers}/${squad.initialSoldiers} · ${squad.status}`;
+        } else if (orderPoint && orderPoint.x === x && orderPoint.y === y) {
+          cell.textContent = "+";
+          cell.classList.add("order", "ground");
+          cell.title = "Ordered point";
+        } else {
+          cell.textContent = terrain.glyph || ".";
+          cell.classList.add("ground");
+          cell.title = `${terrain.name || status.terrain} · ${x},${y}`;
+        }
+        field.append(cell);
+      }
+    }
+  }
+
+  function bar(kind, value, max, label) {
+    const width = pct(value, max);
+    return `<div class="bar ${kind}"><i style="width:${width}%"></i></div>
+      <div class="bar-label"><span>${esc(label)}</span><span>${esc(value)} / ${esc(max)}</span></div>`;
+  }
+
+  function squadCard(squad) {
+    const unit = (window.WarData.units || []).find((entry) => entry.key === squad.unit) || { name: squad.unit };
+    return `<div class="squad ${squad.side} ${squad.status} ${squad.id === selected ? "selected" : ""}" data-squad="${esc(squad.id)}">
+      <div class="squad-name"><span>${esc(squad.name)}</span><em>${esc(unit.name || squad.unit)}</em></div>
+      <div class="squad-sub">${esc(squad.status)} · ${esc(squad.formation)} · ${esc(squad.order.type)}${squad.ammo ? ` · ammo ${squad.ammo}` : ""}${squad.buffs && squad.buffs.length ? ` · ${esc(squad.buffs.map((buff) => buff.name).join(", "))}` : ""}</div>
+      ${bar("troops", squad.soldiers, squad.initialSoldiers, "soldiers")}
+      ${bar("morale", squad.morale, 100, "morale")}
+      ${bar("fatigue", squad.fatigue, 100, "fatigue")}
+    </div>`;
+  }
+
+  function renderRosters(status) {
+    const side = (key) => status.squads.filter((squad) => squad.side === key);
+    const army = (key, title) => {
+      const list = side(key);
+      const soldiers = list.reduce((sum, squad) => sum + squad.soldiers, 0);
+      const formed = list.filter((squad) => squad.status === "formed").length;
+      return `<div class="army">
+        <div class="army-head"><strong>${esc(title)}</strong><span>${soldiers} men · ${formed}/${list.length} formed</span></div>
+        ${list.map(squadCard).join("")}
+      </div>`;
+    };
+    $("rosters").innerHTML =
+      `<div class="army-head"><strong>${esc(status.sides.player.name)}</strong><span>morale ${esc(status.sides.player.morale)}</span></div>
+       ${side("player").map(squadCard).join("")}
+       <div class="army-head" style="margin-top:14px"><strong>${esc(status.sides.enemy.name)}</strong><span>morale ${esc(status.sides.enemy.morale)}</span></div>
+       ${side("enemy").map(squadCard).join("")}`;
+  }
+
+  function renderDetail(status) {
+    const squad = selectedSquad(status);
+    const box = $("detail");
+    if (!squad) {
+      box.innerHTML = `<p class="hint">No squad selected. Click a friendly squad on the map or in the roster.</p>`;
+      return;
+    }
+    const unit = (window.WarData.units || []).find((entry) => entry.key === squad.unit) || {};
+    const canOrder = (status.phase === "fighting" || status.phase === "deployment") && squad.status === "formed" && squad.side === "player";
+    const canAbility = status.phase === "fighting" && squad.status === "formed" && squad.side === "player";
+    const formations = (window.WarData.formations || []).map((formation) =>
+      `<option value="${esc(formation.key)}" ${formation.key === squad.formation ? "selected" : ""}>${esc(formation.name)}</option>`).join("");
+    const abilities = (squad.abilities || []).map((ability) => {
+      const active = targetingAbility && targetingAbility.key === ability.key;
+      const state = ability.remaining > 0 ? `${ability.remaining} ticks` : "Ready";
+      return `<button class="ability ${ability.remaining > 0 ? "cooling" : "ready"} ${active ? "targeting" : ""}"
+        data-ability="${esc(ability.key)}" title="${esc(ability.description)}"
+        ${canAbility && ability.remaining <= 0 ? "" : "disabled"}>
+        <strong>${esc(ability.name)}</strong><span>${esc(state)}</span>
+      </button>`;
+    }).join("");
+    const buffs = (squad.buffs || []).map((buff) =>
+      `<span class="buff">${esc(buff.name)} ${esc(buff.remaining)}</span>`).join("");
+    box.innerHTML = `
+      <div class="detail">
+        <h3>${esc(squad.name)}</h3>
+        <p>${esc(unit.name || squad.unit)} · ${esc(squad.status)} · ${squad.soldiers}/${squad.initialSoldiers} men${squad.ammo ? ` · ${squad.ammo} volleys` : ""}</p>
+        ${bar("troops", squad.soldiers, squad.initialSoldiers, "soldiers")}
+        ${bar("morale", squad.morale, 100, "morale")}
+        ${bar("fatigue", squad.fatigue, 100, "fatigue")}
+        ${buffs ? `<div class="buff-list">${buffs}</div>` : ""}
+        <div class="formation-line"><label for="formation">Formation</label>
+          <select id="formation" ${canOrder ? "" : "disabled"}>${formations}</select></div>
+        <div class="order-grid">
+          <button data-order="advance" ${canOrder ? "" : "disabled"}>Advance</button>
+          <button data-order="hold" ${canOrder ? "" : "disabled"}>Hold</button>
+          <button data-order="charge" ${canOrder ? "" : "disabled"}>Charge</button>
+          <button data-order="volley" ${canOrder && unit.range > 0 ? "" : "disabled"}>Volley</button>
+          <button data-order="fallback" class="wide" ${canOrder ? "" : "disabled"}>Fall back</button>
+        </div>
+        ${abilities ? `<div class="ability-head">Abilities</div><div class="ability-list">${abilities}</div>` : ""}
+        <p class="hint">${targetingAbility ? `Click an enemy squad to cast ${esc(targetingAbility.name)}.` : "Click ground on the map to order an advance to that point."}</p>
+      </div>`;
+    const formation = $("formation");
+    if (formation) formation.onchange = () => { war.formation(squad.id, formation.value); engine.flush(); render(); };
+    for (const button of box.querySelectorAll("[data-order]")) {
+      button.onclick = () => { war.order(squad.id, button.dataset.order); engine.flush(); render(); };
+    }
+    for (const button of box.querySelectorAll("[data-ability]")) {
+      button.onclick = () => {
+        const ability = (squad.abilities || []).find((entry) => entry.key === button.dataset.ability);
+        if (!ability) return;
+        if (ability.target === "enemy") {
+          targetingAbility = targetingAbility && targetingAbility.key === ability.key
+            ? null : { key: ability.key, name: ability.name };
+          abilityNotice = null;
+          render();
+          return;
+        }
+        if (war.ability(squad.id, ability.key)) { abilityNotice = null; engine.flush(); render(); }
+      };
+    }
+  }
+
+  function renderLog(status) {
+    const result = status.result;
+    const box = $("resultBox");
+    if (result) {
+      box.classList.remove("hidden");
+      const winner = result.winner === "draw" ? "Draw" : result.winner === "player" ? status.sides.player.name : status.sides.enemy.name;
+      box.innerHTML = `<h3>${esc(winner)}</h3><p>${esc(result.reason)} · tick ${esc(result.tick)} · ${esc(result.player.lost)} / ${esc(result.enemy.lost)} losses</p>`;
+    } else {
+      box.classList.add("hidden");
+    }
+    $("log").innerHTML = status.log.slice().reverse().map((entry) => `<li><time>${esc(entry.tick)}</time>${esc(entry.text)}</li>`).join("") || `<li>No events yet.</li>`;
+  }
+
+  function renderChips(status) {
+    const phase = status.phase === "idle" ? "idle" : status.phase;
+    $("chips").innerHTML = `
+      <span class="chip"><strong>${esc(status.name || "No battle")}</strong></span>
+      <span class="chip">${esc(phase)} · tick <strong>${esc(status.tick)}</strong></span>
+      <span class="chip">player morale <strong>${esc(status.sides.player.morale)}</strong></span>
+      <span class="chip">enemy morale <strong>${esc(status.sides.enemy.morale)}</strong></span>`;
+    $("mapMeta").textContent = `${status.width}×${status.height} · ${status.tickSeconds}s ticks`;
+    $("battleName").textContent = status.name || "Battle";
+    const preset = (window.WarData.battles || []).find((battle) => battle.key === status.battleKey);
+    $("battleBrief").textContent = preset ? preset.brief : "";
+  }
+
+  function render() {
+    const status = war.status();
+    renderChips(status);
+    renderRosters(status);
+    renderMap(status);
+    renderDetail(status);
+    renderLog(status);
+    $("begin").disabled = status.phase !== "deployment";
+    $("step").disabled = status.phase !== "fighting";
+    $("resolve").disabled = status.phase !== "fighting" && status.phase !== "deployment";
+    $("hint").textContent = abilityNotice
+      ? abilityNotice
+      : targetingAbility
+      ? `Choose an enemy squad for ${targetingAbility.name}.`
+      : status.phase === "deployment" ? "Deploy, then begin. Enemy squads already have orders."
+      : status.phase === "fighting" ? "Select a squad, issue an order or use an ability, then advance or auto-play."
+      : status.phase === "ended" ? "The battle is over. Start a new one or reset."
+      : "No battle. Press New battle.";
+  }
+
+  $("field").addEventListener("click", (event) => {
+    const cell = event.target.closest("[data-x]");
+    if (!cell) return;
+    const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
+    const status = war.status();
+    let hit = null;
+    for (const squad of status.squads) {
+      if (squad.status === "destroyed" || squad.status === "fled") continue;
+      const inside = blockCells(squad).some((point) => point.x === x && point.y === y);
+      if (inside) { hit = squad; break; }
+    }
+    if (targetingAbility && hit) {
+      if (hit.side === "enemy" && selected) {
+        if (war.ability(selected, targetingAbility.key, { targetId: hit.id })) {
+          targetingAbility = null;
+          abilityNotice = null;
+          engine.flush();
+          render();
+          return;
+        }
+        abilityNotice = `${targetingAbility.name} cannot reach ${hit.name}. Move closer, then try again.`;
+        render();
+        return;
+      }
+      targetingAbility = null;
+      abilityNotice = null;
+    }
+    if (hit) { selected = hit.id; targetingAbility = null; abilityNotice = null; render(); return; }
+    if (targetingAbility) return;
+    const selectedUnit = selected ? status.squads.find((squad) => squad.id === selected) : null;
+    if (selectedUnit && selectedUnit.side === "player" && status.phase === "fighting") {
+      war.order(selected, "advance", { x, y });
+      engine.flush();
+      render();
+    }
+  });
+
+  $("rosters").addEventListener("click", (event) => {
+    const card = event.target.closest("[data-squad]");
+    if (!card) return;
+    selected = card.dataset.squad;
+    targetingAbility = null;
+    abilityNotice = null;
+    render();
+  });
+
+  $("newBattle").onclick = startBattle;
+  $("begin").onclick = () => { war.begin(); engine.flush(); render(); };
+  $("step").onclick = () => { war.advance(1); engine.flush(); render(); };
+  $("resolve").onclick = () => { stopAuto(); war.autoResolve(); engine.flush(); render(); };
+  $("reset").onclick = () => { stopAuto(); selected = null; targetingAbility = null; abilityNotice = null; war.clear(); engine.flush(); render(); };
+  $("auto").onclick = () => {
+    if (autoTimer) { stopAuto(); return; }
+    if (war.status().phase === "deployment") war.begin();
+    $("auto").textContent = "Pause";
+    autoTimer = setInterval(() => {
+      const status = war.advance(1);
+      engine.flush();
+      if (status.phase === "ended") stopAuto();
+      render();
+    }, 420);
+  };
+
+  startBattle();
+})();
+</script>
+</body>
+</html>

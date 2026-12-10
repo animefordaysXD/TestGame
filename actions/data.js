@@ -145,5 +145,65 @@ window.LocationActionsData = {
       "travelText": "You break camp and set out; the road may have other plans."
     }
   ],
-  "biomes": {}
+  "biomes": {
+    "forest": [
+      {
+        "id": "forest_scout",
+        "name": "Scout the wood",
+        "description": "Read the trails and the birds.",
+        "timeMinutes": 30,
+        "costs": [{ "stat": "hpCurrent", "delta": -4 }],
+        "outcomes": [
+          { "id": "forest_scout_tracks", "name": "Fresh tracks", "weight": 2, "text": "You find wolf tracks and a goblin trail crossing the same clearing.", "effects": [{ "stat": "dex", "delta": 1 }] },
+          { "id": "forest_scout_herbs", "name": "Herb patch", "weight": 1, "text": "You mark a patch of useful herbs for later.", "effects": [], "supplies": { "rations": 0, "water": 1 } },
+          { "id": "forest_scout_nothing", "name": "Quiet trees", "weight": 2, "text": "The wood keeps its secrets today.", "effects": [] }
+        ]
+      },
+      {
+        "id": "forest_forage",
+        "name": "Forage",
+        "description": "Search for water, berries and edible roots.",
+        "timeMinutes": 45,
+        "costs": [{ "stat": "hpCurrent", "delta": -3 }],
+        "outcomes": [
+          { "id": "forest_forage_water", "name": "A clean stream", "weight": 2, "text": "You fill your waterskin at a cold stream.", "effects": [], "supplies": { "rations": 0, "water": 1 } },
+          { "id": "forest_forage_food", "name": "Roots and berries", "weight": 2, "text": "You gather enough food for a day on the road.", "effects": [], "supplies": { "rations": 1, "water": 0 } },
+          { "id": "forest_forage_nothing", "name": "Nothing edible", "weight": 2, "text": "Everything you find is bitter or already stripped.", "effects": [] }
+        ]
+      },
+      {
+        "id": "forest_rest",
+        "name": "Rest under the trees",
+        "description": "Catch your breath with your back to a trunk.",
+        "timeMinutes": 60,
+        "costs": [],
+        "outcomes": [
+          { "id": "forest_rest_deep", "name": "A deep rest", "weight": 1, "text": "You wake with the light changed and your limbs steadier.", "effects": [{ "stat": "hpCurrent", "delta": 15 }] },
+          { "id": "forest_rest_light", "name": "A short rest", "weight": 2, "text": "You sit a while and listen to the wood.", "effects": [{ "stat": "hpCurrent", "delta": 6 }] }
+        ]
+      },
+      {
+        "id": "forest_hunt",
+        "name": "Hunt",
+        "description": "Track game through the undergrowth.",
+        "timeMinutes": 90,
+        "costs": [{ "stat": "hpCurrent", "delta": -8 }],
+        "outcomes": [
+          { "id": "forest_hunt_game", "name": "A clean kill", "weight": 2, "text": "You bring down a hare and dress it before the flies find it.", "effects": [], "supplies": { "rations": 2, "water": 0 } },
+          { "id": "forest_hunt_wolf", "name": "Wolf scent", "weight": 1, "text": "You find a fresh kill and decide not to stay for the owner.", "effects": [{ "stat": "hpCurrent", "delta": -3 }], "supplies": { "rations": 1, "water": 0 } },
+          { "id": "forest_hunt_nothing", "name": "No game", "weight": 2, "text": "The wood is empty of anything worth carrying home.", "effects": [] }
+        ]
+      },
+      {
+        "id": "forest_travel",
+        "name": "Travel",
+        "description": "Set out for another location; the journey can be interrupted.",
+        "timeMinutes": 30,
+        "costs": [{ "stat": "hpCurrent", "delta": -5 }],
+        "outcomes": [],
+        "requiresDestination": true,
+        "travelText": "You leave the trees and take the next road."
+      }
+    ]
+  }
 };

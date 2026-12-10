@@ -16,6 +16,8 @@ window.GameData = {
     "abandoned_shack": "The shack leans into the wind. Its door hangs open, and something small moves in the dark beyond it.",
     "greywatch_village": "Greywatch Village is a huddle of timber, smoke and muddy lanes. Farmers, carters and a few hard-eyed strangers share the road.",
     "hunters_guild": "A low hall of antlers, oiled leather and hanging pelts. Hunters come here to trade trophies, argue over trails and take the guild's coin.",
+    "greywatch_blacksmith": "Sparks jump across the stone floor. Kaldra's hammer falls in a steady rhythm, and the heat rolls out into the lane.",
+    "greywatch_market": "Awnings and handcarts crowd the square. Prices rise and fall with the rumour of the day, and Mira's ledger misses nothing.",
     "greywatch_backstreets": "The lane narrows between leaning walls. Wash-water runs in the gutter, doors are barred early, and someone is always watching from a doorway.",
     "old_stone_road": "The old stone road runs out of the village and into the hills. Weeds split the paving, and the wind carries no sound of company.",
     "whispering_wood": "The trees close over the path. Somewhere ahead, branches shift without wind.",

@@ -2,20 +2,23 @@
 
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
-**Last updated:** 2026-11-24
-**Current spec:** `ENGINE_SPEC.md` v1.12
-**Status:** playable dark medieval game page. The character creator is the landing screen;
-creating a character starts them in Greywatch Village. The game page has a HUD, journal,
-scene text, area actions, a map of roads, spawned hostiles with turn-based combat, an
-inventory, and a chronicle. The old all-panels sandbox is `debug.html`. The game module
-tracks visited sites, victories/defeats and a gated five-objective journal. Underneath are a
-data-driven creator, static authored map with procedural landmark interiors, hostility-driven
-biome events and encounters, body-part equipment and rarity tiers, timed travel, save files,
-a status tree and a content editor.
+**Last updated:** 2026-12-06
+**Current spec:** `ENGINE_SPEC.md` v1.14
+**Status:** playable dark medieval game page with a redesigned candlelit/parchment UI. The
+character creator is the landing screen; creating a character starts them in Greywatch
+Village. The page now shows a portrait/character column, central scene and actions,
+quests/roads/known-places column and a full-width chronicle. Underneath: levels with
+F-S power ranks and rank-scaled XP, manual stat points, trained combat skills and battle
+items, wild wolf/goblin farming in Whispering Wood, Greywatch's tavern/forge/market/guild/
+backstreets, NPC memory mirrors, a static authored map with procedural landmark interiors,
+hostility-driven events and encounters, body-part equipment, timed travel, save files, a
+status tree and a content editor. A separate `war/` module adds deterministic squad battles
+with an ASCII command page (`war.html`); it is not registered in the main game.
 
 This file is the starting point for a new AI session. Read it first, then `README.md`,
-`DESIGN.md` (what the game is and why), `ENGINE_SPEC.md` and `MODULES.md` (the per-module
-map and adjustment guide). `IDEAS.md` is the running list of ideas that are not decisions.
+`DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `ENGINE_SPEC.md` and
+`MODULES.md` (the per-module map and adjustment guide). `IDEAS.md` is the running list of
+ideas that are not decisions.
 
 ## Clone
 
@@ -60,6 +63,22 @@ Tests currently cover:
 - `test/locations-disk.test.cjs` — Locations folder mirror using an in-memory mock.
 - `test/map.test.cjs` — static sites and authored routes, idempotent `map:load`,
   `map:generated`, procedural landmark interiors, seed determinism, save/load and reset.
+- `test/ascii-map.test.cjs` — grid padding, place tokens, current/adjacent resolution.
+- `test/town.test.cjs` — venues, gold services, room rental/sleep, dialogue, quests,
+  backstreet trouble, caravan-road objectives, save/load.
+- `test/dialogue.test.cjs` — personality voices, weighted topics, relation reactions.
+- `test/trade.test.cjs` — stock, buying gear/supplies/consumables, selling, prices.
+- `test/survival.test.cjs` — decay, eat/drink/rest, starvation, resupply, save/load.
+- `test/populace.test.cjs` — site spawns, roles, levels/relations, clearing.
+- `test/progression.test.cjs` — rank bands and multipliers, kill XP formula, XP curve,
+  level-ups, manual stat points, quest XP, save/load.
+- `test/items.test.cjs` — stack counts, healing use, battle-item consumption, save/load.
+- `test/bestiary.test.cjs` — Whispering Wood spawns, mob races/levels, kill loot/XP and
+  site clearing.
+- `test/memory.test.cjs` — NPC memory counters/history and the per-NPC `.memory.json`
+  mirror.
+- `test/war.test.cjs` — squad setup, orders/formations, movement, volleys, melee, morale,
+  army abilities/cooldowns/buffs, auto-resolve, deterministic replay and save/load.
 - `test/characters.test.cjs` — 30 personality archetypes (unique ids/names, five valid
   non-opposite traits, 0-100 behavior axes), NPC base stats, relations/levels,
   deterministic generation, save/clear, reset, legacy saves without stats or
@@ -87,7 +106,8 @@ Tests currently cover:
 - `test/travel.test.cjs` — 5-minute checks, event pause/resume, effects, distance
   persistence, duration rounding, cancel, reset, save/load.
 - `test/combat.test.cjs` — player-first turns, attack damage, weapon damage and armor
-  piercing, Strength gating, defend/armor, lethal hits, invalid actions, reset, save/load.
+  piercing, Strength gating, defend/armor, trained skills/cooldowns, lethal hits, invalid
+  actions, reset, save/load.
 - `test/encounters.test.cjs` — hostility spawn bands, relation/level scaling, source-tagged
   clearing, winning vs losing loot, drop chance/rarity bands, reset, save/load.
 - `test/save.test.cjs` — capture, exact restore, JSON round-trip, legacy v0 migration,
@@ -116,7 +136,8 @@ Tests currently cover:
 - Keep State slices JSON-safe. Never cache a slice object; `load()` replaces the state.
 - **Save files:** register every module in `buildEngine(opts)` in `index.html`. The same factory
   builds the live world and the fresh baseline for `GameSave.capture()` / `restore()`; a missing
-  module makes exported saves incomplete and imports lossy.
+  module makes exported saves incomplete and imports lossy. The standalone `war` module is the
+  deliberate exception: it is registered by `war.html` and `test/war.test.cjs`, not by the game.
 
 ## Git workflow
 
@@ -128,19 +149,23 @@ Tests currently cover:
 
 | module | state slice | current behavior |
 |---|---|---|
-| `characters` | `nextId`, `named{}`, `temp{}` | NPC generator with personality, behavior, relation, level and base stats; Named NPC / Temporary Spawn |
-| `mainCharacter` | `character` | one player character, profile image, base stats, optional starting-build metadata, JSON mirror |
+| `characters` | `nextId`, `named{}`, `temp{}` | NPC generator with race, personality, behavior, relation, level, base stats and memory; Named NPC / Temporary Spawn |
+| `mainCharacter` | `character` | one player character, profile image, base stats, XP/level/stat points, gold, optional starting-build metadata, JSON mirror |
 | `creator` | `lastCreated` | data-driven background/origin/focus choices that set starting stats and equipment |
 | `equipment` | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; rarity tiers; sums worn armor into the character stat |
-| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `winner*`, `log[]` | five-move rules: Attack, Skills (empty), Dodge, Block, Items (empty); STR damage, DEX crit/dodge |
+| `combat` | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `cooldowns{}`, `winner*`, `log[]` | five-move rules: Attack, trained Skills, Dodge, Block, battle Items; STR damage, DEX crit/dodge |
 | `locations` | `seed`, `createdAt`, `nextId`, `locations{}` (with `connections[]`), `currentId` | procedural locations with hostility/level, travel graph, visit rolls, JSON mirror |
 | `encounters` | `enemies{}`, `lastVisit`, `lastLoot` | hostility-scaled hostile spawns on visit and hostility-scaled loot on a winning fight |
 | `map` | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | static authored world: loads sites/routes once and generates procedural landmark interiors on first visit |
-| `town` | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venue services, gold, room rental/sleep, dialogue and kill/visit/talk quests |
+| `town` | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venue services, gold, room rental/sleep, dialogue, kill/visit/talk quests and the caravan road |
 | `survival` | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | time decay, eat/drink/rest, starvation damage, supplies |
+| `items` | `counts{}` | stackable consumables/materials, healing use and duel item spend |
+| `bestiary` | `lastVisit`, `lastKill` | wild mob spawn tables and kill loot (wolves/goblins) |
+| `progression` | none (XP on mainCharacter) | kill/quest XP with race base XP and power-rank multipliers |
+| `war` (standalone) | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | deterministic squad battles: formations, morale, volleys, charges, army abilities, routs, auto-resolve; not registered in the main game |
 | `dialogue` | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality/behavior voices, weighted lines, relation tone |
-| `trade` | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply stock, buy/sell |
-| `populace` | `lastVisit` | procedural villagers/pilgrims/hunters/outlaws at the three playable sites |
+| `trade` | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply/consumable stock, buy/sell |
+| `populace` | `lastVisit` | procedural villagers/pilgrims/hunters/outlaws at the playable sites |
 | `tutorial` | `started`, `steps{}`, `updatedAtTick`, `completedAtTick` | persistent opening checklist: create, arrive, first action, reach the tavern |
 | `game` | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, actions/victories/defeats | journal, exploration record and fight count for the game page |
 | `actions` | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | five area actions with costs, outcomes, time and route-aware Travel |
@@ -188,11 +213,12 @@ directly; see the content-editor section below.
 
 ### Town, gold and quests
 
-- Three town sites hang off `greywatch_village`: `broken_wheel` (tavern),
-  `hunters_guild` and `greywatch_backstreets`, each one league away.
+- Five town sites hang off `greywatch_village`: `broken_wheel` (tavern), `hunters_guild`,
+  `greywatch_backstreets`, `greywatch_blacksmith` (Kaldra's Forge) and `greywatch_market`,
+  each one league away. Halvard waits on the Old Stone Road for the caravan-road quest.
 - `town/data.js` holds venues, services, NPC dialogue and quests. `town/town.js` owns
-  `town` and exposes `venueView`, `service`, `talk`, `topic`, `acceptQuest` and
-  `turnInQuest`.
+  `town` and exposes `venueView`, `service`, `talk`, `topic`, `acceptQuest`, `turnInQuest`
+  and `enemiesFor`.
 - Gold is `character.gold` (default `MainCharacterData.startingGold` = 25).
   `mainCharacter` exposes `gold()`, `addGold`, `spendGold`, `restoreHp`, `trainSkill` and
   `adjustReputation`; the town uses them for rent, sleep and rewards.
@@ -201,15 +227,17 @@ directly; see the content-editor section below.
 - **Look for trouble** at the backstreets clears old `backstreets` spawns, then spawns
   1-3 level 1-2 bandits as Temporary Spawn. They appear under Threats and are matched to
   the bandit bounty by spawn source.
-- Quests live in `town/data.js`; `kill` uses spawn metadata, `visit` uses the map site and
-  `talk` uses the NPC id. Turn-in at the quest site grants gold, reputation and skill
-  points.
+- Quests live in `town/data.js`; `kill` uses spawn metadata (including race), `visit` uses
+  the map site and `talk` uses the NPC id. Turn-in at the quest site grants gold, reputation
+  and skill points. Shipped quests: bandit bounty, hunter trial, Garrick errand, Goblin Iron,
+  Pelts for the Market and Scout the Caravan Road.
 
 ### Duels (inline)
 
-- The combat module is the rules engine and exposes five moves: `attack`, `skills`
-  (placeholder), `dodge`, `block`, `items` (placeholder). `defend` is a legacy alias for
-  `block`.
+- The combat module is the rules engine and exposes five moves: `attack`, `skills`,
+  `dodge`, `block`, `items`. `defend` is a legacy alias for `block`. Skills require a
+  trained weapon skill and go on cooldown; items come from the combat snapshot and are
+  consumed from the items module.
 - Choosing **Fight** fires `combat:start` in the main engine and shows a full-screen overlay
   in `index.html`. No new tab or popup is opened.
 - The overlay renders both HP bars, the five moves (keys 1-5), round/turn, log and result.
@@ -230,7 +258,7 @@ directly; see the content-editor section below.
 - `populace` spawns 1-2 procedural people at Greywatch Village, Old Stone Road and
   Whispering Wood on visit, then clears them on the next visit. The People panel merges
   authored town NPCs and these generated locals with Converse/Trade/Attack.
-- `GAMELOOP.md` sketches the intended loop and the three playable locations.
+- `GAMELOOP.md` sketches the intended loop and the playable locations (village, old road, wood, marsh).
 
 ### Game page and debug split
 
@@ -316,7 +344,8 @@ directly; see the content-editor section below.
 - The quicker combatant moves first (equal DEX favours the player). **Attack** deals STR
   damage plus the equipped weapon's damage (when STR meets its requirement); DEX above the
   baseline adds crit and dodge. A surviving enemy immediately counterattacks. **Block**
-  braces, **Dodge** tries to avoid the next attack, and Skills/Items are placeholders.
+  braces, **Dodge** tries to avoid the next attack, **Skills** use trained weapon moves with
+  cooldowns, and **Items** spend a carried battle consumable.
 - `combat:damage` is applied to the real main/NPC slices by their modules; `combat:dodged`
   carries no damage. Lethal player hits skip the counterattack; 0 HP ends the fight with
   `combat:ended`.

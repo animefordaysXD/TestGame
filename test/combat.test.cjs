@@ -25,12 +25,15 @@ const snap = (character, weapon = null) => ({
   str: character.stats.str,
   dex: character.stats.dex,
   armor: character.stats.armor,
+  skills: character.skills ? { ...character.skills } : {},
+  items: {},
   weapon
 });
 
 const ACTION_IDS = CombatData.actions.map((action) => action.id);
 assert.deepEqual(ACTION_IDS, ["attack", "skills", "dodge", "block", "items"], "five duel moves are defined");
 assert.ok(CombatData.dodge && CombatData.dodge.baseChance > 0, "the Dodge move has a chance table");
+assert.ok(Array.isArray(CombatData.skills) && CombatData.skills.length >= 2, "trained combat skills are defined");
 
 function makeWorld(seed) {
   const engine = new Engine({ seed, tickMinutes: 10 });
@@ -180,6 +183,26 @@ function state(world) { return world.engine.state.modules.combat; }
   failedDodge.engine.flush();
   failedDodge.engine.rng.next = failOriginal;
   assert.equal(failedDodge.player.stats.hpCurrent, 92, "8 damage lands when the dodge fails");
+
+  // A trained skill spends the turn, deals boosted damage and goes on cooldown.
+  const skilled = makeWorld(1029);
+  skilled.player.skills.swords = 20;
+  prepare(skilled, { enemyHp: 100, enemyPc: 8 });
+  skilled.engine.fire({ type: "combat:action", data: { action: "skills", skillId: "power_strike" } });
+  skilled.engine.flush();
+  assert.ok(skilled.npc.stats.hpCurrent < 90, "Power Strike deals more than a normal attack");
+  const skillHit = skilled.events.filter((event) => event.type === "combat:damage")
+    .find((event) => event.data.targetId === skilled.npc.id);
+  assert.equal(skillHit.data.skill.id, "power_strike");
+  assert.ok(state(skilled).cooldowns.power_strike > 0, "the skill is on cooldown");
+  assert.equal(state(skilled).round, 2);
+
+  // Untrained skills are rejected and do not spend the turn.
+  const untrained = makeWorld(1030);
+  prepare(untrained);
+  untrained.engine.fire({ type: "combat:action", data: { action: "skills", skillId: "power_strike" } });
+  untrained.engine.flush();
+  assert.equal(state(untrained).round, 1, "an untrained skill does not spend the turn");
 
   // Skills and Items are empty placeholders and do not spend the turn.
   const idle = makeWorld(1028);
@@ -335,7 +358,7 @@ function state(world) { return world.engine.state.modules.combat; }
   const beforeResetDamage = reloaded.events.filter((event) => event.type === "combat:damage").length;
   reloaded.engine.reset(777);
   assert.deepEqual(reloaded.engine.state.modules.combat, {
-    active: false, round: 0, turn: null, player: null, enemy: null, defending: false, dodging: false,
+    active: false, round: 0, turn: null, player: null, enemy: null, defending: false, dodging: false, cooldowns: {},
     winnerId: null, winnerName: "", loserId: null, loserName: "",
     startedAtTick: null, startedAt: "", endedAtTick: null, endedAt: "", log: []
   });

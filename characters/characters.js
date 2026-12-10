@@ -101,6 +101,58 @@
     return character;
   };
 
+  const MEMORY_LIMIT = 60;
+
+  const emptyMemory = (character, engine) => {
+    const now = engine.now;
+    return {
+      version: 1,
+      npcId: character.id || "",
+      name: character.name || "",
+      createdAt: now.text,
+      createdAtTick: now.tick,
+      lastUpdated: now.text,
+      lastUpdatedTick: now.tick,
+      player: { name: "", lastRelation: character.relation ? character.relation.value : 0 },
+      counters: { talks: 0, topics: 0, trades: 0, fights: 0, wins: 0, losses: 0, relationChanges: 0 },
+      interactions: []
+    };
+  };
+
+  const normaliseMemory = (character, engine) => {
+    if (!character.memory || typeof character.memory !== "object") character.memory = emptyMemory(character, engine);
+    const m = character.memory;
+    if (!Array.isArray(m.interactions)) m.interactions = [];
+    if (!m.player || typeof m.player !== "object") m.player = { name: "", lastRelation: 0 };
+    if (!m.counters || typeof m.counters !== "object") m.counters = {};
+    for (const key of ["talks", "topics", "trades", "fights", "wins", "losses", "relationChanges"])
+      m.counters[key] = Math.max(0, Math.round(Number(m.counters[key]) || 0));
+    m.npcId = character.id || m.npcId || "";
+    m.name = character.name || m.name || "";
+    m.player.lastRelation = character.relation ? Math.round(Number(character.relation.value) || 0) : 0;
+    return character;
+  };
+
+  const remember = (character, type, summary, data, engine) => {
+    normaliseMemory(character, engine);
+    const m = character.memory;
+    const now = engine.now;
+    const player = engine.state.modules.mainCharacter && engine.state.modules.mainCharacter.character;
+    if (player && player.name) m.player.name = player.name;
+    m.lastUpdated = now.text;
+    m.lastUpdatedTick = now.tick;
+    m.player.lastRelation = character.relation ? Math.round(Number(character.relation.value) || 0) : 0;
+    const counter = { talk: "talks", topic: "topics", trade: "trades", fight: "fights", win: "wins", loss: "losses", relation: "relationChanges" }[type];
+    if (counter) m.counters[counter] += 1;
+    m.interactions.push({
+      tick: now.tick, at: now.text, type,
+      summary: String(summary || ""),
+      data: data && typeof data === "object" ? JSON.parse(JSON.stringify(data)) : {}
+    });
+    if (m.interactions.length > MEMORY_LIMIT) m.interactions = m.interactions.slice(-MEMORY_LIMIT);
+    return m;
+  };
+
   const relationValue = (raw) => {
     let value = REL_DEFAULT, type = REL_DEFAULT_TYPE;
     if (raw && typeof raw === "object") {
@@ -187,12 +239,29 @@
         normaliseBody(character);
         normaliseRelation(character);
         normaliseLevel(character);
+        normaliseMemory(character, engine);
       }
+    };
+
+    const findNpc = (id) => S().named[id] || S().temp[id] || null;
+    const record = (character, type, summary, data) => {
+      if (!character) return;
+      remember(character, type, summary, data, engine);
+      if (disk && S().named[character.id]) putMemory(disk.named, character);
     };
 
     // Optional mirror to real folders (Chrome/Edge). The game state is always the source of truth.
     const put = async (dir, c) => { try { const w = await (await dir.getFileHandle(c.id + ".json", { create: true })).createWritable(); await w.write(JSON.stringify(c, null, 2)); await w.close(); } catch (e) { console.warn(e); } };
+    const putMemory = async (dir, c) => {
+      try {
+        normaliseMemory(c, engine);
+        const w = await (await dir.getFileHandle(c.id + ".memory.json", { create: true })).createWritable();
+        await w.write(JSON.stringify(c.memory, null, 2));
+        await w.close();
+      } catch (e) { console.warn(e); }
+    };
     const del = async (dir, id) => { try { await dir.removeEntry(id + ".json"); } catch (e) { /* already gone */ } };
+    const delMemory = async (dir, id) => { try { await dir.removeEntry(id + ".memory.json"); } catch (e) { /* already gone */ } };
 
     const mod = {
       name: "characters", depends: [], attributes: ATTRIBUTES,
@@ -208,6 +277,33 @@
         engine.on("event:location:changed", (e) => mod.clearTemp(e.depth + 1, e.data || {})); // future location module
         engine.on("event:combat:damage", (e) => mod.applyCombatDamage(e.data || {}));
         engine.on("event:dialogue:relation", (e) => mod.adjustRelation(e.data && e.data.id, e.data && e.data.delta, e.depth + 1));
+        engine.on("event:dialogue:talked", (e) => {
+          const data = e.data || {};
+          const npc = findNpc(data.npcId);
+          if (npc) record(npc, "talk", `Spoke with ${npc.name}.`, { player: data.name || "" });
+        });
+        engine.on("event:dialogue:topic", (e) => {
+          const data = e.data || {};
+          const npc = findNpc(data.npc && data.npc.id);
+          if (npc) record(npc, "topic", data.line || "Conversation.", { topic: data.topic || "" });
+        });
+        engine.on("event:trade:bought", (e) => {
+          const data = e.data || {};
+          const npc = findNpc(data.npcId);
+          if (npc) record(npc, "trade", `Bought ${data.name} for ${data.price} gold.`, { action: "buy", price: data.price });
+        });
+        engine.on("event:trade:sold", (e) => {
+          const data = e.data || {};
+          const npc = findNpc(data.npcId);
+          if (npc) record(npc, "trade", `Sold ${data.name} for ${data.price} gold.`, { action: "sell", price: data.price });
+        });
+        engine.on("event:combat:ended", (e) => {
+          const data = e.data || {};
+          const winner = findNpc(data.winnerId);
+          const loser = findNpc(data.loserId);
+          if (loser) record(loser, "loss", `Lost a fight to ${data.winnerName}.`, { winnerId: data.winnerId, rounds: data.rounds });
+          if (winner) record(winner, "win", `Won a fight against ${data.loserName}.`, { loserId: data.loserId, rounds: data.rounds });
+        });
       },
 
       onLoad(eng) {
@@ -229,21 +325,24 @@
         const c = {
           id: "npc_" + String(s.nextId++).padStart(4, "0"),
           ...mod.generate(engine.rng, options),
+          ...(options.name ? { name: String(options.name) } : {}),
           level: 1,
           relation: relationValue(options.relation),
           source: typeof options.source === "string" ? options.source : "",
           role: typeof options.role === "string" ? options.role : "",
+          mobKey: typeof options.mobKey === "string" ? options.mobKey : "",
           locationId: options.locationId === undefined ? "" : String(options.locationId),
           createdAtTick: n.tick, createdAt: n.text
         };
         CS.levelCharacter(c, level, c.archetype && c.archetype.key, { allocate: true });
         c.stats.hpCurrent = c.stats.hpMax;
+        c.memory = emptyMemory(c, engine);
         s.temp[c.id] = c;
         if (disk) put(disk.temp, c);
         const info = relationInfo(c.relation.value, c.relation.type);
         const data = {
           id: c.id, name: c.name, source: c.source, level: c.level,
-          role: c.role || "",
+          role: c.role || "", mobKey: c.mobKey || "",
           race: c.race, archetype: c.archetype ? { ...c.archetype } : null,
           relation: { ...c.relation }, relationLabel: info.label, band: info.band
         };
@@ -261,7 +360,7 @@
       save(id, depth = 0) {
         const s = S(), c = s.temp[id]; if (!c) return;
         delete s.temp[id]; s.named[id] = c;
-        if (disk) { put(disk.named, c); del(disk.temp, id); }
+        if (disk) { put(disk.named, c); putMemory(disk.named, c); del(disk.temp, id); delMemory(disk.temp, id); }
         engine.fire({ type: "character:saved", text: `${c.name} was saved as a Named NPC.`, data: { id } }, depth);
       },
 
@@ -290,7 +389,8 @@
         const previous = relationInfo(before, c.relation && c.relation.type);
         c.relation = relationValue({ value, type: type === undefined ? (c.relation && c.relation.type) : type });
         const info = relationInfo(c.relation.value, c.relation.type);
-        if (info.value !== before)
+        if (info.value !== before) {
+          record(c, "relation", `Relation changed from ${before} to ${info.value}.`, { before, after: info.value });
           engine.fire({
             type: "character:relationChanged",
             text: `${c.name} is now ${info.label.toLowerCase()} (${info.value}).`,
@@ -300,6 +400,7 @@
               previousLabel: previous.label, source: "set"
             }
           }, depth);
+        }
         return info;
       },
 
@@ -316,6 +417,11 @@
 
       levelFor(character) {
         return levelValue(character && character.level);
+      },
+
+      memoryFor(id) {
+        const c = findNpc(id);
+        return c && c.memory ? JSON.parse(JSON.stringify(c.memory)) : null;
       },
 
       clearTemp(depth = 0, filter = {}) {
@@ -335,8 +441,8 @@
         const root = await global.showDirectoryPicker({ mode: "readwrite" });
         const base = await root.getDirectoryHandle("characters", { create: true });
         disk = { named: await base.getDirectoryHandle(FOLDERS.named, { create: true }), temp: await base.getDirectoryHandle(FOLDERS.temp, { create: true }) };
-        for (const c of Object.values(S().named)) await put(disk.named, c);
-        for (const c of Object.values(S().temp)) await put(disk.temp, c);
+        for (const c of Object.values(S().named)) { await put(disk.named, c); await putMemory(disk.named, c); }
+        for (const c of Object.values(S().temp)) { await put(disk.temp, c); await putMemory(disk.temp, c); }
       }
     };
     return mod;

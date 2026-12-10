@@ -1,4 +1,4 @@
-# Modular Text-RPG Engine — Spec v1.12
+# Modular Text-RPG Engine - Spec v1.14
 
 Plain JS/HTML, no build step, no dependencies. A small core runs the clock, event bus,
 RNG, state and save/load. All gameplay lives in modules that own one state slice and talk
@@ -125,10 +125,10 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 
 | type | emitted by | data |
 |---|---|---|
-| character:spawn (request) | UI, encounters, future location/action modules | `{ source?, level?, relation?, locationId?, hostility?, encounter? }` |
+| character:spawn (request) | UI, encounters, bestiary, future location/action modules | `{ source?, name?, role?, race?, archetype?, mobKey?, level?, relation?, locationId?, hostility?, encounter? }` |
 | character:save (request) | UI | `{ id }` |
-| character:clearTemp (request) | UI, encounters | `{ source? }` (omit to clear all) |
-| character:spawned | characters | `{ id, name, source, level, relation, relationLabel, band, locationId?, hostility?, encounter? }` |
+| character:clearTemp (request) | UI, encounters, bestiary | `{ source? }` (omit to clear all) |
+| character:spawned | characters | `{ id, name, source, level, role?, race?, mobKey?, archetype?, relation, relationLabel, band, locationId?, hostility?, encounter? }` |
 | character:saved | characters | `{ id }` |
 | character:tempCleared | characters | `{ ids, source? }` |
 | character:relationChanged | characters | `{ id, name, before, after, delta, relation, label, band, previousLabel, source }` |
@@ -167,18 +167,38 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | equipment:equipped | equipment | `{ itemId, key, name, kind, rarity, weaponType?, armorType?, parts, armor?, damage?, strength?, armorPiercing?, totalArmor, replacedItemIds }` |
 | equipment:unequipped | equipment | `{ itemId, itemIds, items, key, name, kind, rarity, weaponType?, armorType?, parts, armor, totalArmor }` |
 | equipment:removed | equipment | `{ itemId, key, name, kind, rarity, weaponType?, armorType?, wasEquipped, totalArmor }` |
-| combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `str`, `dex`, `armor`, `weapon` |
-| combat:action (request) | UI | `{ action: "attack" \| "skills" \| "dodge" \| "block" \| "items" }` (legacy `defend` maps to block) |
+| items:add (request) | bestiary, loot events, UI | `{ key, amount, reason? }` |
+| items:changed | items | `{ key, name, amount, count }` |
+| combat:itemUsed (request) | combat | `{ key, name }` (spent from the battle snapshot) |
+| combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `str`, `dex`, `armor`, `weapon`, `skills`, `items` |
+| combat:action (request) | UI | `{ action: "attack" \| "skills" \| "dodge" \| "block" \| "items", skillId?, itemId?, effect? }` (legacy `defend` maps to block) |
 | combat:started | combat | `{ playerId, playerName, enemyId, enemyName, playerFirst, playerWeapon, enemyWeapon }` |
-| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, dodgeMove, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy }` |
+| combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, dodgeMove, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy, skill?, item? }` |
 | combat:dodged | combat | same shape as `combat:damage`, `dodged: true`; `dodgeMove: true` for the Dodge move |
 | combat:dodged | combat | same shape as `combat:damage`, with `dodged: true` and no damage |
 | combat:defended | combat | `{ id, name, armor, reduction }` (Block) |
 | combat:prepared | combat | `{ action: "dodge", id, name, chancePercent }` |
-| combat:unavailable | combat | `{ action, id, name }` for the empty Skills/Items moves |
+| combat:unavailable | combat | `{ action, id, name }` when a skill/item is not trained, on cooldown or not carried |
 | combat:ended | combat | `{ winnerId, winnerName, loserId, loserName, rounds }` |
 | mainCharacter:saved | mainCharacter | `{ id, name, gender, age }` (no image) |
 | mainCharacter:statChanged | mainCharacter | `{ id, stat, delta, value, max, eventId }` (any non-equipment base stat) |
+| mainCharacter:statPointSpent | mainCharacter | `{ id, stat, value, pending }` |
+| mainCharacter:xp | mainCharacter | `{ id, amount, xp, level, next, reason, levels, pending }` |
+| mainCharacter:leveled | mainCharacter | `{ id, level, levels, pending, rank }` |
+| quest:completed | town | `{ questId, name, ... }` (progression listens for the XP award) |
+| bestiary:spawned | bestiary | `{ locationId, site, count }` |
+| bestiary:kill | bestiary | `{ mobKey, name, level, gold, ... }` |
+| war:started | war | `{ battleKey, name, terrain, width, height, player, enemy, squads }` |
+| war:began | war | `{ tick }` |
+| war:order | war | `{ tick, squadId, name, order }` |
+| war:formation | war | `{ tick, squadId, formation }` |
+| war:ability | war | `{ tick, squadId, name, ability, abilityName, kind, targetId?, targetName?, casualties?, affected, cooldown }` |
+| war:volley | war | `{ tick, attackerId, attackerName, targetId, targetName, casualties, ammo }` |
+| war:clash | war | `{ tick, engagements, playerLosses, enemyLosses }` |
+| war:routed | war | `{ tick, squadId, side, name }` |
+| war:tick | war | `{ tick, playerMorale, enemyMorale }` |
+| war:ended | war | `{ winner, reason, tick, battleKey, name, player, enemy }` |
+| war:cleared | war | `{}` |
 | mainCharacter:armorChanged | mainCharacter | `{ id, stat: "armor", delta, value, previous, itemId, itemName }` |
 | creator:created | creator | `{ name, background, backgroundName, origin, originName, focus, focusName, stats, equipment }` |
 | tutorial:progress | tutorial | `{ step, steps, completed, updatedAtTick, completedAtTick }` |
@@ -189,13 +209,16 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | module | depends | slice | purpose |
 |---|---|---|---|
 | core | none | `time`, `eventLog` | clock, state, save/load, event checking |
-| characters | none | `nextId`, `named{}`, `temp{}` | NPC generator with personality, behavior, relation, level, base stats and body; Named NPC / Temporary Spawn |
-| mainCharacter | none | `character` | player character; base stats, body, starting-build metadata; profile image; event/action/travel effects; JSON mirror |
-| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `winner*`, `log[]` | five-move duel rules: attack, skills (empty), dodge, block, items (empty) |
+| characters | none | `nextId`, `named{}`, `temp{}` | NPC generator with race, personality, behavior, relation, level, base stats, body and memory; Named NPC / Temporary Spawn |
+| mainCharacter | none | `character` | player character; base stats, body, XP/level/stat points, gold, starting-build metadata; profile image; event/action/travel effects; JSON mirror |
+| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `cooldowns{}`, `winner*`, `log[]` | five-move duel rules: attack, trained skills, dodge, block, battle items |
 | locations | none | `seed`, `createdAt`, `nextId`, `locations{}`, `currentId` | procedural locations with hostility/level, routes, visit/event checker, JSON mirror |
 | map | locations | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | loads the authored static world once and generates procedural terrain inside landmarks |
-| town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, dialogue and basic quests |
+| town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, dialogue, basic quests and the caravan road |
 | survival | none | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | time decay, eat/drink/rest, starvation damage and supplies |
+| items | none | `counts{}` | stackable consumables/materials, healing use and duel item spend |
+| bestiary | characters, items, equipment | `lastVisit`, `lastKill` | wild mob spawn tables and kill loot in Whispering Wood and Old Stone Road |
+| progression | mainCharacter, characters | none | kill/quest XP using race base XP and power-rank multipliers |
 | dialogue | none | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality-driven weighted conversation lines and relation reactions |
 | trade | mainCharacter | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply stock; buy and sell with gold |
 | populace | map | `lastVisit` | procedural villagers/pilgrims/hunters/outlaws at the three playable sites |
@@ -206,6 +229,7 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | equipment | none | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; weapon/armor types; mirrors summed armor into the character stat |
 | creator | mainCharacter, equipment | `lastCreated` | data-driven starting builds: background, origin and focus choose stats and equipment |
 | encounters | characters, equipment | `enemies{}`, `lastVisit`, `lastLoot` | hostility-driven hostile spawns on visit and hostility-scaled loot on a winning fight |
+| war (standalone) | none | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | deterministic squad battles: formations, morale, volleys, charges, army abilities, routs and auto-resolve |
 
 `save/gameSave.js` is not a module and has no registry row: it owns no slice and emits no
 events. It captures, migrates and restores the whole state (see **Save files** above).
@@ -336,6 +360,20 @@ files directly; see `editor/README.md`.
   `peasant` (HP, STR, WIL).
 - Allocation is deterministic largest-remainder, so an archetype always spends its exact
   budget and its focus stats always receive the most points.
+
+### XP and power ranks
+
+- `xpToNext(level) = round(base * level ^ exponent)`, growing each level; the default
+  `base`/`exponent`/`maxLevel` live under `settings.xp`.
+- `xpForKill(playerLevel, entityLevel, baseXp) = round(baseXp * max(1, entityLevel - playerLevel)
+  * rankFor(entityLevel).xpMultiplier)`.
+- Ranks: F 1-10 (x1), E 11-20 (x0.85), D 21-30 (x0.7), C 31-40 (x0.55), B 41-50 (x0.4),
+  A 51-60 (x0.25), S 61+ (x0.1). Each rank is a band, not a rank of equal strength.
+- Race `baseXp` in `statsData.js` decides what a kill is worth: human 12, wolf 8, goblin 14;
+  `baseXpFor(race)` falls back to the progression default.
+- `mainCharacter.addXp` carries overflow across levels, applies the shared level curve and
+  grants `settings.levelStatPoints` manual points. `spendStatPoint(key)` spends one; Armor is
+  not spendable.
 
 ### Hidden stats
 
@@ -585,6 +623,29 @@ combat: {
   1-5), HP bars, log and result. No new tab or popup is opened. Real HP updates during the
   fight through the normal `combat:damage` path; **Continue** closes the overlay after
   `combat:ended`.
+
+## War module v1.0 (standalone)
+
+- Files: `war/data.js`, `war/war.js`; demo `war.html`; notes in `war/README.md`.
+- Depends on no module. Register it only in the war demo/test; the main `buildEngine()` does
+  not include it.
+- Slice: `{ active, phase, battleKey, name, terrain, width, height, tickSeconds, tick,
+  nextSquadId, sides, squads, log, result, startedAtTick, endedAtTick }`.
+- A squad is the unit of simulation: `soldiers`, `morale`, `fatigue`, `cohesion`, `ammo`,
+  `x/y`, `facing`, `formation`, `order`, `status`. Individual soldiers are presentation only.
+- `start({ battle })` loads a `war/data.js` preset; `start({ player, enemy })` accepts custom
+  sides. `begin()` enters fighting. `order(id, type, options)` accepts advance/hold/charge/
+  volley/fallback. `formation(id, key)` switches line/column/square/loose.
+- `ability(id, key, { targetId? })` casts a unit ability: `battle_magic` damages an area,
+  `war_cry`/`shield_wall`/`rally` buff nearby allies. Cooldowns and buff durations tick with
+  the battle; buffs modify attack, defense or speed. Enemy squads use abilities automatically.
+- `advance(n)` runs n battle ticks: movement, ranged volleys, melee, morale/rout, ability
+  cooldowns/buffs, end check. `autoResolve()` uses the same tick rules until a result.
+- End conditions: no formed squads, army morale at/below `armyRoutMorale`, or `maxTicks`.
+- Determinism: every roll uses `engine.rng`; the slice is JSON-safe and the tests prove a
+  save/load continues to the same result.
+- Events: `war:started`, `war:began`, `war:order`, `war:formation`, `war:ability`,
+  `war:volley`, `war:clash`, `war:routed`, `war:tick`, `war:ended`, `war:cleared`.
 
 ## Locations module v0.5
 
@@ -980,6 +1041,36 @@ town: {
   separate under Threats.
 - Slice: `{ lastVisit }` for the status page. The characters slice is the source of truth.
 
+## Items module v1.0
+
+- Files: `items/data.js`, `items/items.js`; notes in `items/README.md`.
+- Slice: `{ counts: { <key>: n } }`. Keys must exist in the catalogue; unknown keys are
+  dropped and counts clamp to `settings.maxStack`.
+- `add(key, amount, reason)`, `consume(key, amount)`, `use(key)` (healing only), `count`,
+  `list()`, `battleItems()`. `starting` in the data seeds opening items (two bandages).
+- Listens to `items:add` requests from loot and `combat:itemUsed` from the duel, so spending
+  an item in combat updates the real pack. Emits `items:changed`.
+
+## Bestiary module v1.0
+
+- Files: `bestiary/data.js`, `bestiary/bestiary.js`; notes in `bestiary/README.md`.
+- Owns `lastVisit` / `lastKill`. On `location:visited` it clears its own `source: "mob"`
+  spawns, rolls the site (chance, count, weighted mobs) and fires `character:spawn` with
+  race/name/role/archetype/level/relation. On `combat:ended` with a player win it rolls gold,
+  a material through `items:add` and occasional gear through `equipment:add`, then records
+  `bestiary:kill`.
+- Shipped mobs: `grey_wolf` (race `wolf`, baseXp 8, drops wolf pelt) and `goblin_raider`
+  (race `goblin`, baseXp 14, drops goblin ear). Whispering Wood always has 1-2; Old Stone
+  Road has a lighter chance.
+
+## Progression module v1.0
+
+- Files: `progression/data.js`, `progression/progression.js`; notes in `progression/README.md`.
+- Owns no slice. XP is `character.xp`; levels and points live on the main character.
+- On `combat:ended` (player win) it finds the loser in Temporary Spawn/Named NPC, reads race
+  `baseXp` and calls `mainCharacter.addXp` with the rank-adjusted kill value. On
+  `quest:completed` it awards the flat `questXp`. `status()` reports xp/next/rank.
+
 ## Actions module v0.3
 
 - Files: `actions/data.js`, `actions/actions.js`; notes in `actions/README.md`.
@@ -1165,6 +1256,7 @@ index.html
 debug.html         all-panels sandbox/debug page (not a module)
 status.html        read-only live node-tree viewer (not a module)
 editor.html        form-based content editor (not a module)
+war.html           standalone ASCII squad-battle demo (not part of the main page)
 engine.js
 ENGINE_SPEC.md
 MODULES.md         living per-module handbook (update with every module change)
@@ -1195,6 +1287,42 @@ combat/
 encounters/
   encounters.js
   data.js
+items/
+  items.js
+  data.js
+  README.md
+bestiary/
+  bestiary.js
+  data.js
+  README.md
+progression/
+  progression.js
+  data.js
+  README.md
+war/
+  war.js
+  data.js
+  README.md
+town/
+  town.js
+  data.js
+  README.md
+dialogue/
+  dialogue.js
+  data.js
+  README.md
+trade/
+  trade.js
+  data.js
+  README.md
+survival/
+  survival.js
+  data.js
+  README.md
+populace/
+  populace.js
+  data.js
+  README.md
 characters/
   characters.js
   data.js
@@ -1245,6 +1373,7 @@ test/
   locations.test.cjs
   locations-disk.test.cjs
   map.test.cjs
+  ascii-map.test.cjs
   characters.test.cjs
   relations.test.cjs
   main-character.test.cjs
@@ -1253,10 +1382,20 @@ test/
   game.test.cjs
   biome-events.test.cjs
   actions.test.cjs
+  town.test.cjs
+  dialogue.test.cjs
+  trade.test.cjs
+  survival.test.cjs
+  populace.test.cjs
+  progression.test.cjs
+  items.test.cjs
+  bestiary.test.cjs
+  memory.test.cjs
   travel.test.cjs
   equipment.test.cjs
   combat.test.cjs
   encounters.test.cjs
+  war.test.cjs
   save.test.cjs
   editor.test.cjs
   serve.cjs
@@ -1277,9 +1416,9 @@ test/
   tile grid with no movement, collision, doors or loot; the generator can be reused for
   travel terrain later.
 - Character creation is a fixed set of authored background/origin/focus choices, not a
-  point-buy system. It has no reroll, no custom option authoring in the UI beyond the data
-  file, and no progression after creation. A creator-built character cannot be rebuilt
-  without starting a new world or editing the save.
+  point-buy system. It has no reroll and no custom option authoring in the UI beyond the
+  data file. Level-ups now grant manual stat points, but not skill points; combat skills grow
+  only through authored starting values and future training content.
 - The opening tutorial is a linear four-step checklist with no skip, replay or reward.
   It marks the first action and the tavern trip, but does not gate the rest of the game.
 - The game page is a single-session, event-feed RPG interface. It has one browser save slot

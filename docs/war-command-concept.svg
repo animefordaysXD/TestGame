@@ -1,0 +1,337 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15100b"/>
+      <stop offset=".55" stop-color="#0c0907"/>
+      <stop offset="1" stop-color="#090705"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#b08a4f" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#b08a4f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211a13"/>
+      <stop offset="1" stop-color="#100d0a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d4c22"/>
+      <stop offset=".55" stop-color="#d8b26a"/>
+      <stop offset="1" stop-color="#8a6a38"/>
+    </linearGradient>
+    <linearGradient id="morale" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d4c22"/>
+      <stop offset="1" stop-color="#d8b26a"/>
+    </linearGradient>
+    <linearGradient id="troops" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3d5c78"/>
+      <stop offset="1" stop-color="#8fb3cf"/>
+    </linearGradient>
+    <linearGradient id="fatigue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d425d"/>
+      <stop offset="1" stop-color="#a17aa1"/>
+    </linearGradient>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#3c3328" opacity=".8"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <rect width="1600" height="1000" fill="url(#glow)"/>
+
+  <!-- outer frame -->
+  <rect x="22" y="22" width="1556" height="956" fill="none" stroke="#4b3a26" stroke-width="2"/>
+  <rect x="28" y="28" width="1544" height="944" fill="none" stroke="#7d6136" stroke-opacity=".35"/>
+
+  <!-- header -->
+  <rect x="40" y="38" width="1520" height="92" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <rect x="40" y="126" width="1520" height="3" fill="url(#gold)" opacity=".8"/>
+  <circle cx="82" cy="84" r="27" fill="#0b0806" stroke="#c9a45e" stroke-width="2"/>
+  <circle cx="82" cy="84" r="22" fill="none" stroke="#7d6136" stroke-opacity=".6"/>
+  <path d="M71 74 L93 96 M93 74 L71 96" stroke="#c9a45e" stroke-width="2.4"/>
+  <text x="122" y="78" fill="#f0e3ca" font-family="Georgia, serif" font-size="27" letter-spacing="7">WAR</text>
+  <text x="122" y="99" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="1.4">SQUAD BATTLE SANDBOX · INDEPENDENT MODULE</text>
+
+  <!-- header chips -->
+  <g font-family="Segoe UI, sans-serif" font-size="11.5">
+    <rect x="455" y="56" width="245" height="27" rx="3" fill="#0d0a08" stroke="#5a462b"/>
+    <text x="467" y="74" fill="#ecdfc6" letter-spacing="1.1">BATTLE OF THE OLD STONE ROAD</text>
+    <rect x="710" y="56" width="150" height="27" rx="3" fill="#0d0a08" stroke="#5a462b"/>
+    <text x="722" y="74" fill="#d2a35f" letter-spacing="1.1">FIGHTING · TICK 36</text>
+    <rect x="870" y="56" width="135" height="27" rx="3" fill="#0d0a08" stroke="#5a462b"/>
+    <text x="882" y="74" fill="#94816b">PLAYER <tspan fill="#ecdfc6">70</tspan></text>
+    <rect x="1015" y="56" width="135" height="27" rx="3" fill="#0d0a08" stroke="#5a462b"/>
+    <text x="1027" y="74" fill="#94816b">ENEMY <tspan fill="#ecdfc6">0</tspan></text>
+  </g>
+
+  <!-- toolbar -->
+  <g font-family="Segoe UI, sans-serif" font-size="10.5" letter-spacing=".6">
+    <rect x="1160" y="56" width="86" height="28" rx="2" fill="#6b4b20" stroke="#c9a45e"/>
+    <text x="1172" y="75" fill="#fff4df">NEW BATTLE</text>
+    <rect x="1254" y="56" width="60" height="28" rx="2" fill="#15100c" stroke="#5a462b"/>
+    <text x="1268" y="75" fill="#b7a387">BEGIN</text>
+    <rect x="1322" y="56" width="82" height="28" rx="2" fill="#15100c" stroke="#5a462b"/>
+    <text x="1335" y="75" fill="#b7a387">ADVANCE</text>
+    <rect x="1412" y="56" width="64" height="28" rx="2" fill="#15100c" stroke="#5a462b"/>
+    <text x="1426" y="75" fill="#b7a387">AUTO</text>
+    <rect x="1484" y="56" width="62" height="28" rx="2" fill="#15100c" stroke="#5a462b"/>
+    <text x="1493" y="75" fill="#b7a387">RESOLVE</text>
+  </g>
+
+  <!-- left roster -->
+  <rect x="40" y="150" width="298" height="806" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <text x="60" y="178" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="3">ARMIES</text>
+
+  <text x="60" y="207" fill="#ecdfc6" font-family="Georgia, serif" font-size="17">Greywatch Levy</text>
+  <text x="258" y="207" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="11">morale 70</text>
+
+  <!-- squad card selected -->
+  <g>
+    <rect x="58" y="222" width="262" height="118" rx="2" fill="#1d1711" stroke="#c9a45e"/>
+    <rect x="58" y="222" width="3" height="118" fill="#3d5c78"/>
+    <text x="72" y="244" fill="#f0e3ca" font-family="Georgia, serif" font-size="15">Village Spears</text>
+    <text x="266" y="244" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">SPEARMEN</text>
+    <text x="72" y="260" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">formed · line · hold · selected</text>
+
+    <text x="72" y="281" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="9">SOLDIERS</text>
+    <rect x="72" y="286" width="232" height="6" rx="2" fill="#16110c" stroke="#2a2119"/>
+    <rect x="72" y="286" width="181" height="6" rx="2" fill="url(#troops)"/>
+    <text x="304" y="292" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">98 / 120</text>
+
+    <text x="72" y="307" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="9">MORALE</text>
+    <rect x="72" y="312" width="232" height="6" rx="2" fill="#16110c" stroke="#2a2119"/>
+    <rect x="72" y="312" width="120" height="6" rx="2" fill="url(#morale)"/>
+    <text x="304" y="318" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">52 / 100</text>
+
+    <text x="72" y="333" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="9">FATIGUE</text>
+    <rect x="72" y="338" width="232" height="6" rx="2" fill="#16110c" stroke="#2a2119"/>
+    <rect x="72" y="338" width="23" height="6" rx="2" fill="url(#fatigue)"/>
+    <text x="304" y="344" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">10 / 100</text>
+  </g>
+
+  <!-- squad card 2 -->
+  <g>
+    <rect x="58" y="348" width="262" height="96" rx="2" fill="#1a1410" stroke="#2a2119"/>
+    <rect x="58" y="348" width="3" height="96" fill="#3d5c78"/>
+    <text x="72" y="370" fill="#ecdfc6" font-family="Georgia, serif" font-size="15">Old Road Guard</text>
+    <text x="266" y="370" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">SPEARMEN</text>
+    <text x="72" y="386" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">formed · line · hold</text>
+    <rect x="72" y="397" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="397" width="207" height="5" rx="2" fill="url(#troops)"/>
+    <rect x="72" y="408" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="408" width="160" height="5" rx="2" fill="url(#morale)"/>
+    <text x="304" y="401" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">107 / 120</text>
+    <text x="304" y="412" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">69 / 100</text>
+  </g>
+
+  <!-- squad card 3 -->
+  <g>
+    <rect x="58" y="454" width="262" height="96" rx="2" fill="#1a1410" stroke="#2a2119"/>
+    <rect x="58" y="454" width="3" height="96" fill="#3d5c78"/>
+    <text x="72" y="476" fill="#ecdfc6" font-family="Georgia, serif" font-size="15">Hunter's Bows</text>
+    <text x="266" y="476" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">ARCHERS</text>
+    <text x="72" y="492" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">formed · loose · hold · ammo 5</text>
+    <rect x="72" y="503" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="503" width="154" height="5" rx="2" fill="url(#troops)"/>
+    <rect x="72" y="514" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="514" width="180" height="5" rx="2" fill="url(#morale)"/>
+    <text x="304" y="507" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">80 / 80</text>
+    <text x="304" y="518" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">78 / 100</text>
+  </g>
+
+  <!-- squad card 4 -->
+  <g>
+    <rect x="58" y="560" width="262" height="78" rx="2" fill="#1a1410" stroke="#2a2119"/>
+    <rect x="58" y="560" width="3" height="78" fill="#3d5c78"/>
+    <text x="72" y="582" fill="#ecdfc6" font-family="Georgia, serif" font-size="15">Greywatch Riders</text>
+    <text x="266" y="582" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">KNIGHTS</text>
+    <text x="72" y="598" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">formed · column · hold</text>
+    <rect x="72" y="609" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="609" width="77" height="5" rx="2" fill="url(#troops)"/>
+    <text x="304" y="613" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">40 / 40</text>
+  </g>
+
+  <!-- enemy header -->
+  <text x="60" y="677" fill="#ecdfc6" font-family="Georgia, serif" font-size="17">Goblin Warband</text>
+  <text x="258" y="677" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="11">morale 0</text>
+
+  <!-- enemy card -->
+  <g>
+    <rect x="58" y="690" width="262" height="92" rx="2" fill="#1a1410" stroke="#2a2119"/>
+    <rect x="58" y="690" width="3" height="92" fill="#6b3a3a"/>
+    <text x="72" y="712" fill="#d9cbb7" font-family="Georgia, serif" font-size="15">Skarn's Raiders</text>
+    <text x="266" y="712" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">GOBLINS</text>
+    <text x="72" y="728" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">fled · line · fallback</text>
+    <rect x="72" y="739" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="739" width="185" height="5" rx="2" fill="#6b3a3a"/>
+    <rect x="72" y="750" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="750" width="31" height="5" rx="2" fill="url(#morale)"/>
+    <text x="304" y="743" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">72 / 90</text>
+    <text x="304" y="754" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">12 / 100</text>
+  </g>
+
+  <!-- enemy card 2 -->
+  <g>
+    <rect x="58" y="790" width="262" height="76" rx="2" fill="#1a1410" stroke="#2a2119"/>
+    <rect x="58" y="790" width="3" height="76" fill="#6b3a3a"/>
+    <text x="72" y="812" fill="#d9cbb7" font-family="Georgia, serif" font-size="15">Goblin Slings</text>
+    <text x="266" y="812" text-anchor="end" fill="#8f7a5e" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">ARCHERS</text>
+    <text x="72" y="828" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9.5">routing · loose · fallback · ammo 3</text>
+    <rect x="72" y="839" width="232" height="5" rx="2" fill="#16110c"/>
+    <rect x="72" y="839" width="180" height="5" rx="2" fill="#6b3a3a"/>
+    <text x="304" y="843" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">57 / 80</text>
+  </g>
+
+  <!-- map panel -->
+  <rect x="356" y="150" width="876" height="568" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <text x="378" y="178" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="3">BATTLEFIELD</text>
+  <text x="1210" y="178" text-anchor="end" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="10">64 × 24 · 5s ticks</text>
+
+  <!-- map field -->
+  <rect x="378" y="192" width="832" height="480" fill="#090806" stroke="#3b2e22"/>
+  <rect x="378" y="192" width="832" height="480" fill="url(#dots)"/>
+
+  <!-- roads / terrain -->
+  <path d="M390 300 C 520 280, 640 330, 760 318 S 1050 300, 1198 330" fill="none" stroke="#2d251c" stroke-width="18" opacity=".65"/>
+  <path d="M390 300 C 520 280, 640 330, 760 318 S 1050 300, 1198 330" fill="none" stroke="#4b3a26" stroke-width="2" opacity=".7" stroke-dasharray="2 7"/>
+  <path d="M410 540 C 560 510, 690 570, 820 548 S 1080 520, 1190 556" fill="none" stroke="#231d16" stroke-width="14" opacity=".6"/>
+
+  <!-- faint contour -->
+  <path d="M540 230 C 620 210, 700 250, 680 300 S 560 340, 520 300" fill="none" stroke="#352b20" stroke-width="1.2" opacity=".55"/>
+  <path d="M930 430 C 1010 400, 1080 440, 1060 490 S 930 520, 900 480" fill="none" stroke="#352b20" stroke-width="1.2" opacity=".55"/>
+
+  <!-- player deployment label -->
+  <text x="402" y="218" fill="#3d5c78" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="2">GREYWATCH LEVY</text>
+  <text x="1188" y="218" text-anchor="end" fill="#6b3a3a" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="2">GOBLIN WARBAND</text>
+
+  <!-- selected order arrow -->
+  <path d="M620 384 C 700 330, 790 330, 860 366" fill="none" stroke="#c9a45e" stroke-width="2.2" stroke-dasharray="8 7"/>
+  <path d="M860 366 L 844 356 M860 366 L 846 378" fill="none" stroke="#c9a45e" stroke-width="2.2"/>
+  <circle cx="864" cy="368" r="12" fill="none" stroke="#c9a45e" stroke-width="1.8"/>
+  <circle cx="864" cy="368" r="4" fill="#c9a45e"/>
+
+  <!-- player blocks -->
+  <g font-family="ui-monospace, Consolas, monospace">
+    <!-- selected spears -->
+    <rect x="438" y="330" width="132" height="62" rx="2" fill="#16232f" fill-opacity=".92" stroke="#c9a45e" stroke-width="2"/>
+    <rect x="444" y="336" width="120" height="50" fill="none" stroke="#8fb3cf" stroke-opacity=".45"/>
+    <text x="504" y="354" text-anchor="middle" fill="#9ec5e8" font-size="18" letter-spacing="4">S S S S</text>
+    <text x="504" y="375" text-anchor="middle" fill="#9ec5e8" font-size="18" letter-spacing="4">S S S S</text>
+    <text x="504" y="393" text-anchor="middle" fill="#e6d8bf" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">VILLAGE SPEARS · 98</text>
+
+    <!-- archers -->
+    <rect x="438" y="430" width="112" height="54" rx="2" fill="#16232f" fill-opacity=".85" stroke="#3f6686"/>
+    <text x="494" y="452" text-anchor="middle" fill="#9ec5e8" font-size="17" letter-spacing="4">A A A</text>
+    <text x="494" y="472" text-anchor="middle" fill="#9ec5e8" font-size="17" letter-spacing="4">A A A</text>
+    <text x="494" y="490" text-anchor="middle" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">BOWS · 80</text>
+
+    <!-- second spears -->
+    <rect x="438" y="520" width="132" height="58" rx="2" fill="#16232f" fill-opacity=".85" stroke="#3f6686"/>
+    <text x="504" y="542" text-anchor="middle" fill="#9ec5e8" font-size="18" letter-spacing="4">S S S S</text>
+    <text x="504" y="562" text-anchor="middle" fill="#9ec5e8" font-size="18" letter-spacing="4">S S S S</text>
+    <text x="504" y="580" text-anchor="middle" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">OLD ROAD GUARD · 107</text>
+
+    <!-- knights -->
+    <rect x="600" y="560" width="84" height="46" rx="2" fill="#16232f" fill-opacity=".85" stroke="#3f6686"/>
+    <text x="642" y="580" text-anchor="middle" fill="#9ec5e8" font-size="16" letter-spacing="3">K K</text>
+    <text x="642" y="598" text-anchor="middle" fill="#9ec5e8" font-size="16" letter-spacing="3">K K</text>
+  </g>
+
+  <!-- enemy blocks -->
+  <g font-family="ui-monospace, Consolas, monospace">
+    <rect x="1018" y="310" width="128" height="58" rx="2" fill="#2b1717" fill-opacity=".9" stroke="#6b3a3a"/>
+    <text x="1082" y="332" text-anchor="middle" fill="#d99a9a" font-size="18" letter-spacing="4">g g g g</text>
+    <text x="1082" y="353" text-anchor="middle" fill="#d99a9a" font-size="18" letter-spacing="4">g g g g</text>
+    <text x="1082" y="370" text-anchor="middle" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">SKARN'S RAIDERS · 72</text>
+
+    <rect x="1048" y="410" width="104" height="50" rx="2" fill="#2b1717" fill-opacity=".9" stroke="#6b3a3a"/>
+    <text x="1100" y="432" text-anchor="middle" fill="#d99a9a" font-size="17" letter-spacing="4">a a a</text>
+    <text x="1100" y="451" text-anchor="middle" fill="#d99a9a" font-size="17" letter-spacing="4">a a a</text>
+    <text x="1100" y="470" text-anchor="middle" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">SLINGS · 57</text>
+
+    <rect x="1018" y="500" width="128" height="54" rx="2" fill="#2b1717" fill-opacity=".85" stroke="#6b3a3a"/>
+    <text x="1082" y="522" text-anchor="middle" fill="#d99a9a" font-size="18" letter-spacing="4">g g g g</text>
+    <text x="1082" y="543" text-anchor="middle" fill="#d99a9a" font-size="18" letter-spacing="4">g g g g</text>
+    <text x="1082" y="560" text-anchor="middle" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="9">RED EAR MOB · 68</text>
+  </g>
+
+  <!-- target reticle -->
+  <g stroke="#c45c5c" fill="none" stroke-width="1.6">
+    <circle cx="1014" cy="340" r="16"/>
+    <path d="M1014 318 L1014 326 M1014 354 L1014 362 M992 340 L1000 340 M1028 340 L1036 340"/>
+  </g>
+  <text x="1032" y="296" fill="#c98f8f" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1">CHARGE TARGET</text>
+
+  <!-- map footer -->
+  <text x="390" y="690" fill="#7e6b52" font-family="ui-monospace, Consolas, monospace" font-size="9.5">@ you · + ordered point · click a squad, then ground to advance · right-click enemy to charge</text>
+
+  <!-- orders panel -->
+  <rect x="1252" y="150" width="308" height="330" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <text x="1272" y="178" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="3">ORDERS</text>
+  <text x="1272" y="207" fill="#f0e3ca" font-family="Georgia, serif" font-size="19">Village Spears</text>
+  <text x="1272" y="225" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="9.5">SPEARMEN · FORMED · LINE · 98 / 120</text>
+
+  <rect x="1272" y="238" width="268" height="6" rx="2" fill="#16110c"/>
+  <rect x="1272" y="238" width="202" height="6" rx="2" fill="url(#troops)"/>
+  <rect x="1272" y="252" width="268" height="6" rx="2" fill="#16110c"/>
+  <rect x="1272" y="252" width="139" height="6" rx="2" fill="url(#morale)"/>
+  <text x="1540" y="245" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="8.5">98 / 120</text>
+  <text x="1540" y="259" text-anchor="end" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="8.5">52 / 100</text>
+
+  <text x="1272" y="286" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9" letter-spacing="1.4">FORMATION</text>
+  <rect x="1272" y="294" width="268" height="28" rx="2" fill="#0d0a08" stroke="#3b2e22"/>
+  <text x="1284" y="313" fill="#d6c6ae" font-family="Segoe UI, sans-serif" font-size="11">Line</text>
+  <path d="M1522 305 L1528 312 L1534 305" fill="none" stroke="#94816b" stroke-width="1.4"/>
+
+  <!-- order buttons -->
+  <g font-family="Segoe UI, sans-serif" font-size="11" text-anchor="middle">
+    <rect x="1272" y="336" width="128" height="36" rx="2" fill="#1d1711" stroke="#6b5132"/>
+    <text x="1336" y="359" fill="#ecdfc6">ADVANCE</text>
+    <rect x="1412" y="336" width="128" height="36" rx="2" fill="#1d1711" stroke="#6b5132"/>
+    <text x="1476" y="359" fill="#ecdfc6">HOLD</text>
+    <rect x="1272" y="378" width="128" height="36" rx="2" fill="#1d1711" stroke="#6b5132"/>
+    <text x="1336" y="401" fill="#ecdfc6">CHARGE</text>
+    <rect x="1412" y="378" width="128" height="36" rx="2" fill="#1d1711" stroke="#6b5132"/>
+    <text x="1476" y="401" fill="#ecdfc6">VOLLEY</text>
+    <rect x="1272" y="420" width="268" height="34" rx="2" fill="#1d1711" stroke="#6b5132"/>
+    <text x="1406" y="442" fill="#ecdfc6">FALL BACK</text>
+  </g>
+  <text x="1272" y="470" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9">Right-click ground to advance · right-click enemy to charge.</text>
+
+  <!-- log panel -->
+  <rect x="1252" y="494" width="308" height="462" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <text x="1272" y="522" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="3">BATTLE LOG</text>
+
+  <g font-family="Segoe UI, sans-serif" font-size="9.5">
+    <text x="1272" y="552" fill="#7e6b52">36</text><text x="1296" y="552" fill="#d2a35f">Greywatch Levy holds the field.</text>
+    <text x="1272" y="574" fill="#7e6b52">36</text><text x="1296" y="574" fill="#c98f8f">Goblin Slings breaks and runs.</text>
+    <text x="1272" y="596" fill="#7e6b52">25</text><text x="1296" y="596" fill="#b7a387">Broken Teeth scatters from the field.</text>
+    <text x="1272" y="618" fill="#7e6b52">18</text><text x="1296" y="618" fill="#b7a387">Red Ear Mob scatters from the field.</text>
+    <text x="1272" y="640" fill="#7e6b52">17</text><text x="1296" y="640" fill="#c98f8f">Broken Teeth breaks and runs.</text>
+    <text x="1272" y="662" fill="#7e6b52">17</text><text x="1296" y="662" fill="#b7a387">Skarn's Raiders scatters from the field.</text>
+    <text x="1272" y="684" fill="#7e6b52">12</text><text x="1296" y="684" fill="#c98f8f">Red Ear Mob breaks and runs.</text>
+    <text x="1272" y="706" fill="#7e6b52">11</text><text x="1296" y="706" fill="#b7a387">Skarn's Raiders breaks and runs.</text>
+    <text x="1272" y="728" fill="#7e6b52">0</text><text x="1296" y="728" fill="#94816b">The lines close.</text>
+  </g>
+
+  <rect x="1272" y="744" width="268" height="74" rx="2" fill="#17120d" stroke="#c9a45e"/>
+  <text x="1288" y="766" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="2">VICTORY · GREYWATCH LEVY</text>
+  <text x="1288" y="786" fill="#ecdfc6" font-family="Georgia, serif" font-size="13">The enemy army broke.</text>
+  <text x="1288" y="804" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="9">tick 36 · 35 player losses · 84 enemy losses</text>
+
+  <text x="1272" y="850" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="9">select a squad · issue an order · advance or auto-play</text>
+
+  <!-- annotation callouts -->
+  <g font-family="Segoe UI, sans-serif" font-size="10" fill="#c9a45e">
+    <text x="58" y="936">CLICKABLE SQUAD CARDS</text>
+    <text x="438" y="936">SELECTED BLOCK + ORDER ARROW</text>
+    <text x="1272" y="936">ORDER PANEL + BATTLE LOG</text>
+  </g>
+  <g stroke="#7d6136" stroke-opacity=".55" stroke-dasharray="3 4">
+    <path d="M188 926 L188 905"/>
+    <path d="M610 926 L610 710"/>
+    <path d="M1406 926 L1406 906"/>
+  </g>
+</svg>

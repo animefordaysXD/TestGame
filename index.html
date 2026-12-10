@@ -222,7 +222,7 @@
   .duel-status { min-height: 1.3em; margin: 4px 0 8px; color: var(--bronze); font-size: .8rem; }
   .duel-log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); max-height: 190px; overflow: auto; }
   .duel-log li { padding: 5px 0; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: .8rem; }
-  .duel-log li:last-child { color: var(--text); }
+  .duel-log li:last-child { color: var(--parchment); }
   .duel-result { margin-top: 12px; border: 1px solid var(--bronze); border-radius: 4px; background: #1d1711; padding: 12px; }
   .duel-result h3 { margin: 0 0 4px; font: 600 1rem/1.3 Georgia, serif; color: #eadcc4; }
   .duel-result p { margin: 0 0 9px; color: var(--muted); font-size: .82rem; }
@@ -277,6 +277,13 @@
   .route-main span { color: var(--muted); font-size: .74rem; white-space: nowrap; }
   .route small, .inventory-list small, .known-list small { display: block; color: var(--dim); font-size: .72rem; margin: 2px 0 6px; }
   .inventory-list .bar { justify-content: flex-end; }
+  .mini-head { margin: 12px 0 4px; font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .item-list { list-style: none; margin: 0; padding: 0; }
+  .item-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; border-top: 1px solid var(--line-soft); padding: 6px 0; }
+  .item-list li:first-child { border-top: 0; }
+  .item-list strong { color: #eadcc4; font-size: .8rem; font-weight: 500; }
+  .item-list small { display: block; color: var(--dim); font-size: .68rem; }
+  .item-list button { font-size: .68rem; padding: 4px 7px; }
   .known-list li.current strong { color: var(--bronze); }
 
   .chronicle { list-style: none; margin: 0; padding: 0; max-height: 270px; overflow: auto; border-top: 1px solid var(--line-soft); }
@@ -286,13 +293,22 @@
   .chronicle li.loot { color: var(--good); }
   .chronicle li.journal { color: var(--bronze); }
 
+  .xp-line { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; align-items: center; margin: 8px 0 4px; }
+  .rank-badge { width: 22px; height: 22px; border: 1px solid var(--bronze); border-radius: 50%; display: grid; place-items: center; color: var(--bronze); font-weight: 700; font-size: .72rem; }
+  .xp-bar { height: 6px; border-radius: 3px; background: #211a13; border: 1px solid var(--line-soft); overflow: hidden; }
+  .xp-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6d4c22, #d8b26a); transition: width .2s ease; }
+  .xp-text { color: var(--dim); font-size: .64rem; white-space: nowrap; }
+  .level-up { border: 1px solid #5a4428; border-radius: 4px; padding: 8px; margin: 6px 0 10px; background: rgba(176, 138, 79, .08); }
+  .level-up p { margin: 0 0 6px; }
+  .level-up-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .level-up-stats button { font-size: .66rem; padding: 4px 6px; }
   .needs { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; }
   .need { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); }
   .need-bar { height: 6px; border-radius: 3px; background: #211a13; border: 1px solid var(--line-soft); overflow: hidden; }
   .need-bar i { display: block; height: 100%; width: 100%; background: #b08a4f; transition: width .2s ease; }
   #needThirstBar { background: #6f95b0; }
   #needFatigueBar { background: #8f7aa8; }
-  .need b { text-align: right; color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .need b { text-align: right; color: var(--parchment); font-weight: 500; font-variant-numeric: tabular-nums; }
   .need-actions { margin: 4px 0 10px; }
   .need-actions button { flex: 1; }
   .need-actions small { color: var(--dim); margin-left: 4px; }
@@ -355,6 +371,468 @@
     .hud { flex-wrap: wrap; gap: 8px; }
     .hud-stats { order: 3; width: 100%; }
   }
+
+  /* ===================================================================
+     Greywatch redesign — candlelit stone, gold leaf and parchment
+     =================================================================== */
+  :root {
+    --gold: #c9a45e;
+    --gold-soft: #8d6f41;
+    --parchment: #ecdfc6;
+    --edge: #4b3a26;
+    --edge-light: #7d6136;
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 700px at 50% -12%, rgba(126, 92, 48, .18), transparent 60%),
+      radial-gradient(820px 520px at 6% 32%, rgba(94, 38, 30, .11), transparent 62%),
+      radial-gradient(920px 620px at 98% 68%, rgba(62, 46, 28, .15), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(255, 235, 200, .012) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #0f0c09, #080706 62%, #0b0907);
+  }
+  ::selection { background: rgba(201, 164, 94, .3); color: #fff6e6; }
+  * { scrollbar-color: #6a5233 #120e0a; scrollbar-width: thin; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #120e0a; }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #5e482c, #382a1a);
+    border: 2px solid #120e0a;
+    border-radius: 6px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #7d6136; }
+
+  /* ---------- landing ---------- */
+  .landing-inner { max-width: 940px; }
+  .landing-title {
+    font-size: clamp(2.9rem, 8.6vw, 5.8rem);
+    color: #f0e3ca;
+    letter-spacing: .035em;
+    text-shadow: 0 2px 0 #1a120b, 0 0 60px rgba(201, 164, 94, .16);
+  }
+  .landing-title::after {
+    content: "❖";
+    display: block;
+    margin: 16px 0 6px;
+    color: var(--gold-soft);
+    font-size: 1rem;
+    text-shadow: 0 0 20px rgba(201, 164, 94, .3);
+  }
+  .landing-lede { margin-top: 14px; color: #a5906f; }
+  .creator-card {
+    border: 1px solid var(--edge);
+    border-radius: 2px;
+    background:
+      radial-gradient(600px 260px at 50% -20%, rgba(176, 138, 79, .12), transparent 70%),
+      linear-gradient(180deg, rgba(33, 26, 19, .94), rgba(17, 13, 10, .97));
+    box-shadow: 0 34px 90px rgba(0, 0, 0, .58), inset 0 0 0 1px rgba(201, 164, 94, .06);
+    padding: 24px;
+  }
+  .portrait-box img {
+    border: 1px solid var(--edge-light);
+    border-radius: 2px;
+    box-shadow: 0 0 0 4px #0d0a08, 0 0 0 5px rgba(125, 97, 54, .3);
+  }
+
+  /* ---------- top bar ---------- */
+  .hud {
+    position: sticky;
+    padding: 12px 26px;
+    gap: 20px;
+    background:
+      radial-gradient(700px 120px at 50% 0%, rgba(176, 138, 79, .1), transparent 70%),
+      linear-gradient(180deg, rgba(35, 27, 19, .97), rgba(12, 9, 7, .985));
+    border-bottom: 1px solid var(--edge);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, .55);
+  }
+  .hud::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -4px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent 4%, #5e482c 22%, #c9a45e 50%, #5e482c 78%, transparent 96%);
+    opacity: .85;
+    pointer-events: none;
+  }
+  .hud-brand { min-width: 252px; gap: 14px; }
+  .brand-mark {
+    width: 46px; height: 46px;
+    border: 1px solid var(--edge-light);
+    font-size: 1.32rem;
+    color: var(--gold);
+    background: radial-gradient(circle at 38% 28%, #332619, #0f0b08 72%);
+    box-shadow: inset 0 0 20px rgba(201, 164, 94, .22), 0 0 0 3px #0b0806, 0 0 0 4px rgba(125, 97, 54, .35);
+    flex: 0 0 auto;
+  }
+  .hud-brand h1 {
+    font-size: 1.1rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #f0e3ca;
+    text-shadow: 0 1px 0 #000;
+  }
+  .hud-brand p { color: #a5906f; letter-spacing: .05em; }
+  .hud-stats { gap: 7px 9px; font-size: .71rem; align-items: center; }
+  .hud-stats > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid rgba(125, 97, 54, .26);
+    border-radius: 2px;
+    background: rgba(0, 0, 0, .22);
+    white-space: nowrap;
+  }
+  .hud-stats strong { color: var(--parchment); font-weight: 600; }
+  #hudLevel { border-color: rgba(201, 164, 94, .55); color: var(--gold); letter-spacing: .08em; }
+  .hud-actions button, .hud-actions a {
+    font-size: .7rem;
+    padding: 6px 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-color: rgba(125, 97, 54, .4);
+    background: linear-gradient(180deg, rgba(43, 33, 23, .9), rgba(19, 14, 10, .9));
+  }
+  .hud-actions a { color: #a5906f; }
+  .hud-actions a:hover { color: #f0e3ca; }
+
+  /* ---------- grid and panels ---------- */
+  .game-grid {
+    max-width: 1400px;
+    padding: 22px 20px 34px;
+    grid-template-columns: 300px minmax(0, 1fr) 330px;
+    gap: 18px;
+  }
+  .panel {
+    position: relative;
+    border: 1px solid var(--edge);
+    border-radius: 2px;
+    background:
+      radial-gradient(700px 320px at 50% -16%, rgba(176, 138, 79, .09), transparent 72%),
+      linear-gradient(180deg, rgba(29, 23, 17, .96), rgba(15, 12, 9, .985));
+    box-shadow:
+      0 20px 54px rgba(0, 0, 0, .38),
+      inset 0 0 0 1px rgba(0, 0, 0, .7),
+      inset 0 0 0 2px rgba(176, 138, 79, .07),
+      inset 0 1px 0 rgba(255, 238, 210, .045);
+    padding: 18px 16px;
+  }
+  .panel::before,
+  .panel::after {
+    content: "";
+    position: absolute;
+    width: 13px; height: 13px;
+    border: 0 solid var(--gold-soft);
+    opacity: .75;
+    pointer-events: none;
+  }
+  .panel::before { top: 5px; left: 5px; border-width: 1px 0 0 1px; }
+  .panel::after { right: 5px; bottom: 5px; border-width: 0 1px 1px 0; }
+
+  .character-panel, .side-panel { top: 92px; }
+  .scene-panel { overflow: hidden; }
+  .scene-panel > * { position: relative; z-index: 1; }
+  .scene-panel::before { z-index: 0; }
+
+  /* ---------- character panel ---------- */
+  .portrait-slot {
+    position: relative;
+    width: 148px;
+    aspect-ratio: 1 / 1;
+    margin: 6px auto 18px;
+  }
+  .portrait-slot img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    border: 1px solid var(--edge-light);
+    background: #0a0806;
+    filter: sepia(.16) contrast(1.03) brightness(.96);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+  }
+  .portrait-frame {
+    position: absolute;
+    inset: -7px;
+    border: 1px solid rgba(176, 138, 79, .4);
+    pointer-events: none;
+  }
+  .portrait-frame::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(0, 0, 0, .7);
+  }
+  .portrait-slot::after {
+    content: "❖";
+    position: absolute;
+    left: 50%;
+    bottom: -22px;
+    transform: translateX(-50%);
+    padding: 0 8px;
+    background: #16110d;
+    color: var(--gold-soft);
+    font-size: .72rem;
+    line-height: 1;
+  }
+  .char-identity { text-align: center; }
+  .name-line {
+    font: 600 1.42rem/1.2 Georgia, serif;
+    letter-spacing: .02em;
+    color: var(--parchment);
+    margin-bottom: 3px;
+  }
+  .build-line {
+    margin-bottom: 15px;
+    font-size: .63rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold-soft);
+  }
+
+  .xp-line {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-areas: "badge bar" "badge text";
+    column-gap: 10px;
+    row-gap: 5px;
+    align-items: center;
+    margin: 4px 0 8px;
+  }
+  .rank-badge {
+    grid-area: badge;
+    width: 32px; height: 32px;
+    border: 1px solid var(--gold);
+    box-shadow: inset 0 0 12px rgba(201, 164, 94, .2), 0 0 0 2px #0d0a08;
+    color: var(--gold);
+    font: 700 .82rem/1 Georgia, serif;
+    background: radial-gradient(circle at 40% 30%, #2c2116, #100c09);
+  }
+  .xp-bar { grid-area: bar; height: 8px; border-radius: 0; border-color: rgba(125, 97, 54, .5); background: #16110c; }
+  .xp-bar i { background: linear-gradient(90deg, #7a5828, #d8b26a, #f0d79b); box-shadow: 0 0 10px rgba(201, 164, 94, .35); }
+  .xp-text {
+    grid-area: text;
+    color: #a5906f;
+    font-size: .63rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .level-up { border-color: var(--edge-light); border-radius: 2px; background: rgba(176, 138, 79, .08); }
+  .level-up-stats button { letter-spacing: .02em; }
+
+  .section-rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 10px;
+  }
+  .section-rule::before,
+  .section-rule::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(125, 97, 54, .55), transparent);
+  }
+  .section-rule span {
+    font: 600 .63rem/1 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .section-rule.first { margin-top: 2px; }
+
+  .stat-grid { gap: 0 16px; }
+  .stat-cell {
+    border-top: 1px dashed rgba(125, 97, 54, .24);
+    padding: 6px 1px;
+    font-size: .74rem;
+  }
+  .stat-cell span:first-child { letter-spacing: .04em; }
+  .stat-cell span:last-child { color: var(--parchment); font-weight: 600; }
+  .skills-line {
+    margin: 9px 0 0;
+    padding: 7px 9px;
+    border-left: 2px solid rgba(125, 97, 54, .55);
+    background: rgba(0, 0, 0, .18);
+    color: #a5906f;
+    font-size: .68rem;
+    line-height: 1.5;
+  }
+
+  .need-bar { height: 7px; border-radius: 0; background: #16110c; }
+  .need-bar i { box-shadow: 0 0 8px rgba(176, 138, 79, .25); }
+  .need { font-size: .68rem; letter-spacing: .04em; }
+  .need-actions button { letter-spacing: .04em; }
+
+  .inventory-list strong, .known-list strong, .route-main strong { color: var(--parchment); }
+  .inventory-list li { padding: 7px 0; }
+  .item-list strong { color: var(--parchment); }
+
+  /* ---------- scene ---------- */
+  .scene-panel {
+    min-height: 78vh;
+    background:
+      radial-gradient(900px 420px at 50% -8%, rgba(176, 138, 79, .11), transparent 72%),
+      linear-gradient(180deg, rgba(31, 25, 19, .97), rgba(13, 10, 8, .99));
+  }
+  .scene-head {
+    align-items: flex-end;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(125, 97, 54, .35);
+    margin-bottom: 12px;
+  }
+  .scene-head h2 {
+    font: 600 clamp(1.55rem, 2.6vw, 2.05rem)/1.12 Georgia, serif;
+    letter-spacing: .01em;
+    color: #f2e6d0;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .6);
+  }
+  .scene-head p { color: var(--gold-soft); }
+  .scene-meta { letter-spacing: .04em; color: #9b8464; }
+  .scene-text {
+    max-width: 70ch;
+    margin: 14px 0 20px;
+    color: #d4c5ac;
+    font-size: 1.02rem;
+    line-height: 1.78;
+  }
+  .scene-text::first-letter {
+    float: left;
+    margin: 5px 8px 0 0;
+    font: 600 2.85em/.78 Georgia, serif;
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(201, 164, 94, .3);
+  }
+
+  .action-grid { gap: 10px; }
+  .action-card {
+    position: relative;
+    border: 1px solid rgba(125, 97, 54, .32);
+    border-left: 2px solid rgba(125, 97, 54, .6);
+    background: linear-gradient(180deg, rgba(40, 31, 22, .55), rgba(12, 10, 8, .38));
+    padding: 12px;
+    transition: border-color .16s, background .16s, transform .16s;
+  }
+  .action-card:hover {
+    border-color: var(--gold-soft);
+    border-left-color: var(--gold);
+    background: linear-gradient(180deg, rgba(52, 40, 28, .6), rgba(14, 11, 9, .4));
+    transform: translateY(-1px);
+  }
+  .action-card strong { font-family: Georgia, serif; font-size: 1rem; letter-spacing: .02em; color: #f0e3ca; }
+  .action-card p { color: #a5906f; line-height: 1.55; }
+  .action-card .meta-line { letter-spacing: .05em; color: #7e6b52; }
+  .action-card button { margin-top: 2px; }
+
+  .enemy-panel { border-color: #5a2d2a; border-radius: 2px; background: rgba(67, 24, 24, .16); }
+  .travel-panel, .town-panel, .people-panel, .ascii-map-panel { border-radius: 2px; border-color: rgba(125, 97, 54, .38); }
+  .travel-panel { background: rgba(176, 138, 79, .05); }
+  .town-panel { background: linear-gradient(180deg, rgba(176, 138, 79, .08), rgba(10, 9, 8, .4)); }
+  .people-panel { background: rgba(0, 0, 0, .2); }
+  .ascii-map-panel { background: linear-gradient(180deg, rgba(176, 138, 79, .09), rgba(9, 8, 7, .6)); }
+  .ascii-map-head h3, .town-panel h3, .people-head h3 { color: var(--parchment); font-family: Georgia, serif; }
+  .dialogue-box { border-color: var(--edge-light); border-radius: 2px; }
+
+  /* ---------- side panel ---------- */
+  .side-panel .quest-list li, .side-panel .route-list li, .side-panel .known-list li {
+    padding: 9px 0;
+    border-top: 1px dashed rgba(125, 97, 54, .25);
+  }
+  .side-panel .quest-list li:first-child, .side-panel .route-list li:first-child, .side-panel .known-list li:first-child { border-top: 0; }
+  .journal { border-top: 0; }
+  .journal li {
+    border-top: 1px dashed rgba(125, 97, 54, .22);
+    padding: 7px 0;
+    font-size: .82rem;
+    line-height: 1.45;
+  }
+  .journal li.current { color: #f0e3ca; }
+  .journal li .mark { color: var(--gold); }
+  .journal-stats { letter-spacing: .04em; }
+
+  /* ---------- bottom chronicle ---------- */
+  .log-panel {
+    grid-column: 1 / -1;
+    padding: 16px 20px 12px;
+  }
+  .log-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .log-head h2 {
+    margin: 0;
+    font: 600 .68rem/1 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .34em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .log-head::before, .log-head::after {
+    content: "";
+    flex: 0 0 90px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(125, 97, 54, .7));
+  }
+  .log-head::after { background: linear-gradient(90deg, rgba(125, 97, 54, .7), transparent); }
+  .log-ornament { color: var(--gold-soft); font-size: .7rem; }
+  .chronicle {
+    max-height: 168px;
+    border-top: 1px solid rgba(125, 97, 54, .28);
+    padding-top: 4px;
+    scrollbar-width: thin;
+  }
+  .chronicle li {
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(125, 97, 54, .16);
+    font-size: .78rem;
+    line-height: 1.5;
+  }
+  .chronicle time { color: #7e6b52; }
+
+  .side-group + .side-group { margin-top: 2px; }
+  .side-group .section-rule.first { margin-top: 2px; }
+
+  @media (max-width: 1180px) {
+    .game-grid { grid-template-columns: 268px minmax(0, 1fr); }
+    .side-panel {
+      grid-column: 1 / -1;
+      position: static;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 34px;
+      align-items: start;
+    }
+    .side-group + .side-group { margin-top: 0; }
+    .log-panel { grid-column: 1 / -1; }
+    .character-panel { top: 88px; }
+    .hud-brand { min-width: 200px; }
+    .hud-stats { font-size: .68rem; gap: 5px 7px; }
+    #hudCharacter { display: none; }
+    .hud-actions button, .hud-actions a { padding: 5px 8px; }
+  }
+  @media (max-width: 760px) {
+    .game-grid { grid-template-columns: 1fr; padding: 14px 12px 26px; gap: 14px; }
+    .character-panel, .side-panel { position: static; }
+    .hud { flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+    .hud-brand { min-width: 0; }
+    .hud-stats { order: 3; width: 100%; }
+    .hud-actions { margin-left: auto; }
+    .hud-stats > span { padding: 3px 7px; }
+    .portrait-slot { width: 118px; }
+    .action-grid { grid-template-columns: 1fr; }
+    .side-panel { grid-template-columns: 1fr; }
+    .scene-text::first-letter { font-size: 2.3em; }
+    .log-head::before, .log-head::after { flex-basis: 40px; }
+    .creator-card { grid-template-columns: 1fr; padding: 18px; }
+    .portrait-box { flex-direction: row; align-items: flex-start; }
+    .portrait-box img { width: 96px; height: 96px; }
+    .portrait-box input { width: 150px; margin-top: 20px; }
+    .creator-fields { grid-template-columns: 1fr; }
+  }
+
 </style>
 </head>
 <body class="landing">
@@ -400,6 +878,8 @@
       <button id="ccImport">Import save</button>
       <input type="file" id="ccImportFile" accept="application/json,.json" hidden aria-label="Import a text RPG save file">
       <a href="debug.html" class="small">Debug sandbox</a>
+      <a href="war.html" class="small">War sandbox</a>
+      <a href="docs/roadmap.html" class="small">Roadmap</a>
     </div>
     <p class="landing-note">The Greyreach saves in this browser and as a JSON file. Death is possible; the road is not obliged to be fair.</p>
   </div>
@@ -415,6 +895,7 @@
       <span id="hudDay">—</span>
       <span id="hudLocation">—</span>
       <span id="hudCharacter">—</span>
+      <span id="hudLevel">Lv 1 · F</span>
       <span>HP <strong id="hudHp">—</strong></span>
       <span>STR <strong id="hudStr">—</strong></span>
       <span>DEX <strong id="hudDex">—</strong></span>
@@ -431,13 +912,31 @@
 
   <main class="game-grid">
     <aside class="panel character-panel">
-      <h2>Character</h2>
-      <div class="name-line" id="charName">—</div>
-      <div class="build-line" id="charBuild"></div>
-      <div class="stat-grid" id="charStats"></div>
-      <p class="muted small" id="charSkills"></p>
+      <div class="portrait-slot">
+        <img id="charPortrait" alt="Character portrait">
+        <span class="portrait-frame" aria-hidden="true"></span>
+      </div>
 
-      <h2>Survival</h2>
+      <div class="char-identity">
+        <div class="name-line" id="charName">—</div>
+        <div class="build-line" id="charBuild"></div>
+      </div>
+
+      <div class="xp-line">
+        <span class="rank-badge" id="charRank" title="Power rank">F</span>
+        <div class="xp-bar"><i id="xpBar"></i></div>
+        <span class="xp-text" id="xpText">0 / 100 XP</span>
+      </div>
+      <div class="level-up hidden" id="levelUpPanel">
+        <p class="muted small" id="levelUpText"></p>
+        <div class="level-up-stats" id="levelUpStats"></div>
+      </div>
+
+      <div class="section-rule"><span>Attributes</span></div>
+      <div class="stat-grid" id="charStats"></div>
+      <p class="muted small skills-line" id="charSkills"></p>
+
+      <div class="section-rule"><span>Survival</span></div>
       <div class="needs" id="survivalBlock">
         <div class="need"><span>Hunger</span><div class="need-bar"><i id="needHungerBar"></i></div><b id="needHungerVal">—</b></div>
         <div class="need"><span>Thirst</span><div class="need-bar"><i id="needThirstBar"></i></div><b id="needThirstVal">—</b></div>
@@ -448,13 +947,11 @@
         <button id="drinkButton">Drink <small id="waterCount"></small></button>
       </div>
 
-      <h2>Journal</h2>
-      <ol class="journal" id="journal"></ol>
-      <p class="muted small" id="journalHint"></p>
-      <p class="journal-stats" id="journalStats"></p>
-
-      <h2>Quests</h2>
-      <ul class="quest-list" id="questLog"></ul>
+      <div class="section-rule"><span>Inventory</span></div>
+      <p class="muted small" id="inventorySummary"></p>
+      <ul class="inventory-list" id="inventoryList"></ul>
+      <h3 class="mini-head">Items</h3>
+      <ul class="item-list" id="itemList"></ul>
     </aside>
 
     <section class="panel scene-panel">
@@ -505,24 +1002,37 @@
         <div class="bar"><button id="travelContinue">Continue</button><button id="travelCancel" class="danger">Turn back</button></div>
       </div>
 
-      <h3>Actions</h3>
+      <div class="section-rule"><span>Actions</span></div>
       <div class="action-grid" id="actionList"></div>
-
-      <h3>Chronicle</h3>
-      <ol class="chronicle" id="chronicle"></ol>
     </section>
 
     <aside class="panel side-panel">
-      <h2>Roads from here</h2>
+      <div class="side-group">
+
+      <div class="section-rule first"><span>Quests</span></div>
+      <ul class="quest-list" id="questLog"></ul>
+
+      <div class="section-rule"><span>Journal</span></div>
+      <ol class="journal" id="journal"></ol>
+      <p class="muted small" id="journalHint"></p>
+      <p class="journal-stats" id="journalStats"></p>
+      </div>
+      <div class="side-group">
+      <div class="section-rule"><span>Roads from here</span></div>
       <ul class="route-list" id="routeList"></ul>
 
-      <h2>Inventory</h2>
-      <p class="muted small" id="inventorySummary"></p>
-      <ul class="inventory-list" id="inventoryList"></ul>
-
-      <h2>Known places</h2>
+      <div class="section-rule"><span>Known places</span></div>
       <ul class="known-list" id="knownPlaces"></ul>
+      </div>
     </aside>
+
+    <section class="panel log-panel">
+      <div class="log-head">
+        <h2>Chronicle</h2>
+        <span class="log-ornament" aria-hidden="true">✦</span>
+      </div>
+      <ol class="chronicle" id="chronicle"></ol>
+    </section>
   </main>
 </div>
 
@@ -555,7 +1065,7 @@
       <p id="duelResultText"></p>
       <button id="duelClose">Continue</button>
     </div>
-    <p class="duel-note">Keys 1-5 choose a move. Skills and Items are placeholders for now.</p>
+    <p class="duel-note">Keys 1-5 choose a move. Skills need training; items are spent from your pack.</p>
   </div>
 </div>
 
@@ -615,12 +1125,18 @@
 <script src="town/town.js"></script>
 <script src="survival/data.js"></script>
 <script src="survival/survival.js"></script>
+<script src="items/data.js"></script>
+<script src="items/items.js"></script>
 <script src="dialogue/data.js"></script>
 <script src="dialogue/dialogue.js"></script>
 <script src="trade/data.js"></script>
 <script src="trade/trade.js"></script>
 <script src="populace/data.js"></script>
 <script src="populace/populace.js"></script>
+<script src="bestiary/data.js"></script>
+<script src="bestiary/bestiary.js"></script>
+<script src="progression/data.js"></script>
+<script src="progression/progression.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -650,9 +1166,12 @@
     e.register(createMapModule());
     e.register(createTownModule());
     e.register(createSurvivalModule());
+    e.register(createItemsModule());
     e.register(createDialogueModule());
     e.register(createTradeModule());
     e.register(createPopulaceModule());
+    e.register(createBestiaryModule());
+    e.register(createProgressionModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
@@ -671,9 +1190,12 @@
   const map = engine.modules.get("map");
   const town = engine.modules.get("town");
   const survival = engine.modules.get("survival");
+  const items = engine.modules.get("items");
   const dialogue = engine.modules.get("dialogue");
   const trade = engine.modules.get("trade");
   const populace = engine.modules.get("populace");
+  const bestiary = engine.modules.get("bestiary");
+  const progression = engine.modules.get("progression");
   const gameModule = engine.modules.get("game");
   const actions = engine.modules.get("actions");
   const travelModule = engine.modules.get("travel");
@@ -892,6 +1414,7 @@
     $("hudDay").textContent = engine.now.text;
     $("hudLocation").textContent = loc ? loc.name : "The road";
     $("hudCharacter").textContent = c ? c.name : "—";
+    $("hudLevel").textContent = c && window.CharacterStats ? `Lv ${c.level} · ${CharacterStats.rankFor(c.level).key}` : "—";
     $("hudHp").textContent = c ? `${c.stats.hpCurrent}/${c.stats.hpMax}` : "—";
     $("hudStr").textContent = c ? `${c.stats.str}` : "—";
     $("hudDex").textContent = c ? `${c.stats.dex}` : "—";
@@ -905,6 +1428,7 @@
     const c = character();
     if (!c) return;
     $("charName").textContent = c.name;
+    $("charPortrait").src = c.image || mainCharacter.defaultAvatar(c.name);
     $("charBuild").textContent = c.creator
       ? `${c.creator.backgroundName || c.creator.background} · ${c.creator.originName || c.creator.origin} · ${c.creator.focusName || c.creator.focus}`
       : "A wanderer of the Greyreach";
@@ -924,6 +1448,38 @@
       grid.append(cell);
     }
     $("charSkills").textContent = `Skills — ${skillLine(c.skills)}`;
+    renderProgression();
+  }
+
+  function renderProgression() {
+    const c = character();
+    if (!c || !window.CharacterStats) return;
+    const rank = CharacterStats.rankFor(c.level);
+    const need = CharacterStats.xpToNext(c.level);
+    const xp = Math.max(0, Math.round(Number(c.xp) || 0));
+    $("charRank").textContent = rank.key;
+    $("charRank").title = `Rank ${rank.key} — ${rank.min}-${rank.max} — XP gain ×${rank.xpMultiplier}`;
+    $("xpText").textContent = `Lv ${c.level} · ${xp}/${need} XP`;
+    $("xpBar").style.width = `${Math.max(0, Math.min(100, Math.round((xp / need) * 100)))}%`;
+    const spent = Math.max(0, Math.round(Number(c.statPointsSpent) || 0));
+    const pending = Math.max(0, CharacterStats.levelBudget(c.level) - spent);
+    const panel = $("levelUpPanel");
+    panel.classList.toggle("hidden", pending <= 0);
+    if (pending <= 0) return;
+    $("levelUpText").textContent = `${pending} stat point${pending === 1 ? "" : "s"} to spend — level ${c.level}, rank ${rank.key}. Armor cannot be bought.`;
+    const grid = $("levelUpStats");
+    grid.innerHTML = "";
+    for (const def of CharacterStats.spendableDefs) {
+      const button = document.createElement("button");
+      button.textContent = `+ ${def.label} (${c.stats[def.key]})`;
+      button.title = def.description || "";
+      button.onclick = () => {
+        mainCharacter.spendStatPoint(def.key);
+        engine.flush();
+        renderAll();
+      };
+      grid.append(button);
+    }
   }
 
   function renderJournal() {
@@ -1057,6 +1613,8 @@
       for (const enemy of town.enemiesFor(loc.key)) {
         if (seen.has(enemy.id)) continue;
         const npc = engine.state.modules.characters.temp[enemy.id] || null;
+        const relation = npc && npc.relation ? Number(npc.relation.value) : 0;
+        if (!npc || relation >= 0) continue;
         found.push({ enemy, npc });
       }
     }
@@ -1431,6 +1989,8 @@
       str: c.stats.str,
       dex: c.stats.dex,
       armor: c.stats.armor ?? 0,
+      skills: c.skills ? { ...c.skills } : {},
+      items: c.id === "main" && items ? items.status().counts : {},
       weapon: weapon ? {
         key: weapon.key, name: weapon.name, rarity: weapon.rarity, weaponType: weapon.weaponType,
         damage: weapon.damage, strength: weapon.strength, armorPiercing: weapon.armorPiercing
@@ -1439,6 +1999,7 @@
   }
 
   let duelOverlayOpen = false;
+  let duelSubmenu = null;
 
   function startCombat(npc) {
     const c = character();
@@ -1446,6 +2007,7 @@
     if (engine.state.modules.combat.active) return;
     if (engine.state.modules.travel.active) return;
     duelOverlayOpen = true;
+    duelSubmenu = null;
     act("combat:start", { player: combatSnapshot(c), enemy: combatSnapshot(npc) });
     if (!engine.state.modules.combat.active) {
       duelOverlayOpen = false;
@@ -1457,7 +2019,30 @@
   function duelMove(actionId) {
     const s = engine.state.modules.combat || {};
     if (!duelOverlayOpen || !s.active || s.turn !== "player") return;
+    if (actionId === "skills" || actionId === "items") {
+      duelSubmenu = actionId;
+      renderAll();
+      return;
+    }
     act("combat:action", { action: actionId });
+    renderAll();
+  }
+
+  function duelSkill(skillId) {
+    duelSubmenu = null;
+    act("combat:action", { action: "skills", skillId });
+    renderAll();
+  }
+
+  function duelItem(itemId) {
+    const def = items && items.list ? items.list().find((item) => item.key === itemId) : null;
+    if (!def) return;
+    duelSubmenu = null;
+    act("combat:action", {
+      action: "items",
+      itemId,
+      effect: { kind: def.kind, heal: def.heal, damage: def.damage, name: def.name }
+    });
     renderAll();
   }
 
@@ -1486,20 +2071,56 @@
     const yourTurn = s.active && s.turn === "player";
     const moves = $("duelMoves");
     moves.innerHTML = "";
-    const actionDefs = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
-    for (let i = 0; i < actionDefs.length; i++) {
-      const action = actionDefs[i];
-      const button = document.createElement("button");
-      button.textContent = `${i + 1}. ${action.name}`;
-      button.title = action.description || "";
-      button.disabled = !yourTurn;
-      button.onclick = () => duelMove(action.id);
-      moves.append(button);
+    if (duelSubmenu === "skills" || duelSubmenu === "items") {
+      const list = duelSubmenu === "skills"
+        ? (combat && combat.availableSkills ? combat.availableSkills() : [])
+        : (window.ItemsData && Array.isArray(ItemsData.items)
+          ? ItemsData.items.filter((item) => item.battle && s.player.items && s.player.items[item.key] > 0)
+          : []);
+      if (!list.length) {
+        const note = document.createElement("span");
+        note.className = "muted small";
+        note.textContent = duelSubmenu === "skills" ? "No trained skills ready." : "No battle items left.";
+        moves.append(note);
+      }
+      for (const entry of list) {
+        const button = document.createElement("button");
+        if (duelSubmenu === "skills") {
+          button.textContent = entry.name;
+          button.title = `${entry.description || ""} (${entry.skill} ${entry.minSkill}+, cooldown ${entry.cooldown})`;
+          button.disabled = !yourTurn;
+          button.onclick = () => duelSkill(entry.id);
+        } else {
+          const count = (s.player.items && s.player.items[entry.key]) || 0;
+          button.textContent = `${entry.name} ×${count}`;
+          button.title = entry.description || "";
+          button.disabled = !yourTurn;
+          button.onclick = () => duelItem(entry.key);
+        }
+        moves.append(button);
+      }
+      if (yourTurn) {
+        const back = document.createElement("button");
+        back.textContent = "Back";
+        back.onclick = () => { duelSubmenu = null; renderAll(); };
+        moves.append(back);
+      }
+      $("duelStatus").textContent = yourTurn ? `Choose a ${duelSubmenu === "skills" ? "skill" : "battle item"}.` : "";
+    } else {
+      const actionDefs = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
+      for (let i = 0; i < actionDefs.length; i++) {
+        const action = actionDefs[i];
+        const button = document.createElement("button");
+        button.textContent = `${i + 1}. ${action.name}`;
+        button.title = action.description || "";
+        button.disabled = !yourTurn;
+        button.onclick = () => duelMove(action.id);
+        moves.append(button);
+      }
+      $("duelStatus").textContent = s.active
+        ? (s.turn === "player" ? "Choose a move." : `${s.enemy.name} is acting…`)
+        : "";
     }
-
-    $("duelStatus").textContent = s.active
-      ? (s.turn === "player" ? "Choose a move." : `${s.enemy.name} is acting…`)
-      : "";
 
     const log = $("duelLog");
     log.innerHTML = "";
@@ -1680,6 +2301,37 @@
     }
   }
 
+  function renderItems() {
+    if (!items) return;
+    const ul = $("itemList");
+    ul.innerHTML = "";
+    const list = items.list().filter((item) => item.count > 0);
+    if (!list.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No items."; ul.append(li);
+      return;
+    }
+    for (const item of list) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = `${item.name} ×${item.count}`;
+      const sub = document.createElement("small"); sub.textContent = item.description || item.kind;
+      info.append(name, sub);
+      li.append(info);
+      if (item.kind === "heal") {
+        const button = document.createElement("button");
+        button.textContent = "Use";
+        button.disabled = isDead();
+        button.onclick = () => {
+          items.use(item.key);
+          engine.flush();
+          renderAll();
+        };
+        li.append(button);
+      }
+      ul.append(li);
+    }
+  }
+
   function renderKnownPlaces() {
     const ul = $("knownPlaces");
     ul.innerHTML = "";
@@ -1741,6 +2393,7 @@
     renderRoutes();
     renderTravel();
     renderInventory();
+    renderItems();
     renderKnownPlaces();
     renderDialogue();
     renderTrade();
@@ -1880,7 +2533,7 @@
   // ---------- engine events ----------
   engine.on("event", addChronicle);
   engine.on("tick:end", () => { renderHud(); renderCharacter(); renderScene(); renderSurvival(); });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned"]) {
     engine.on(`event:${name}`, renderAll);
   }
   ["reset", "load"].forEach((name) => engine.on(name, () => {

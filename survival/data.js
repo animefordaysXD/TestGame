@@ -1,5 +1,5 @@
 /* Survival content. Hunger, thirst and fatigue are 0-100 (100 is comfortable). Supplies
-   are simple counts of rations and waterskins. This is data, not logic. */
+   are simple counts of rations and waterskins. This is data, not logic.    Edited by editor.html. */
 window.SurvivalData = {
   "settings": {
     "start": { "hunger": 100, "thirst": 100, "fatigue": 100, "rations": 2, "water": 2 },

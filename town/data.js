@@ -21,7 +21,7 @@
      A quest is ready when every objective count is met and is turned in at its site.
 
    Keep the object below strict JSON (quoted keys, no comments, no trailing commas);
-   put notes in this header instead. */
+   put notes in this header instead.    Edited by editor.html. */
 window.TownData = {
   "settings": {
     "roomPriceGold": 10,
@@ -85,6 +85,36 @@ window.TownData = {
       "services": ["look_for_trouble"],
       "npcs": ["nell"],
       "quests": ["backstreet_rumour"]
+    },
+    {
+      "key": "greywatch_blacksmith",
+      "site": "greywatch_blacksmith",
+      "name": "Kaldra's Forge",
+      "tagline": "Smoke, sparks and honest iron.",
+      "description": "The forge is hot enough to push you back a step. Kaldra works the anvil and judges everyone who walks in.",
+      "services": [],
+      "npcs": ["kaldra"],
+      "quests": ["forge_iron"]
+    },
+    {
+      "key": "greywatch_market",
+      "site": "greywatch_market",
+      "name": "Greywatch Market",
+      "tagline": "Everything has a price, including silence.",
+      "description": "Stalls crowd the square under awnings of patched canvas. Mira keeps the market's peace and its ledger.",
+      "services": [],
+      "npcs": ["mira"],
+      "quests": ["market_wolves"]
+    },
+    {
+      "key": "old_stone_road",
+      "site": "old_stone_road",
+      "name": "The Old Stone Road",
+      "tagline": "The road out of the valley.",
+      "description": "Weeds split the old paving. A caravan master waits by a waystone, watching the tree line as much as the road.",
+      "services": [],
+      "npcs": ["halvard"],
+      "quests": ["caravan_road"]
     }
   ],
 
@@ -201,6 +231,84 @@ window.TownData = {
           "text": "'Then stand still. It usually finds you. Try the lane behind the tanner's, and keep your back to a wall.'"
         }
       ]
+    },
+    {
+      "id": "kaldra",
+      "name": "Kaldra Ironhand",
+      "title": "Blacksmith",
+      "voice": "gruff",
+      "site": "greywatch_blacksmith",
+      "greeting": "Kaldra does not look up from the anvil. 'Mind the sparks. Say what you need.'",
+      "topics": [
+        {
+          "key": "forge",
+          "label": "Ask about the forge",
+          "text": "'Iron does not lie. People do. Bring me good metal and I will make something that lasts.'"
+        },
+        {
+          "key": "goblins",
+          "label": "Ask about goblin iron",
+          "text": "'The goblins in the Whispering Wood have been stealing bar stock. Bring me proof and I will pay.'",
+          "quest": "forge_iron"
+        },
+        {
+          "key": "weapons",
+          "label": "Ask about weapons",
+          "text": "'A heavy blade is no good if you cannot lift it. Strength first, steel second.'"
+        }
+      ]
+    },
+    {
+      "id": "mira",
+      "name": "Mira Vale",
+      "title": "Market-Wife",
+      "voice": "warm",
+      "site": "greywatch_market",
+      "greeting": "Mira folds her hands over the ledger. 'You look like you have a purse and a question. Which first?'",
+      "topics": [
+        {
+          "key": "market",
+          "label": "Ask about the market",
+          "text": "'Everything comes through here eventually. Goods, news, trouble. Mostly trouble.'"
+        },
+        {
+          "key": "wolves",
+          "label": "Ask about the wolves",
+          "text": "'The wood is thick with them. The guild pays for pelts, and I pay for fewer wolves near the road.'",
+          "quest": "market_wolves"
+        },
+        {
+          "key": "caravan",
+          "label": "Ask about caravans",
+          "text": "'Halvard runs the road. If you want steady coin, speak to him at the old waystone.'"
+        }
+      ]
+    },
+    {
+      "id": "halvard",
+      "name": "Halvard Grey",
+      "title": "Caravan Master",
+      "voice": "proud",
+      "site": "old_stone_road",
+      "greeting": "Halvard waits beside the waystone with the patience of a man who has lost caravans before. 'The road is not safe. It never was.'",
+      "topics": [
+        {
+          "key": "road",
+          "label": "Ask about the road",
+          "text": "'It runs out of the valley and into worse country. Every wagon that leaves needs eyes on the trees.'"
+        },
+        {
+          "key": "caravan",
+          "label": "Offer to scout the road",
+          "text": "'Walk the wood and come back breathing, and I will know you can be trusted with a wagon.'",
+          "quest": "caravan_road"
+        },
+        {
+          "key": "warning",
+          "label": "Ask what to fear",
+          "text": "'Goblins in the trees. Wolves on the flanks. Men who smile at the gate and count your coin.'"
+        }
+      ]
     }
   ],
 
@@ -258,6 +366,67 @@ window.TownData = {
       ],
       "rewards": { "gold": 10, "reputation": 1, "skill": { "key": "stewardship", "points": 3 } },
       "readyText": "Nell listens, then grins without warmth. 'Good. A word's worth more than a knife, if you know where to put it.'"
+    },
+    {
+      "id": "forge_iron",
+      "site": "greywatch_blacksmith",
+      "giver": "kaldra",
+      "name": "Goblin Iron",
+      "summary": "Kaldra wants proof that the goblins have stopped stealing bar stock.",
+      "objectives": [
+        {
+          "key": "goblins",
+          "type": "kill",
+          "race": "goblin",
+          "count": 2,
+          "label": "Defeat 2 goblins in Whispering Wood"
+        }
+      ],
+      "rewards": { "gold": 25, "reputation": 1, "skill": { "key": "smithing", "points": 8 } },
+      "readyText": "Kaldra turns the ears over, then nods. 'Good iron. Better than the thieves deserved.'"
+    },
+    {
+      "id": "market_wolves",
+      "site": "greywatch_market",
+      "giver": "mira",
+      "name": "Pelts for the Market",
+      "summary": "Mira pays for wolves cleared away from the road.",
+      "objectives": [
+        {
+          "key": "wolves",
+          "type": "kill",
+          "race": "wolf",
+          "count": 2,
+          "label": "Defeat 2 wolves in Whispering Wood"
+        }
+      ],
+      "rewards": { "gold": 20, "reputation": 1, "skill": { "key": "hunting", "points": 6 } },
+      "readyText": "Mira weighs the pelts with a practised hand. 'The road will be quieter. Here is your coin.'"
+    },
+    {
+      "id": "caravan_road",
+      "site": "old_stone_road",
+      "giver": "halvard",
+      "name": "Scout the Caravan Road",
+      "summary": "Halvard wants the wood checked before he risks a wagon.",
+      "objectives": [
+        {
+          "key": "wood",
+          "type": "visit",
+          "site": "whispering_wood",
+          "count": 1,
+          "label": "Reach Whispering Wood"
+        },
+        {
+          "key": "return",
+          "type": "visit",
+          "site": "old_stone_road",
+          "count": 1,
+          "label": "Return to the Old Stone Road"
+        }
+      ],
+      "rewards": { "gold": 35, "reputation": 2, "skill": { "key": "stewardship", "points": 4 } },
+      "readyText": "Halvard listens to your report, then spits. 'Good enough. The next wagon leaves at dawn.'"
     }
   ]
 };

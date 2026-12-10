@@ -1,5 +1,5 @@
 /* Trade content. NPCs stock a small random selection of catalogue gear plus trail
-   supplies. Prices are deliberately simple and data-driven. */
+   supplies. Prices are deliberately simple and data-driven.    Edited by editor.html. */
 window.TradeData = {
   "settings": {
     "minOffers": 2,

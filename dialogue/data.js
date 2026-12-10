@@ -4,7 +4,7 @@
    appended so the same NPC speaks differently as the relationship changes.
    Town NPCs may override `voice` and supply `customTopics` with authored text.
    Keep the object below strict JSON (quoted keys, no comments, no trailing commas);
-   put notes in this header instead. */
+   put notes in this header instead.    Edited by editor.html. */
 window.DialogueData = {
   "defaultVoice": "plain",
   "topics": [

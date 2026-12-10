@@ -1,0 +1,361 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2600" viewBox="0 0 1600 2600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15100b"/>
+      <stop offset=".5" stop-color="#0b0806"/>
+      <stop offset="1" stop-color="#090705"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="0%" r="60%">
+      <stop offset="0" stop-color="#b08a4f" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#b08a4f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211a13"/>
+      <stop offset="1" stop-color="#100d0a"/>
+    </linearGradient>
+    <linearGradient id="goldline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d4c22"/>
+      <stop offset=".5" stop-color="#d8b26a"/>
+      <stop offset="1" stop-color="#6d4c22"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+
+  <rect width="1600" height="2600" fill="url(#bg)"/>
+  <rect width="1600" height="2600" fill="url(#glow)"/>
+
+  <!-- frame -->
+  <rect x="22" y="22" width="1556" height="2556" fill="none" stroke="#4b3a26" stroke-width="2"/>
+  <rect x="28" y="28" width="1544" height="2544" fill="none" stroke="#7d6136" stroke-opacity=".28"/>
+
+  <!-- header -->
+  <text x="72" y="92" fill="#ecdfc6" font-family="Georgia, serif" font-size="44" letter-spacing="4">THE GREYREACH</text>
+  <text x="74" y="128" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="17" letter-spacing="7">FULL GAME ROADMAP</text>
+  <text x="74" y="158" fill="#94816b" font-family="Georgia, serif" font-size="17" font-style="italic">One character. One region. Three scales of war.</text>
+  <text x="1528" y="74" text-anchor="end" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="2">LIVING PLAN · DEC 2026</text>
+  <text x="1528" y="98" text-anchor="end" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="11">Phases are gated by exit criteria, not dates.</text>
+  <text x="1528" y="118" text-anchor="end" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="11">DESIGN.md is product truth; this is delivery order.</text>
+
+  <line x1="72" y1="180" x2="1528" y2="180" stroke="url(#goldline)" stroke-width="1.4" opacity=".8"/>
+
+  <!-- legend -->
+  <g font-family="Segoe UI, sans-serif" font-size="11">
+    <circle cx="80" cy="207" r="5" fill="#78926a"/><text x="94" y="211" fill="#a9b99c">DONE</text>
+    <circle cx="156" cy="207" r="5" fill="#c9a45e"/><text x="170" y="211" fill="#d8b26a">NOW</text>
+    <circle cx="224" cy="207" r="5" fill="#6f95b0"/><text x="238" y="211" fill="#9fc0d6">NEXT</text>
+    <circle cx="300" cy="207" r="5" fill="#8f7a5e"/><text x="314" y="211" fill="#94816b">LATER</text>
+  </g>
+
+  <!-- current state banner -->
+  <rect x="72" y="226" width="1456" height="58" rx="2" fill="url(#panel)" stroke="#3b2e22"/>
+  <text x="92" y="250" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="2">CURRENT STATE</text>
+  <text x="92" y="270" fill="#cbbba5" font-family="Georgia, serif" font-size="14">Engine + save + editor + 29 tests · Greywatch town loop · items, bestiary, progression · NPC memory · standalone squad war module.</text>
+  <text x="1510" y="270" text-anchor="end" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="12">MISSING: DENSITY</text>
+
+  <!-- timeline -->
+  <line x1="92" y1="322" x2="92" y2="2288" stroke="#4b3a26" stroke-width="2"/>
+
+  <!-- PHASE 0 -->
+  <circle cx="92" cy="350" r="22" fill="#10160e" stroke="#78926a" stroke-width="2"/>
+  <text x="92" y="357" text-anchor="middle" fill="#a9b99c" font-family="Georgia, serif" font-size="18">0</text>
+  <rect x="140" y="316" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="316" width="5" height="186" fill="#78926a"/>
+  <text x="164" y="347" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Foundation</text>
+  <rect x="1000" y="328" width="116" height="26" rx="13" fill="#152013" stroke="#78926a"/>
+  <text x="1058" y="346" text-anchor="middle" fill="#a9b99c" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="1.4">DONE</text>
+  <text x="164" y="372" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Prove the architecture and the interfaces, not the content volume.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="398">Engine: seeded RNG, event bus, ticks, save/load</text>
+    <text x="164" y="418">Characters: stats, races, levels, ranks, XP, skills, bodies</text>
+    <text x="164" y="438">Equipment, duels, actions, travel, locations, map, encounters</text>
+    <text x="164" y="462">Town, dialogue, trade, survival, populace, items, bestiary, progression</text>
+    <text x="164" y="482">Editor, strict-JSON round trips, 29 tests, standalone war module</text>
+  </g>
+  <text x="164" y="505" fill="#78926a" font-family="Segoe UI, sans-serif" font-size="11">EXIT: save/load, determinism and editor round trips green.</text>
+
+  <!-- PHASE 1 -->
+  <circle cx="92" cy="556" r="22" fill="#20180d" stroke="#c9a45e" stroke-width="2"/>
+  <text x="92" y="563" text-anchor="middle" fill="#d8b26a" font-family="Georgia, serif" font-size="18">1</text>
+  <rect x="140" y="522" width="980" height="200" rx="3" fill="url(#panel)" stroke="#6b5132"/>
+  <rect x="140" y="522" width="5" height="200" fill="#c9a45e"/>
+  <text x="164" y="553" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">War Playable</text>
+  <rect x="1000" y="534" width="116" height="26" rx="13" fill="#20180d" stroke="#c9a45e"/>
+  <text x="1058" y="552" text-anchor="middle" fill="#d8b26a" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="1.4">NOW</text>
+  <text x="164" y="578" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Make the squad battle feel like a command game, not a demo.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="604">Click, shift-click, drag-box selection; roster selection</text>
+    <text x="164" y="624">Right-click ground to advance; enemy to charge; hotkeys</text>
+    <text x="164" y="644">Multi-squad group orders with relative formation</text>
+    <text x="164" y="668">Order arrows, target reticles, selection outlines, waypoints</text>
+    <text x="164" y="688">Pause / slow / fast; readable morale, fatigue, ammo, rout</text>
+    <text x="164" y="708">Army abilities: battle magic, war cry, shield wall, rally</text>
+  </g>
+  <text x="164" y="728" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11">EXIT: a 5–10 minute battle is fully playable with only mouse + hotkeys.</text>
+
+  <!-- PHASE 2 -->
+  <circle cx="92" cy="762" r="22" fill="#101820" stroke="#6f95b0" stroke-width="2"/>
+  <text x="92" y="769" text-anchor="middle" fill="#9fc0d6" font-family="Georgia, serif" font-size="18">2</text>
+  <rect x="140" y="728" width="980" height="214" rx="3" fill="url(#panel)" stroke="#3b4b5a"/>
+  <rect x="140" y="728" width="5" height="214" fill="#6f95b0"/>
+  <text x="164" y="759" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">The Loop</text>
+  <rect x="1000" y="740" width="116" height="26" rx="13" fill="#101820" stroke="#6f95b0"/>
+  <text x="1058" y="758" text-anchor="middle" fill="#9fc0d6" font-family="Segoe UI, sans-serif" font-size="10" letter-spacing="1.4">NEXT</text>
+  <text x="164" y="784" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Turn the systems into a repeatable 60–90 minute loop.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="810">Events: travel, biome, town, social, camp, war, lair</text>
+    <text x="164" y="830">Items: consumables, materials, trade goods, tools, quest items</text>
+    <text x="164" y="850">Contracts: kill, clear, escort, scout, retrieve, investigate, betray</text>
+    <text x="164" y="874">Camp: cook, tend wounds, repair, scout, watch, drill</text>
+    <text x="164" y="894">Economy: wages, food, lodging, repairs, training, bribes, recruitment</text>
+    <text x="164" y="914">Visible next goal: contract, trainer, item, rank, faction</text>
+  </g>
+  <text x="164" y="934" fill="#9fc0d6" font-family="Segoe UI, sans-serif" font-size="11">EXIT: a new player has 60–90 minutes of choices and at least three paths through a contract.</text>
+
+  <!-- PHASE 3 -->
+  <circle cx="92" cy="982" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="989" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">3</text>
+  <rect x="140" y="948" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="948" width="5" height="186" fill="#8f7a5e"/>
+  <text x="164" y="979" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Character Depth</text>
+  <text x="164" y="1004" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Two characters of the same level should feel materially different.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="1030">Skill trees: weapons, command, survival, trade, social</text>
+    <text x="164" y="1050">Trainers in Greywatch, the guild and the war camp</text>
+    <text x="164" y="1070">Injuries, treatment, scars, permanent consequences</text>
+    <text x="164" y="1094">Companions: roles, morale, equipment, opinions</text>
+    <text x="164" y="1114">Titles, reputation, faction standing, access changes</text>
+  </g>
+  <text x="164" y="1135" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: character builds create different solutions, not only bigger numbers.</text>
+
+  <!-- PHASE 4 -->
+  <circle cx="92" cy="1188" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="1195" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">4</text>
+  <rect x="140" y="1154" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="1154" width="5" height="186" fill="#8f7a5e"/>
+  <text x="164" y="1185" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Greywatch and Region</text>
+  <text x="164" y="1210" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Turn the map from a list of nodes into places with identities.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="1236">Districts: market, forge row, temple, gates, docks, hovels</text>
+    <text x="164" y="1256">NPC schedules: day/night, market hours, patrols, crowds</text>
+    <text x="164" y="1276">Factions: council, guild, forge, market, church, outlaws</text>
+    <text x="164" y="1300">Sites: castle, Ashen Ridge, Blackfen Marsh, Mistfall Bay, shack</text>
+    <text x="164" y="1320">Each region: 2–3 problems, one faction, resource, danger, secret</text>
+  </g>
+  <text x="164" y="1341" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: leaving and returning to a place shows change caused by the world.</text>
+
+  <!-- PHASE 5 -->
+  <circle cx="92" cy="1394" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="1401" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">5</text>
+  <rect x="140" y="1360" width="980" height="200" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="1360" width="5" height="200" fill="#8f7a5e"/>
+  <text x="164" y="1391" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Campaign Layer</text>
+  <text x="164" y="1416" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">The war module becomes a campaign instrument.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="1442">Recruit, pay, feed and equip a warband; veterans and morale</text>
+    <text x="164" y="1462">March armies on the strategic map; supplies and attrition</text>
+    <text x="164" y="1482">Integrate war battles; auto-resolve trivial fights</text>
+    <text x="164" y="1506">Sieges, defenses, retreats, prisoners, war goals</text>
+    <text x="164" y="1526">Command skills gate orders; battle results feed story and loot</text>
+    <text x="164" y="1546">Caravan escort chain uses the war module end-to-end</text>
+  </g>
+  <text x="164" y="1568" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: a campaign can be won or lost on logistics and morale, not only dice.</text>
+
+  <!-- PHASE 6 -->
+  <circle cx="92" cy="1614" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="1621" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">6</text>
+  <rect x="140" y="1580" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="1580" width="5" height="186" fill="#8f7a5e"/>
+  <text x="164" y="1611" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Living World</text>
+  <text x="164" y="1636" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">The world changes even when the player is not looking.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="1662">Off-screen faction AI: patrols, raids, expansion, diplomacy</text>
+    <text x="164" y="1682">NPC memory drives prices, dialogue, help, betrayal, rumours</text>
+    <text x="164" y="1702">News and rumours travel; the player hears about unseen events</text>
+    <text x="164" y="1726">Economy simulation: supply, demand, war shortages, harvest</text>
+    <text x="164" y="1746">NPC life events: marriage, death, promotion, feud, migration</text>
+  </g>
+  <text x="164" y="1768" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: the region has a history the player did not personally author.</text>
+
+  <!-- PHASE 7 -->
+  <circle cx="92" cy="1820" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="1827" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">7</text>
+  <rect x="140" y="1786" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="1786" width="5" height="186" fill="#8f7a5e"/>
+  <text x="164" y="1817" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Narrative and Endgame</text>
+  <text x="164" y="1842" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Give the sandbox a spine and an ending.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="1868">Main arc: the old war, the castle, the thing under the marsh</text>
+    <text x="164" y="1888">Three or four major endings with faction, companion and town epilogues</text>
+    <text x="164" y="1908">Legacy: what remains after death or retirement</text>
+    <text x="164" y="1932">New game plus or a continued world after the main arc</text>
+    <text x="164" y="1952">Set pieces use the systems instead of bypassing them</text>
+  </g>
+  <text x="164" y="1974" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: a complete run has a beginning, middle, ending and aftermath.</text>
+
+  <!-- PHASE 8 -->
+  <circle cx="92" cy="2026" r="22" fill="#18140f" stroke="#8f7a5e" stroke-width="2"/>
+  <text x="92" y="2033" text-anchor="middle" fill="#b7a387" font-family="Georgia, serif" font-size="18">8</text>
+  <rect x="140" y="1992" width="980" height="186" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <rect x="140" y="1992" width="5" height="186" fill="#8f7a5e"/>
+  <text x="164" y="2023" fill="#ecdfc6" font-family="Georgia, serif" font-size="25">Polish and 1.0</text>
+  <text x="164" y="2048" fill="#94816b" font-family="Segoe UI, sans-serif" font-size="12">Make it hold up for players who did not build it.</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="164" y="2074">Accessibility: font scaling, color-blind cues, keyboard, reduced motion</text>
+    <text x="164" y="2094">Performance: event log, NPC counts, battle ticks, save size</text>
+    <text x="164" y="2114">Save migration for every schema change</text>
+    <text x="164" y="2138">Editor coverage for every data file; modding guide</text>
+    <text x="164" y="2158">Localization-ready strings, packaging, versioning, release notes</text>
+  </g>
+  <text x="164" y="2180" fill="#b7a387" font-family="Segoe UI, sans-serif" font-size="11">EXIT: a new player can install, play and finish without a developer nearby.</text>
+
+  <!-- roadmap sidebar -->
+  <rect x="1150" y="316" width="390" height="1862" rx="3" fill="url(#panel)" stroke="#3b2e22"/>
+  <text x="1170" y="348" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="3">DESIGN PILLARS</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11.5" fill="#cbbba5">
+    <text x="1170" y="378">Freedom with consequences.</text>
+    <text x="1170" y="400">Time is the pressure.</text>
+    <text x="1170" y="422">Data over code.</text>
+    <text x="1170" y="444">One character model for player and NPCs.</text>
+    <text x="1170" y="466">Every choice costs something.</text>
+  </g>
+
+  <line x1="1170" y1="494" x2="1520" y2="494" stroke="#3b2e22"/>
+  <text x="1170" y="522" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">CONTENT QUOTAS · PHASE 2</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="548">12 travel · 10 per biome</text>
+    <text x="1170" y="568">8 town · 8 social</text>
+    <text x="1170" y="588">6 camp · 6 war · 4 lair</text>
+    <text x="1170" y="608">3 local chains + 1 caravan</text>
+    <text x="1170" y="628">40+ items with sources and sinks</text>
+    <text x="1170" y="648">every event: choice, cost, result</text>
+  </g>
+
+  <line x1="1170" y1="676" x2="1520" y2="676" stroke="#3b2e22"/>
+  <text x="1170" y="704" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">RELEASE GATES</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#cbbba5">
+    <text x="1170" y="730">v0.1 Foundation — done</text>
+    <text x="1170" y="750">v0.2 The Loop — 60–90 min</text>
+    <text x="1170" y="770">v0.3 Region — identities</text>
+    <text x="1170" y="790">v0.4 Campaign — armies</text>
+    <text x="1170" y="810">v0.5 Living World — history</text>
+    <text x="1170" y="830">v1.0 Greyreach — ending</text>
+  </g>
+
+  <line x1="1170" y1="858" x2="1520" y2="858" stroke="#3b2e22"/>
+  <text x="1170" y="886" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">RISKS + MITIGATIONS</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="912">Thin content → quotas</text>
+    <text x="1170" y="932">Battle scope → squads first</text>
+    <text x="1170" y="952">Save bloat → aggregate squads</text>
+    <text x="1170" y="972">Skill gates → unlock options</text>
+    <text x="1170" y="992">Economy runaway → sinks</text>
+    <text x="1170" y="1012">Editor drift → coverage rule</text>
+  </g>
+
+  <line x1="1170" y1="1040" x2="1520" y2="1040" stroke="#3b2e22"/>
+  <text x="1170" y="1068" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">WHAT NOT TO BUILD YET</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="1094">No 10k individual AI.</text>
+    <text x="1170" y="1114">No procedural dialogue model.</text>
+    <text x="1170" y="1134">No multiplayer.</text>
+    <text x="1170" y="1154">No full 3D atlas before the loop.</text>
+  </g>
+
+  <line x1="1170" y1="1182" x2="1520" y2="1182" stroke="#3b2e22"/>
+  <text x="1170" y="1210" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">MEASURE OF DONE</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#cbbba5">
+    <text x="1170" y="1236">3 viable paths per contract.</text>
+    <text x="1170" y="1256">1 meaningful spend per session.</text>
+    <text x="1170" y="1276">1 visible world change on return.</text>
+    <text x="1170" y="1296">0 dead-end event choices.</text>
+    <text x="1170" y="1316">A new player can explain the loop.</text>
+  </g>
+
+  <line x1="1170" y1="1344" x2="1520" y2="1344" stroke="#3b2e22"/>
+  <text x="1170" y="1372" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">EVENT TAXONOMY</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="1398">travel: ambush, bridge, patrol, weather</text>
+    <text x="1170" y="1418">biome: tracks, gas, cairn, wreck</text>
+    <text x="1170" y="1438">town: brawl, tax, funeral, festival</text>
+    <text x="1170" y="1458">social: insult, debt, rumour, offer</text>
+    <text x="1170" y="1478">camp: watch, thief, dream, cold</text>
+    <text x="1170" y="1498">war: scouts, supplies, prisoners</text>
+    <text x="1170" y="1518">lair: door, trap, nest, survivor</text>
+  </g>
+
+  <line x1="1170" y1="1546" x2="1520" y2="1546" stroke="#3b2e22"/>
+  <text x="1170" y="1574" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">ITEM TAXONOMY</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="1600">consumables: food, water, medicine</text>
+    <text x="1170" y="1620">materials: pelt, ear, ore, herb</text>
+    <text x="1170" y="1640">trade: grain, wool, tools, wine</text>
+    <text x="1170" y="1660">quest: letter, seal, key, relic</text>
+    <text x="1170" y="1680">tools: rope, pick, bait, torch</text>
+    <text x="1170" y="1700">books: manuals, maps, ledgers</text>
+    <text x="1170" y="1720">battle: arrows, rations, banners</text>
+  </g>
+
+  <line x1="1170" y1="1748" x2="1520" y2="1748" stroke="#3b2e22"/>
+  <text x="1170" y="1776" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">CONTRACT TAXONOMY</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#94816b">
+    <text x="1170" y="1802">kill · clear · hunt</text>
+    <text x="1170" y="1822">escort · guard · patrol</text>
+    <text x="1170" y="1842">scout · retrieve · deliver</text>
+    <text x="1170" y="1862">investigate · negotiate</text>
+    <text x="1170" y="1882">betray · desert · rescue</text>
+  </g>
+
+  <line x1="1170" y1="1910" x2="1520" y2="1910" stroke="#3b2e22"/>
+  <text x="1170" y="1938" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="2.2">FIRST 90 MINUTES</text>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#cbbba5">
+    <text x="1170" y="1964">arrive → rumour → contract</text>
+    <text x="1170" y="1984">prepare → travel event → choice</text>
+    <text x="1170" y="2004">fight / talk / sneak → return</text>
+    <text x="1170" y="2024">pay → spend → train</text>
+    <text x="1170" y="2044">reputation change → next hook</text>
+    <text x="1170" y="2064">one battle or one hard choice</text>
+    <text x="1170" y="2084">one visible change in Greywatch</text>
+  </g>
+
+  <text x="1170" y="2148" fill="#7d6136" font-family="Georgia, serif" font-size="13" font-style="italic">The loop is the product.</text>
+
+  <!-- cross-cutting band -->
+  <rect x="72" y="2220" width="1456" height="308" rx="3" fill="url(#panel)" stroke="#4b3a26"/>
+  <text x="92" y="2250" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="3">CROSS-CUTTING RULES</text>
+
+  <g font-family="Segoe UI, sans-serif" font-size="11.5">
+    <text x="92" y="2280" fill="#ecdfc6">DATA + EDITOR</text>
+    <text x="92" y="2298" fill="#94816b">Strict JSON, editor coverage,</text>
+    <text x="92" y="2314" fill="#94816b">validation and round-trip tests.</text>
+
+    <text x="410" y="2280" fill="#ecdfc6">TESTS</text>
+    <text x="410" y="2298" fill="#94816b">Module tests: determinism,</text>
+    <text x="410" y="2314" fill="#94816b">save/load, invalid input, bounds.</text>
+
+    <text x="700" y="2280" fill="#ecdfc6">SAVE COMPATIBILITY</text>
+    <text x="700" y="2298" fill="#94816b">Defaults in normalise(); migrate</text>
+    <text x="700" y="2314" fill="#94816b">old saves after every schema change.</text>
+
+    <text x="1010" y="2280" fill="#ecdfc6">PERFORMANCE</text>
+    <text x="1010" y="2298" fill="#94816b">Main page 16 ms render; 100 squads</text>
+    <text x="1010" y="2314" fill="#94816b">× 500 ticks under 250 ms in Node.</text>
+
+    <text x="1288" y="2280" fill="#ecdfc6">UX</text>
+    <text x="1288" y="2298" fill="#94816b">One clear next action; every</text>
+    <text x="1288" y="2314" fill="#94816b">failure explains why.</text>
+  </g>
+
+  <line x1="92" y1="2340" x2="1508" y2="2340" stroke="#3b2e22"/>
+  <text x="92" y="2368" fill="#c9a45e" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="3">IMMEDIATE ORDER OF WORK</text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cbbba5">
+    <text x="92" y="2394">1. War click, selection, orders and army abilities.</text>
+    <text x="92" y="2414">2. War skill gates: command, drill, logistics, locked with reasons.</text>
+    <text x="450" y="2394">3. Phase 2A events: choice, cost, consequence.</text>
+    <text x="450" y="2414">4. Phase 2B items: sources, sinks, trade and quest use.</text>
+    <text x="920" y="2394">5. Phase 2C contracts: three local chains + caravan escort.</text>
+    <text x="920" y="2414">6. Play 60–90 minutes; measure boredom and confusion; fix.</text>
+  </g>
+
+  <text x="1528" y="2490" text-anchor="end" fill="#7e6b52" font-family="Georgia, serif" font-size="13" font-style="italic">Build playable slices, not systems in isolation.</text>
+  <text x="72" y="2540" fill="#7e6b52" font-family="Segoe UI, sans-serif" font-size="10">THE GREYREACH · ROADMAP · DEC 2026</text>
+</svg>

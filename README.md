@@ -45,6 +45,8 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd test` or run the test f
 directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
 `node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`,
 `node test/dialogue.test.cjs`, `node test/trade.test.cjs`, `node test/survival.test.cjs`, `node test/populace.test.cjs`,
+`node test/progression.test.cjs`, `node test/items.test.cjs`, `node test/bestiary.test.cjs`, `node test/memory.test.cjs`,
+`node test/war.test.cjs`,
 `node test/characters.test.cjs`, `node test/relations.test.cjs`,
 `node test/main-character.test.cjs`, `node test/creator.test.cjs`,
 `node test/tutorial.test.cjs`, `node test/game.test.cjs`, `node test/biome-events.test.cjs`,
@@ -57,26 +59,34 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `engine.js` — core (unchanged v0.2)
 - `characters/` — NPC generator, shared stats/skills/levels (`statsData.js` + `stats.js`), body data/helper, character creator, main character storage
 - `equipment/` — armor and weapon catalogue, weapon/armor types, rarity tiers, main-character inventory (equip/unequip/destroy)
-- `combat/` — duels with weapons, STR gating and armor piercing (Attack/Defend)
+- `combat/` — duels with weapons, STR gating, armor piercing, trained weapon skills and battle items
+- `war/` — independent squad-battle simulator (formations, morale, volleys, charges, auto-resolve)
+- `war.html` — standalone ASCII command demo for the war module
 - `locations/` — procedural locations with hostility and levels, linked into a travel graph
 - `encounters/` — hostility-driven hostile spawns on visit and hostility-scaled loot on a win
 - `map/` — static world map with authored sites and routes, plus procedural landmark interiors
-- `town/` — tavern, hunter's guild and backstreets: gold services, room rental, sleeping, dialogue and quests
+- `bestiary/` — wild wolf and goblin spawn tables, kill XP/loot for the Whispering Wood farming loop
+- `items/` — stackable consumables (bandages, draughts, bombs) and crafting materials with counts
+- `progression/` — XP awards for kills and quests, rank multipliers and level-up points
+- `town/` — Greywatch venues: tavern, guild, backstreets, Kaldra's Forge and the market
 - `dialogue/` — weighted, personality-driven conversation voices, topics and relation reactions
-- `trade/` — procedural merchant stock, buying gear/supplies and selling carried goods
+- `trade/` — procedural merchant stock, buying gear/supplies/consumables and selling carried goods
 - `survival/` — hunger, thirst, fatigue, rations and waterskins
-- `populace/` — procedural villagers, pilgrims, hunters and outlaws at the three playable locations
+- `populace/` — procedural villagers, pilgrims, hunters and outlaws at the playable locations
 - `tutorial/` — persistent opening checklist and its labels/hints
 - `game/` — journal objectives, site blurbs and exploration/combat progress for the game page
 - `locations/events/` — per-biome event JSON (working events and copy/paste templates)
-- `actions/` — five area actions with costs/outcomes and optional biome overrides
+- `actions/` — area actions with costs/outcomes, optional biome overrides and the forest hunting set
 - `travel/` — route-based journeys with 5-minute interruption checks and pause/resume
 - `save/` — seed + baseline + changes save files, JSON export/import and legacy migration
 - `editor/` — content editor core and schemas (no state, not loaded by the game)
-- `editor.html` — form editor for biome events, travel, equipment, actions, character creation and map content
+- `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town, bestiary, progression and map content
 - `debug.html` — developer-facing all-panels sandbox (linked from the game header)
 - `Locations/` — JSON mirror folder (written after connecting it in the page)
 - `status.html` — read-only node-tree viewer for the current game state
+- `ROADMAP.md` — full-game phase plan, content quotas, risks and release gates
+- `docs/roadmap.jpg` — illustrated roadmap poster (`docs/roadmap.html` is a viewer; `docs/roadmap.svg` is the editable source)
+- `docs/war-command-concept.jpg` — war command-screen concept (`docs/war-command-concept.svg`)
 - `DESIGN.md` — what the game is and why: vision, pillars, decisions, roadmap
 - `IDEAS.md` — running idea list; decisions graduate to `DESIGN.md`
 - `ENGINE_SPEC.md` — current engine contract and event catalog
@@ -131,38 +141,64 @@ them.
   **Enter the Greyreach**.
 - The first save loads the static map and places the character in **Greywatch Village**.
   The starting kit is already in the **Inventory**.
-- The HUD shows the date/time, current location, HP, STR, DEX, Armor, gold and the current
-  journal objective. The left panel holds the character sheet, survival needs, journal and
-  active quests; the right panel holds roads, inventory and known places.
+- The HUD shows the date/time, current location, level/rank, HP, STR, DEX, Armor, gold and
+  the current journal objective. The left panel holds the portrait, character sheet,
+  survival needs and inventory; the right panel holds quests, journal, roads and known
+  places; the chronicle runs full-width along the bottom.
 - **People here** lists authored town NPCs and procedurally generated locals. Each person has
   **Converse**, **Trade** and (for wilderness NPCs) **Attack**. [GAMELOOP.md](GAMELOOP.md)
   describes the intended loop.
 - **Converse** opens a personality-driven dialogue overlay. Voices and lines change with the
   NPC's personality and relation; town NPCs add authored topics and quest hints.
-- **Trade** opens a merchant overlay with procedural gear, trail supplies, buying and selling.
+- **Trade** opens a merchant overlay with procedural gear, trail supplies, consumables, buying
+  and selling.
 - **Survival** bars track hunger, thirst and fatigue. Eat and Drink consume rations/water;
   time drains them, and zero hunger/thirst causes damage.
 - **Look around** re-rolls the current location's biome events and encounter roll. Hostiles
-  appear under **Threats**; press **Fight** to open the duel overlay. Victory can drop gear.
+  appear under **Threats**; press **Fight** to open the duel overlay. Victory awards XP and
+  can drop gold, materials or gear.
 - **Roads from here** lets you travel along authored routes. Journeys run in five-minute
   checks and pause on travel events; Continue resumes and Turn back abandons the trip.
 - The scene panel draws the **Greywatch ASCII map** whenever you are at one of its places.
   Click a `[place]` token to quick travel along a direct road; the current place is `[@]`.
   Distant points are dimmed and explain that you need to go via a road.
-- **Actions** are the local area actions (Scout, Scavenge, Rest, Hunt). Their time and costs
-  advance the clock and alter the character; Hunt and Scavenge can add supplies.
-- **Three playable locations** have authored and procedural content: Greywatch Village,
-  Old Stone Road and Whispering Wood. The castle, coast, hills and further wilds remain
-  travel destinations for later.
+- **Actions** are the local area actions. The forest swaps in its own hunting/foraging set
+  (scout the wood, forage, rest under the trees, hunt); time and costs advance the clock.
+- **Four playable locations** have authored and procedural content: Greywatch Village,
+  Old Stone Road, the Whispering Wood and Blackfen Marsh. The castle, coast, hills and
+  further wilds remain travel destinations for later.
 - The journal is a five-objective opening arc: reach the village, take an action, follow the
   old road, defeat a hostile, and return to The Broken Wheel. Progress is saved.
 - **Save** stores one browser save slot; **New game** returns to the creator. The landing
   page can continue a saved game or import a JSON save file.
 - `debug.html` keeps the old all-panels sandbox and every raw control.
 
+## Levels, ranks and skills
+
+Kills award `max(1, enemyLevel - playerLevel) × raceBaseXp × rankMultiplier`, so tougher
+creatures are worth more and a high-rank killer learns less from a weak one. Power ranks run
+**F** (1-10) through **E, D, C, B, A** to **S** (61+), with XP multipliers falling from 1.0
+to 0.1. Levels grant three manual stat points (Armor cannot be bought); the character panel
+shows the XP bar, rank badge and spend buttons.
+
+Character skill values drive combat moves: Power Strike and Shield Bash for swords/shields,
+Aimed Shot for bows and Spear Thrust for spears. Untrained skills report why they are
+unavailable. Stackable items (bandages, healing draughts, fire bombs, wolf pelts, goblin ears)
+live in the **Items** list; healing items work outside combat and battle items can be spent
+from the duel's **Items** move.
+
+## NPC memory
+
+Every generated character carries a `memory` block: interaction history, counters for talks,
+topics, trades, wins/losses and relation changes, plus the player's name and last relation.
+Saving a wild NPC promotes it to Named NPC and mirrors its JSON; connecting the `characters`
+folder also writes `<id>.memory.json` and rewrites that file after later interactions. Folder
+access is browser-only; the memory itself is always part of the save.
+
+
 ## The starting town
 
-Greywatch is a small hub with three authored venues connected to the village:
+Greywatch is a hub with five authored venues connected to the village:
 
 - **The Broken Wheel** (tavern) — **Talk** to Mara Vell and Pip. Mara offers the
   **A Purse for Bandits** quest, rents a room for **10 gold**, and the rented room adds a
@@ -174,13 +210,28 @@ Greywatch is a small hub with three authored venues connected to the village:
   **Look for trouble** service. It clears the previous backstreet spawns, then spawns one to
   three weak bandits (level 1-2) as regular Temporary Spawn. They appear under **Threats**
   and count toward the bandit bounty.
+- **Kaldra's Forge** (blacksmith) — Kaldra Ironhand buys wolf pelts and goblin ears for
+  **Goblin Iron**, and sells weapons through the trade overlay.
+- **Greywatch Market** — Mira Vale offers **Pelts for the Market**, stocks consumables and
+  trade goods, and points the way to Halvard on the Old Stone Road.
 
-Gold is a character currency, shown in the HUD and starting at 25. Earn it from quests;
-spend it on rooms. There is no shop yet.
+Gold is a character currency, shown in the HUD and starting at 25. Earn it from quests and
+kills; spend it at the tavern, the forge and the market.
 
 Quests are data in `town/data.js`. Accepting, progress (`kill` / `visit` / `talk`) and
-turn-in are tracked in the `town` slice, shown in the left-hand **Quests** panel and at the
-venue. The **Town** panel appears whenever the current site is a venue.
+turn-in are tracked in the `town` slice, shown in the right-hand **Quests** panel and at the
+venue. The **Town** panel appears whenever the current site is a venue. Caravan escort work
+starts with Halvard's **Scout the Caravan Road**.
+
+## War sandbox
+
+`war.html` is a standalone squad-battle page, separate from the main character game. It starts
+with the Battle of the Old Stone Road: two lines of infantry, archers, battle mages and cavalry
+on a 64×24 ASCII grid. Select a friendly squad, then **Advance**, **Hold**, **Charge**,
+**Volley** or **Fall back**; click ground to order an advance to that point. Army abilities
+include **Battle Magic**, **War Cry**, **Shield Wall** and **Rally**, with cooldowns and buffs.
+**Advance 5s**, **Auto play** and **Auto-resolve** run the same deterministic rules. The `war/`
+module depends on no other game module and exposes its own `war:*` events.
 
 ## Duels
 
@@ -189,11 +240,13 @@ overlay; no new tab or popup is involved. The overlay runs the same combat modul
 rest of the game:
 
 - **Attack** — STR plus weapon damage, with passive DEX crit/dodge.
-- **Skills** — visible placeholder; no duel skills are wired yet.
+- **Skills** — trained weapon moves with STR/dex scaling and cooldowns: Power Strike and
+  Shield Bash (swords/shields), Aimed Shot (bows), Spear Thrust (spears).
 - **Dodge** — deliberate stance; a successful roll avoids the next attack. Chance scales
   with DEX.
 - **Block** — braces; armor reduction doubles for the next attack.
-- **Items** — visible placeholder; the inventory is not usable in duels yet.
+- **Items** — spends a carried battle item from the combat snapshot (bandage, healing
+  draught, fire bomb). Counts are mirrored back to the items module.
 
 Keys 1–5 trigger the moves. Damage is applied to the real character and NPC immediately,
 so the journal, threats and encounter loot all react as soon as the duel ends. **Continue**

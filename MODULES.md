@@ -44,6 +44,8 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-06 | Independent war module: added a standalone, deterministic squad-battle simulator (`war/`) with formations, morale, fatigue, ranged volleys, charges, flanks, routs, auto-resolve and save/load. Units are squads; the ASCII command page `war.html` renders blocks and issues orders. The module depends on no other game module and is registered only by its own demo/test. | `war/*`, `war.html`, `test/war.test.cjs`, `package.json`, docs |
+| 2026-12-06 | Progression and wild farming: XP follows `max(1, levelGap) × raceBaseXp × rankMultiplier`, with ranks F-S (1.0 down to 0.1), a growing XP curve and three manual stat points per level. Added stackable `items` (bandages, draughts, fire bombs, pelts/ears), trained combat skills and battle items, the `bestiary` wolf/goblin spawn-and-loot tables in Whispering Wood, and a `progression` module that awards XP on kills and quests. NPCs gained persistent `memory` blocks and per-NPC `<id>.memory.json` mirrors when the characters folder is connected. Greywatch gained Kaldra's Forge, the market, a forest action set and three new quests (Goblin Iron, Pelts for the Market, Scout the Caravan Road). The game page was restyled around a portrait/character column, central scene, quests/roads column and a full-width chronicle, and the editor now covers every new data file. | `characters/stats*`, `characters/mainCharacter.js`, `characters/characters.js`, `combat/*`, `items/*`, `bestiary/*`, `progression/*`, `town/*`, `map/*`, `actions/data.js`, `index.html`, `editor/*`, tests, docs |
 | 2026-12-06 | Sandbox pass: added `dialogue` (personality/behavior voices, weighted topics, relation suffixes, town custom topics), `trade` (procedural gear + supplies, buy/sell), `survival` (hunger/thirst/fatigue, rations/water, starvation damage, eat/drink/rest) and `populace` (procedural villagers/pilgrims/hunters/outlaws at Greywatch Village, Old Stone Road and Whispering Wood). UI gains a People panel, dialogue/trade overlays, survival bars and Eat/Drink, and the ASCII map remains clickable. Added `GAMELOOP.md`. | `dialogue/*`, `trade/*`, `survival/*`, `populace/*`, `characters/characters.js`, `town/*`, `actions/*`, `index.html`, `debug.html`, `status.html`, tests, docs |
 | 2026-12-05 | ASCII Greywatch map: added `map/ascii.js` with a monospace 2D drawing, six place tokens and a legend; `map.asciiMap()` pads rows and resolves points to location ids. The scene panel renders the grid as a CSS grid with three-column place buttons: the current site is `[@]`, direct-road places are clickable quick travel, distant places explain that a road is needed. Added a direct Village–Old Stone Road route so every Greywatch point is one click from the start. | `map/ascii.js`, `map/map.js`, `map/data.js`, `index.html`, `package.json`, new test, docs |
 | 2026-12-02 | Dueling v1.0: the combat rules now expose five moves — Attack, Skills (placeholder), Dodge, Block and Items (placeholder). Dodge is a deliberate DEX-scaled stance; Block is the old Defend rule. Choosing **Fight** opens a full-screen duel overlay in the current page (no new tab) with HP bars, keys 1-5, log and result. Damage applies to the real character and NPC during the fight, so journal/loot react normally. | `combat/*`, `index.html`, `debug.html`, `status.html`, tests, docs |
@@ -82,8 +84,8 @@ Newest first. Keep entries short; details live in the module sections.
 |---|---|---|---|---|---|---|
 | core (engine) | 0.2 | `time`, `eventLog`, `version`, `seed`, `rngState` | - | bus + tick events | clock/log | covered indirectly |
 | save helper | 0.1 | none (not a module) | none | none | Export/Import save file | `save.test.cjs` |
-| characters | 0.6 | `nextId`, `named{}`, `temp{}` | `character:spawn/save/clearTemp`, `location:changed`, `combat:damage` | `character:spawned/saved/tempCleared/relationChanged` | NPC cards + body line | `characters.test.cjs`, `relations.test.cjs` |
-| mainCharacter | 0.7 | `character` (optional `creator` summary) | `location:event`, `action:resolved`, `travel:event`, `equipment:equipped/unequipped`, `combat:damage`, `mainCharacter:create` | `mainCharacter:saved/statChanged/armorChanged` | Main character + body grid | `main-character.test.cjs` |
+| characters | 0.7 | `nextId`, `named{}`, `temp{}` | `character:spawn/save/clearTemp`, `location:changed`, `combat:damage`, `dialogue:talked/topic`, `trade:bought/sold` | `character:spawned/saved/tempCleared/relationChanged` | NPC cards + body line; memory mirrors | `characters.test.cjs`, `relations.test.cjs`, `memory.test.cjs` |
+| mainCharacter | 0.8 | `character` (xp, level, stat points, gold, optional `creator` summary) | `location:event`, `action:resolved`, `travel:event`, `equipment:equipped/unequipped`, `combat:damage`, `mainCharacter:create/addGold/xp` | `mainCharacter:saved/statChanged/statPointSpent/armorChanged/xp/leveled` | Main character + body grid + XP | `main-character.test.cjs`, `progression.test.cjs` |
 | creator | 0.1 | `lastCreated` | `creator:create` | `mainCharacter:create`, `equipment:add`, `creator:created` | Main character build selects + preview | `creator.test.cjs` |
 | equipment | 0.4 | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | `equipment:add/equip/unequip/remove`, `action:resolved` | `equipment:added/equipped/unequipped/removed` | Equipment | `equipment.test.cjs` |
 | locations | 0.5 | `seed`, `createdAt`, `nextId`, `locations{}` (with `connections[]`), `currentId` | `location:add`, `location:link` | `location:added/visited/event` | Locations + biome events | `locations.test.cjs`, `locations-disk.test.cjs`, `biome-events.test.cjs` |
@@ -92,14 +94,23 @@ Newest first. Keep entries short; details live in the module sections.
 | game | 0.1 | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, `actions`, `lastActionOrder`, `victories`, `lastVictoryOrder`, `defeats` | `creator:created`, `mainCharacter:saved`, `location:visited`, `action:resolved`, `combat:ended` | `game:progress` | Game page journal/HUD | `game.test.cjs` |
 | actions | 0.3 | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | `location:visited`, `action:choose` | `actions:loaded`, `action:chosen/resolved/blocked` | Actions | `actions.test.cjs` |
 | travel | 0.2 | `active`, `paused`, `distance`, route, `elapsedMinutes`, `durationMinutes`, `checks`, `eventCount`, `lastEvent`, `lastCompleted` | `travel:start/advance/continue/cancel` | `travel:started/progress/event/resumed/completed/cancelled` | Travel | `travel.test.cjs` |
-| combat | 0.2 | `active`, `round`, `turn`, snapshots, `log[]` | `combat:start/action` | `combat:started/damage/defended/ended` | Combat | `combat.test.cjs` |
+| town | 1.1 | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | `mainCharacter`, `map` | venue services, quests, dialogue and caravan-road spawns | Town panel + Quests | `town.test.cjs` |
+| survival | 1.0 | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | `mainCharacter`, `action:resolved` | `survival:changed/damaged` | Survival bars | `survival.test.cjs` |
+| combat | 1.1 | `active`, `round`, `turn`, snapshots, `cooldowns{}`, `log[]` | `combat:start/action` | `combat:started/damage/defended/ended/itemUsed` | Duel overlay | `combat.test.cjs`, `items.test.cjs` |
 | encounters | 0.1 | `enemies{}`, `lastVisit`, `lastLoot` | `location:visited`, `character:spawned/tempCleared`, `combat:ended` | `character:clearTemp`, `character:spawn`, `equipment:add` | Location visit status | `encounters.test.cjs` |
+| items | 1.0 | `counts{}` | `items:add`, `combat:itemUsed` | `items:changed` | Items list + duel Items | `items.test.cjs` |
+| bestiary | 1.0 | `lastVisit`, `lastKill` | `location:visited`, `combat:ended` | `character:spawn`, `character:clearTemp`, `bestiary:spawned/kill`, `mainCharacter:addGold`, `items:add`, `equipment:add` | Wild mobs, XP and loot | `bestiary.test.cjs` |
+| progression | 1.0 | none (XP lives on mainCharacter) | `combat:ended`, `quest:completed` | via `mainCharacter:xp/leveled` | XP bar + level-up points | `progression.test.cjs` |
+| war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
 
-Registration order in `index.html`: `bodyData.js` -> `body.js` -> characters -> mainCharacter ->
-equipment -> creator -> locations -> map -> tutorial -> game -> actions -> travel -> combat -> encounters. Keep dependencies
-registered earlier. The body data/helper must load before the character modules.
+Registration order in `index.html`: `statsData.js` -> `stats.js` -> `bodyData.js` -> `body.js` -> characters ->
+mainCharacter -> equipment -> creator -> locations -> map -> town -> survival -> items -> dialogue -> trade ->
+populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> encounters. Keep
+dependencies registered earlier. The body data/helper must load before the character modules; stats data
+must load before characters.
 The live page and the save baseline both use `buildEngine(opts)`, which registers the same
-modules and applies the save's seed/start date/tick size.
+modules and applies the save's seed/start date/tick size. `war` is deliberately **not** in
+that list: `war.html` and `test/war.test.cjs` register it on their own.
 
 ---
 
@@ -1221,6 +1232,64 @@ and starting relations. A role names the stats archetype and relation range/type
 - Roles with negative relation cannot be traded with and can be attacked.
 
 ---
+
+## Items (`items/items.js` v1.0)
+
+Stackable consumables and materials. The slice is `{ counts: { <key>: n } }`; every key must
+exist in `items/data.js` (`heal`, `damage`, `material`), and counts clamp to `settings.maxStack`.
+`starting` seeds the opening bandages. `add(key, amount)` is the public grant; the module also
+listens for `items:add` and consumes one on `combat:itemUsed`. `use(key)` heals the main
+character and spends one. Battle items must be `battle: true`; the UI snapshots their counts
+into the duel and the combat module fires `combat:itemUsed` so the real inventory stays in sync.
+
+The UI's **Items** list shows counts, descriptions, a Use button for healing items and the
+duel's **Items** move reads `items.battleItems()`.
+
+## Bestiary (`bestiary/bestiary.js` v1.0)
+
+Wild mob spawning and loot. On `location:visited` it clears its own `source: "mob"` spawns for
+that site, rolls `bestiary/data.js` (`chancePercent`, count range and weighted mobs), and fires
+`character:spawn` with the mob's race, name/role, archetype, level and relation type. On a
+player win it awards gold, rolls the material (`items:add`) and sometimes a gear drop
+(`equipment:add`), then records `bestiary:kill`. The slice keeps `lastVisit` and `lastKill`
+for the UI/status. Whispering Wood is the first farming site (wolves and goblins); Old Stone
+Road has a lighter table. XP comes from `progression` using the mob's race `baseXp`.
+
+## Progression (`progression/progression.js` v1.0)
+
+Owns no slice: XP and level live on the main character (`character.xp`, `character.level`,
+`character.statPointsSpent`). On a player kill it computes
+`round(baseXp(race) × max(1, loserLevel - playerLevel) × rankMultiplier(loserLevel))` and calls
+`mainCharacter.addXp`. Quest completion awards the flat `ProgressionData.questXp`. Level-ups
+use the shared `CharacterStats` curve and grant three manual points; `mainCharacter.spendStatPoint`
+spends them (Armor excluded). `progression.status()` exposes xp/next/rank for the UI.
+
+## War (`war/war.js` v1.0, standalone)
+
+An independent squad-battle simulator. It depends on **no other module** and can run in its
+own engine; the main game does not register it. It owns `war` and is presentation-free.
+
+- **Squads, not soldiers.** Each squad stores soldiers, morale, fatigue, cohesion, ammo,
+  position, facing, formation and an order. The renderer decides how many glyphs or 3D
+  instances to draw.
+- **Orders:** `advance` (with an optional point), `hold`, `charge`, `volley`, `fallback`;
+  `formation` switches line/column/square/loose.
+- **Army abilities:** data-driven `shield_wall`, `war_cry`, `rally` and `battle_magic` with
+  cooldowns, durations, radius, range and attack/defense/speed buffs. `ability(id, key, options)`
+  casts them; damage needs a target squad. Enemy squads use their abilities automatically.
+- **Tick:** movement → ranged volleys → melee → morale/rout → ability cooldowns/buffs → end
+  check. Contact uses oriented frontage, flanking, charge bonuses, armor, formation, terrain,
+  fatigue and active buffs.
+- **End:** no formed squads, army morale collapse, or the tick cap. `autoResolve()` runs the
+  same rules; it is not a separate formula.
+- **Determinism:** all randomness uses `engine.rng`, and the slice is JSON-safe, so a loaded
+  battle continues identically.
+- **Demo:** `war.html` loads `engine.js`, `war/data.js` and `war/war.js` only. It draws a
+  64×24 ASCII field, rosters with bars, order buttons, ability buttons and a battle log.
+- **Events:** `war:started`, `war:began`, `war:order`, `war:formation`, `war:ability`,
+  `war:volley`, `war:clash`, `war:routed`, `war:tick`, `war:ended`, `war:cleared`.
+
+See `war/README.md` for the full API and data schema.
 
 ## Actions (`actions/actions.js` v0.3)
 

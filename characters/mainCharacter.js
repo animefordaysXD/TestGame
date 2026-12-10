@@ -20,6 +20,7 @@
   const STAT_BY_KEY = new Map(STAT_DEFS.map((def) => [def.key, def]));
   const GOLD_MAX = 1000000000;
   const DEFAULT_GOLD = Math.max(0, Math.round(Number(D.startingGold) || 0));
+  const XP_MAX_LEVEL = Math.max(1, Math.round(Number(CS.settings && CS.settings.xpMaxLevel) || 100));
 
   // Build a complete stat block from partial or legacy data. characters/stats.js owns the
   // migration: old stamina/mana/strength/war/etc. saves are mapped onto the new schema.
@@ -125,6 +126,8 @@
       character.body = B.normalise(character.body);
       const gold = Number(character.gold);
       character.gold = Number.isFinite(gold) ? clamp(Math.round(gold), 0, GOLD_MAX) : DEFAULT_GOLD;
+      const xp = Number(character.xp);
+      character.xp = Number.isFinite(xp) ? Math.max(0, Math.round(xp)) : 0;
       if (character.creator !== undefined) {
         const creator = cleanCreator(character.creator);
         if (creator) character.creator = creator;
@@ -184,8 +187,12 @@
         engine.on("event:equipment:equipped", (e) => mod.applyEquipment(e.data || {}, e.depth + 1));
         engine.on("event:equipment:unequipped", (e) => mod.applyEquipment(e.data || {}, e.depth + 1));
         engine.on("event:combat:damage", (e) => mod.applyCombatDamage(e.data || {}));
+        engine.on("event:combat:heal", (e) => mod.heal(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:create", (e) => mod.save(e.data || {}, e.depth + 1));
         engine.on("event:mainCharacter:addGold", (e) => mod.addGold(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
+        engine.on("event:mainCharacter:addXp", (e) => mod.addXp(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
+        engine.on("event:mainCharacter:spendPoint", (e) => mod.spendStatPoint(e.data && e.data.key, e.depth + 1));
+        engine.on("event:mainCharacter:heal", (e) => mod.heal(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:restore", (e) => mod.restoreHp(e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:trainSkill", (e) => mod.trainSkill(e.data && e.data.key, e.data && e.data.points, e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:adjustReputation", (e) => mod.adjustReputation(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
@@ -263,12 +270,15 @@
         character.statPointsSpent = pick("statPointsSpent");
         character.equippedArmor = pick("equippedArmor");
         character.gold = pick("gold");
+        character.xp = pick("xp");
         character.stats = pick("stats");
         character.skills = pick("skills");
         character.hiddenStats = pick("hiddenStats");
         normaliseStats(character);
         const gold = Number(character.gold);
         character.gold = Number.isFinite(gold) ? clamp(Math.round(gold), 0, GOLD_MAX) : DEFAULT_GOLD;
+        const xp = Number(character.xp);
+        character.xp = Number.isFinite(xp) ? Math.max(0, Math.round(xp)) : 0;
 
         s.character = character;
         engine.fire({
@@ -461,6 +471,93 @@
           data: { id: character.id, before, value: character.hiddenStats.reputation, amount: applied, reason }
         }, depth);
         return character.hiddenStats.reputation;
+      },
+
+      // ---- XP, levels and stat points -------------------------------------------------
+      xp() {
+        const character = S().character;
+        return character ? Math.max(0, Math.round(Number(character.xp) || 0)) : 0;
+      },
+
+      xpToNext() {
+        const character = S().character;
+        return character ? CS.xpToNext(character.level) : 0;
+      },
+
+      rank() {
+        const character = S().character;
+        return character ? CS.rankFor(character.level) : null;
+      },
+
+      pendingPoints() {
+        const character = S().character;
+        if (!character) return 0;
+        return Math.max(0, CS.levelBudget(character.level) - Math.max(0, Math.round(Number(character.statPointsSpent) || 0)));
+      },
+
+      addXp(amount, reason = "", depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const gain = Math.max(0, Math.round(Number(amount) || 0));
+        if (!gain) return { xp: character.xp, level: character.level, gained: 0, levels: 0 };
+        character.xp = Math.max(0, Math.round(Number(character.xp) || 0)) + gain;
+        let levels = 0;
+        while (character.level < XP_MAX_LEVEL) {
+          const need = CS.xpToNext(character.level);
+          if (character.xp < need) break;
+          character.xp -= need;
+          character.level += 1;
+          CS.levelCharacter(character, character.level, null, { allocate: false });
+          levels += 1;
+        }
+        character.xp = Math.max(0, Math.round(character.xp));
+        engine.fire({
+          type: "mainCharacter:xp",
+          text: `${character.name} gains ${gain} XP${reason ? ` (${reason})` : ""} — level ${character.level}, ${character.xp}/${CS.xpToNext(character.level)}.`,
+          data: { id: character.id, amount: gain, xp: character.xp, level: character.level, next: CS.xpToNext(character.level), reason, levels, pending: mod.pendingPoints() }
+        }, depth);
+        if (levels) {
+          engine.fire({
+            type: "mainCharacter:leveled",
+            text: `${character.name} reaches level ${character.level}. ${mod.pendingPoints()} stat point${mod.pendingPoints() === 1 ? "" : "s"} to spend.`,
+            data: { id: character.id, level: character.level, levels, pending: mod.pendingPoints(), rank: CS.rankFor(character.level) }
+          }, depth + 1);
+        }
+        return { xp: character.xp, level: character.level, gained: gain, levels, pending: mod.pendingPoints() };
+      },
+
+      spendStatPoint(key, depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const def = CS.spendableDefs.find((entry) => entry.key === String(key || ""));
+        if (!def) return null;
+        if (mod.pendingPoints() <= 0) return null;
+        const before = Math.round(Number(character.stats[def.key]) || 0);
+        character.stats[def.key] = Math.min(def.max, before + 1);
+        character.statPointsSpent = Math.max(0, Math.round(Number(character.statPointsSpent) || 0)) + 1;
+        if (def.key === "hp") CS.applyDerived(character);
+        engine.fire({
+          type: "mainCharacter:statPointSpent",
+          text: `${character.name} trains ${def.label} to ${character.stats[def.key]}. ${mod.pendingPoints()} point${mod.pendingPoints() === 1 ? "" : "s"} left.`,
+          data: { id: character.id, stat: def.key, value: character.stats[def.key], pending: mod.pendingPoints() }
+        }, depth);
+        return { key: def.key, value: character.stats[def.key], pending: mod.pendingPoints() };
+      },
+
+      heal(amount, reason = "", depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const heal = Math.max(0, Math.round(Number(amount) || 0));
+        if (!heal) return character.stats.hpCurrent;
+        const before = Math.round(Number(character.stats.hpCurrent) || 0);
+        character.stats.hpCurrent = clamp(before + heal, 0, character.stats.hpMax);
+        const actual = character.stats.hpCurrent - before;
+        if (actual > 0) engine.fire({
+          type: "mainCharacter:healed",
+          text: `${character.name} recovers ${actual} HP${reason ? ` (${reason})` : ""} — ${character.stats.hpCurrent}/${character.stats.hpMax}.`,
+          data: { id: character.id, before, value: character.stats.hpCurrent, max: character.stats.hpMax, amount: actual, reason }
+        }, depth);
+        return character.stats.hpCurrent;
       },
 
       toJSON() {

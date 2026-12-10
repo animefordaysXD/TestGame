@@ -1,6 +1,6 @@
 /* Populace content: procedural people who appear at the three playable locations.
    Each site has a chance, a count, a level range and weighted roles. A role supplies the
-   archetype used for stats, the relation the NPC starts with, and the display title. */
+   archetype used for stats, the relation the NPC starts with, and the display title.    Edited by editor.html. */
 window.PopulaceData = {
   "settings": {
     "source": "populace",
