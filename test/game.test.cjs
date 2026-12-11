@@ -83,7 +83,8 @@ const before = progressEvents.length;
 act(engine, "location:visited", { name: "Greywatch Village" });
 assert.equal(progressEvents.length, before, "completed objectives do not re-fire");
 
-// A fight won before the road objective does not count for the later fight objective.
+// A fight won on the way to the road still counts once the road is reached, so a
+// travel encounter is not lost to event ordering.
 const earlyFight = buildEngine();
 act(earlyFight, "creator:created", {});
 act(earlyFight, "action:resolved", {});
@@ -91,10 +92,7 @@ act(earlyFight, "combat:ended", { winnerId: "main", loserId: "npc_0001" });
 act(earlyFight, "location:visited", { name: "Old Stone Road" });
 let early = earlyFight.modules.get("game").progress();
 assert.equal(early.objectives[2].done, true, "the road objective completes");
-assert.equal(early.objectives[3].done, false, "an earlier victory does not satisfy the later fight objective");
-act(earlyFight, "combat:ended", { winnerId: "main", loserId: "npc_0002" });
-early = earlyFight.modules.get("game").progress();
-assert.equal(early.objectives[3].done, true, "a new victory after the road completes the fight objective");
+assert.equal(early.objectives[3].done, true, "a victory on the way to the road satisfies the later fight objective");
 
 // A defeat is recorded but does not complete the victory objective.
 const second = buildEngine();

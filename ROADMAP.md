@@ -7,8 +7,11 @@ order. Dates are intentionally relative: phases are gated by exit criteria, not 
 
 **Current state (Dec 2026):** a working engine, a playable Greywatch loop, character creation,
 levels/ranks, items, bestiary farming, NPC memory, a content editor, and a standalone squad
-battle module. The missing piece is **density**: enough events, items, contracts and
-consequences that the existing systems form a loop a player wants to repeat.
+battle module. The latest pass added faction standing, NPC schedules/relations, recruitable
+town companions, camp services, a working town quest editor, and a bestiary split into beasts
+and intelligent races. The missing piece is **density**: enough events, items, contracts and
+consequences that the existing systems form a loop a player wants to repeat. Beast taming is
+designed but not implemented; see `BEAST_TAMING.md`.
 
 ---
 
@@ -32,7 +35,7 @@ A single-player, text-first medieval sandbox RPG:
 |---|---|---|---|
 | 0 | Foundation | Engine, modules, save, editor, tests | Done |
 | 1 | War Playable | Click units, issue orders, command UI | **Now** |
-| 2 | The Loop | Events, items, contracts, economy, camp | Next |
+| 2 | The Loop | Events, items, contracts, economy, camp | In progress |
 | 3 | Character Depth | Skills, training, injuries, companions | Later |
 | 4 | Greywatch & Region | Districts, schedules, factions, regional sites | Later |
 | 5 | Campaign Layer | Recruit, march, supply, fight, siege | Later |
@@ -97,6 +100,12 @@ Exit criteria: **met.** Save/load, deterministic tests and editor round trips ar
 ## Phase 2 — The Loop (next, priority)
 
 **Purpose:** turn the systems into a repeatable 60–90 minute loop.
+
+**Delivered so far:** 125 choice events; 22 items with materials and consumables; 11 town
+quests; camp rest/cook/tend services; faction standing; NPC schedules and relations;
+recruitable town companions; a working town quest editor; autosave/export; and a bestiary split
+into `beast` and `race` for the future taming module. Remaining Phase 2 work is density:
+more contract chains, item objectives/turn-ins, event recency, and economy tuning.
 
 **Loop shape**
 
@@ -195,6 +204,12 @@ First content pass:
 - Party inventory and encumbrance (soft limits, not spreadsheet pain).
 - Titles, reputation and faction standing with real access changes.
 - Respec/retraining at a cost, not free.
+
+**Beast taming (designed in `BEAST_TAMING.md`):** only `nature: "beast"` mobs are tameable;
+orcs, goblins and werewolves are races and use recruitment/faction play instead. The first
+slice is a calm/nonlethal combat action, an `animal_handling` skill, bait, a stable at the
+Wanderer's Camp and a companion panel. Mounts, active companion combat and dragon taming come
+later.
 
 Exit criteria: two characters of the same level can feel materially different.
 

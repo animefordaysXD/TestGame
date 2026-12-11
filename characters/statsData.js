@@ -41,6 +41,7 @@ window.CharacterStatsData = {
     {
       "key": "human",
       "label": "Human",
+      "nature": "race",
       "baseHp": 100,
       "baseArmor": 0,
       "baseXp": 12,
@@ -49,6 +50,7 @@ window.CharacterStatsData = {
     {
       "key": "wolf",
       "label": "Wolf",
+      "nature": "beast",
       "baseHp": 30,
       "baseArmor": 1,
       "baseXp": 8,
@@ -57,10 +59,74 @@ window.CharacterStatsData = {
     {
       "key": "goblin",
       "label": "Goblin",
+      "nature": "race",
       "baseHp": 55,
       "baseArmor": 2,
       "baseXp": 14,
       "startingStats": { "hp": 4, "str": 6, "dex": 7, "int": 5, "cun": 6, "cha": 3, "wil": 3 }
+    },
+    {
+      "key": "direwolf",
+      "label": "Direwolf",
+      "nature": "beast",
+      "baseHp": 45,
+      "baseArmor": 2,
+      "baseXp": 16,
+      "startingStats": { "hp": 4, "str": 7, "dex": 10, "int": 2, "cun": 4, "cha": 2, "wil": 4 }
+    },
+    {
+      "key": "cave_bear",
+      "label": "Cave Bear",
+      "nature": "beast",
+      "baseHp": 80,
+      "baseArmor": 3,
+      "baseXp": 24,
+      "startingStats": { "hp": 6, "str": 10, "dex": 5, "int": 2, "cun": 2, "cha": 1, "wil": 6 }
+    },
+    {
+      "key": "boar",
+      "label": "Boar",
+      "nature": "beast",
+      "baseHp": 40,
+      "baseArmor": 2,
+      "baseXp": 10,
+      "startingStats": { "hp": 4, "str": 7, "dex": 5, "int": 1, "cun": 3, "cha": 1, "wil": 4 }
+    },
+    {
+      "key": "giant_spider",
+      "label": "Giant Spider",
+      "nature": "beast",
+      "baseHp": 50,
+      "baseArmor": 2,
+      "baseXp": 18,
+      "startingStats": { "hp": 4, "str": 6, "dex": 9, "int": 1, "cun": 5, "cha": 1, "wil": 3 }
+    },
+    {
+      "key": "young_dragon",
+      "label": "Young Dragon",
+      "nature": "beast",
+      "baseHp": 120,
+      "baseArmor": 5,
+      "baseXp": 50,
+      "startingStats": { "hp": 7, "str": 11, "dex": 7, "int": 6, "cun": 6, "cha": 7, "wil": 8 }
+    },
+    {
+      "key": "orc",
+      "label": "Orc",
+      "nature": "race",
+      "baseHp": 75,
+      "baseArmor": 3,
+      "baseXp": 22,
+      "startingStats": { "hp": 6, "str": 8, "dex": 6, "int": 4, "cun": 4, "cha": 3, "wil": 5 }
+    },
+    {
+      "key": "werewolf",
+      "label": "Werewolf",
+      "nature": "race",
+      "baseHp": 90,
+      "baseArmor": 3,
+      "baseXp": 30,
+      "startingStats": { "hp": 6, "str": 9, "dex": 8, "int": 5, "cun": 5, "cha": 4, "wil": 6 }
     }
   ],
 
@@ -161,6 +227,18 @@ window.CharacterStatsData = {
       "description": "A quick, scheming raider who lives off the road.",
       "weights": { "dex": 3, "cun": 2, "str": 1 },
       "skills": { "swords": 10, "bow": 8 }
+    },
+    {
+      "key": "beast", "label": "Beast",
+      "description": "A wild animal that fights on instinct, with claws, fangs or bulk.",
+      "weights": { "str": 3, "dex": 2, "hp": 2 },
+      "skills": {}
+    },
+    {
+      "key": "raider", "label": "Raider",
+      "description": "A disciplined orc warrior who fights in a pack and respects strength.",
+      "weights": { "str": 3, "hp": 2, "wil": 1 },
+      "skills": { "swords": 9, "spears": 7 }
     },
     {
       "key": "knight", "label": "Knight",

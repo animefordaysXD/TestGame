@@ -456,6 +456,25 @@
         };
       },
 
+      // A local ASCII drawing for a site that does not belong on the region map.
+      siteAsciiMap(siteKey) {
+        if (!AD || !AD.siteMaps || typeof AD.siteMaps !== "object") return null;
+        const drawing = AD.siteMaps[String(siteKey || "")];
+        if (!drawing || !Array.isArray(drawing.grid) || !drawing.grid.length) return null;
+        const rows = drawing.grid.map((row) => String(row == null ? "" : row));
+        const width = Math.max(...rows.map((row) => row.length), 1);
+        return {
+          region: typeof AD.region === "string" ? AD.region : "greywatch",
+          title: typeof drawing.title === "string" ? drawing.title : siteKey,
+          subtitle: typeof drawing.subtitle === "string" ? drawing.subtitle : "",
+          width,
+          height: rows.length,
+          rows: rows.map((row) => row.padEnd(width, " ")),
+          points: [],
+          legend: Array.isArray(drawing.legend) ? drawing.legend.map((entry) => ({ ...entry })) : []
+        };
+      },
+
       startSite() {
         const key = startKey();
         const s = normalize();

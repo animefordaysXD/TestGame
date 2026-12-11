@@ -151,9 +151,9 @@
           if (done && objective.after && s.objectiveOrder[objective.after] !== undefined)
             done = s.lastActionOrder > (Number(s.objectiveOrder[objective.after]) || 0);
         } else if (objective.type === "victory") {
+          // A fight on the way to a place still counts once that place is reached, so a
+          // travel encounter is not lost to event ordering.
           done = s.victories > 0;
-          if (done && objective.after && s.objectiveOrder[objective.after] !== undefined)
-            done = s.lastVictoryOrder > (Number(s.objectiveOrder[objective.after]) || 0);
         }
         if (!done) continue;
         s.completed[objective.key] = true;

@@ -102,7 +102,7 @@
 
       engine.fire({
         type: "populace:spawned",
-        text: `${s.lastVisit.spawned} local${s.lastVisit.spawned === 1 ? "" : "s"} appear at ${data.name}.`,
+        text: `${s.lastVisit.spawned} local${s.lastVisit.spawned === 1 ? "" : "s"} ${s.lastVisit.spawned === 1 ? "appears" : "appear"} at ${data.name}.`,
         data: { locationId: data.id, site: key, count: s.lastVisit.spawned }
       }, depth + 1);
       return s.lastVisit;

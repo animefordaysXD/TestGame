@@ -285,6 +285,12 @@
       totalArmor,
       equippedWeapon,
 
+      isEquipped(itemId) {
+        const s = S();
+        const item = s.items[itemId];
+        return !!item && isWorn(item, s);
+      },
+
       armorFor(characterId) {
         // Only the main character wears equipment in v0.3.
         return characterId === "main" ? totalArmor() : 0;

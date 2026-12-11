@@ -432,12 +432,13 @@ companions and beasts do not.
 | actions v0.3: area actions with time, costs, outcomes, route-aware Travel; forest hunting/foraging set | working |
 | travel v0.2: 5-minute checks, event pause/resume, arrival handoff | working |
 | locations v0.5: procedural locations and a travel graph with distances; fixed `kind` landmarks and authored static sites | working |
-| map v0.3: static authored world (sites + routes), authored starting site, ASCII place map, procedural landmark interiors on first visit | working |
+| map v0.3: static authored world with 22 sites and 29 routes, authored starting site, ASCII place map, procedural landmark interiors on first visit | working |
 | tutorial v0.1: persistent four-step opening checklist (create, arrive, first action, tavern) with labels in `tutorial/data.js` | working |
 | game v0.1: dark game page with HUD, journal, roads, encounters, combat, inventory and a five-objective arc; `debug.html` keeps the old sandbox | working |
-| town v1.1: tavern, guild, backstreets, Kaldra's Forge and market; rooms, trade, quests, caravan-road work | working |
+| town v1.1: tavern, guild, backstreets, Kaldra's Forge and market; rooms, trade, 11 quests, caravan-road and new-site work | working |
 | dialogue/trade/survival/populace v1.0: voices, merchant stock, needs, procedural locals | working |
 | combat v1.1: weapon damage, Strength gating, armor piercing, trained skills/cooldowns and battle items | working |
+| events v1.0: 125 choice events, requirements/checks, flags/cooldowns, location/action/aftermath triggers | working |
 | biome events | 7 of 10 biomes have a live event |
 | **save files v0.1 (seed + changes, JSON export/import)** | working |
 | **content editor v0.4 (`editor.html`, tool — not a module)** | working for biome events, travel, equipment, actions, character names/traits/ages, stats/ranks/races/skills, creator, items, bestiary, progression, combat tuning/skills, survival, trade, populace, town, dialogue, locations, encounters and the static/ASCII map |

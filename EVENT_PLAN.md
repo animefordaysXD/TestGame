@@ -366,7 +366,21 @@ inline card in the scene panel. Do not force a modal for every `hpCurrent -3`.
 
 ## 9. Content plan and quotas
 
-### First batch
+### Current shipped batch (125 events)
+
+| Surface | Events | Notes |
+|---|---|---|
+| Common travel | 20 | cairns, warnings, animals, storms, pilgrims, graves |
+| Forest | 14 | wolves, shrines, tracks, fey rings, hunters |
+| Grassland / old road | 15 | carts, deserters, patrols, cattle, bridges |
+| Greywatch town | 26 | market, tavern, forge, guild, backstreets, taxes |
+| Blackfen Marsh | 10 | wisps, sunken shrines, fog, drowned fields |
+| Camp / action | 10 | watch, thief, dream, cold, cooking, drill |
+| War aftermath | 5 | prisoners, wounded, loot, banners, fleeing soldiers |
+| New sites | 25 | chapel, docks, wanderer's camp, watchtower, ford, salt mine |
+| **Total** | **125** | |
+
+### Target quotas for the next batch
 
 | Surface | Events | Notes |
 |---|---|---|
@@ -466,7 +480,7 @@ inline card in the scene panel. Do not force a modal for every `hpCurrent -3`.
 
 ## 13. Definition of done
 
-- At least 60 new events across travel, biome, town, social, camp and war.
+- At least 125 new events across travel, biome, town, social, camp and war.
 - Every event has a choice or a meaningful automatic consequence.
 - Flags, cooldowns, requirements and checks are visible and tested.
 - The editor can create, edit, preview and validate events.

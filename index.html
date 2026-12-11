@@ -317,6 +317,13 @@
   .people-head { display: flex; justify-content: space-between; align-items: baseline; }
   .people-head h3 { margin: 0; font-size: .95rem; color: #eadcc4; }
   .people-head span { color: var(--dim); font-size: .7rem; }
+  .faction-list, .companion-list { list-style: none; margin: 6px 0 0; padding: 0; }
+  .faction-list li, .companion-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 7px 0; }
+  .faction-list li:first-child, .companion-list li:first-child { border-top: 0; }
+  .faction-list small, .companion-list small { display: block; color: var(--dim); font-size: .7rem; margin-top: 2px; }
+  .faction-list .standing { font-size: .72rem; color: var(--bronze); white-space: nowrap; }
+  .faction-list .standing.negative { color: #d9a0a0; }
+  .companion-list .empty { color: var(--dim); font-size: .74rem; }
   .people-list { list-style: none; margin: 8px 0 0; padding: 0; }
   .people-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 9px 0; }
   .people-list li:first-child { border-top: 0; }
@@ -350,6 +357,31 @@
   .price { color: var(--bronze); font-size: .74rem; white-space: nowrap; }
   .trade-list button { font-size: .68rem; padding: 4px 7px; }
   @media (max-width: 640px) { .trade-grid { grid-template-columns: 1fr; } }
+
+  /* ---------- choice events ---------- */
+  .event-modal { width: min(680px, 100%); }
+  .event-text {
+    margin: 0 0 14px;
+    color: #d6c6ae;
+    font: 1.02rem/1.65 Georgia, serif;
+  }
+  .event-choices { display: flex; flex-direction: column; gap: 8px; }
+  .event-choice {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    width: 100%; text-align: left; padding: 10px 12px;
+    border: 1px solid var(--line); background: #1d1711; color: #d8cbb8;
+  }
+  .event-choice:hover:not(:disabled) { border-color: var(--bronze); color: #fff4dc; }
+  .event-choice strong { font: 600 .86rem/1.3 Georgia, serif; color: #ecdfc6; }
+  .event-choice .choice-meta { color: var(--dim); font-size: .7rem; }
+  .event-choice .choice-req { color: var(--bronze); font-size: .68rem; }
+  .event-choice:disabled { opacity: .5; cursor: not-allowed; }
+  .event-choice:disabled strong { color: var(--muted); }
+  .event-result { border: 1px solid var(--bronze); border-radius: 3px; background: rgba(176, 138, 79, .08); padding: 12px; }
+  .event-result p { margin: 0 0 8px; color: #e3d5bd; font: 1rem/1.6 Georgia, serif; }
+  .event-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .event-chip { border: 1px solid rgba(201, 164, 94, .4); border-radius: 10px; padding: 2px 8px; color: #d8b26a; font-size: .65rem; }
+  .event-result button { font-size: .78rem; }
 
   .hidden { display: none !important; }
   body.landing { overflow: auto; }
@@ -796,6 +828,10 @@
   .side-group .section-rule.first { margin-top: 2px; }
 
   @media (max-width: 1180px) {
+    .hud { flex-wrap: wrap; row-gap: 8px; }
+    .hud-brand { min-width: 0; }
+    .hud-stats { order: 3; flex-basis: 100%; }
+    .hud-actions { margin-left: auto; }
     .game-grid { grid-template-columns: 268px minmax(0, 1fr); }
     .side-panel {
       grid-column: 1 / -1;
@@ -904,9 +940,11 @@
     </div>
     <div class="hud-actions">
       <button id="saveGame">Save</button>
+      <button id="exportGame">Export</button>
       <button id="loadGame">Load</button>
       <button id="newGame" class="danger">New game</button>
       <a href="debug.html">Debug</a>
+      <span id="saveStatus" class="muted small" aria-live="polite"></span>
     </div>
   </header>
 
@@ -947,6 +985,9 @@
         <button id="drinkButton">Drink <small id="waterCount"></small></button>
       </div>
 
+      <div class="section-rule"><span>Companions</span></div>
+      <ul class="companion-list" id="companionList"></ul>
+
       <div class="section-rule"><span>Inventory</span></div>
       <p class="muted small" id="inventorySummary"></p>
       <ul class="inventory-list" id="inventoryList"></ul>
@@ -982,6 +1023,8 @@
         <div class="bar" id="townServices"></div>
         <h4>Quests</h4>
         <ul class="quest-list" id="townQuests"></ul>
+        <div class="section-rule"><span>Standing</span></div>
+        <ul class="faction-list" id="factionList"></ul>
       </div>
 
       <div id="peoplePanel" class="people-panel hidden">
@@ -1103,6 +1146,26 @@
   </div>
 </div>
 
+<div id="eventOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+  <div class="story-modal event-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow" id="eventSource">Event</p>
+        <h2 id="eventTitle"></h2>
+      </div>
+      <span class="story-meta" id="eventMeta"></span>
+    </div>
+    <p class="event-text" id="eventText"></p>
+    <div id="eventChoices" class="event-choices"></div>
+    <div id="eventResult" class="event-result hidden">
+      <p id="eventResultText"></p>
+      <div class="event-chips" id="eventResultEffects"></div>
+      <button id="eventContinue" class="primary">Continue</button>
+    </div>
+    <p class="muted small" id="eventHint"></p>
+  </div>
+</div>
+
 <script src="engine.js"></script>
 <script src="characters/statsData.js"></script>
 <script src="characters/stats.js"></script>
@@ -1127,6 +1190,8 @@
 <script src="survival/survival.js"></script>
 <script src="items/data.js"></script>
 <script src="items/items.js"></script>
+<script src="events/data.js"></script>
+<script src="events/events.js"></script>
 <script src="dialogue/data.js"></script>
 <script src="dialogue/dialogue.js"></script>
 <script src="trade/data.js"></script>
@@ -1167,6 +1232,7 @@
     e.register(createTownModule());
     e.register(createSurvivalModule());
     e.register(createItemsModule());
+    e.register(createEventsModule());
     e.register(createDialogueModule());
     e.register(createTradeModule());
     e.register(createPopulaceModule());
@@ -1193,6 +1259,7 @@
   const items = engine.modules.get("items");
   const dialogue = engine.modules.get("dialogue");
   const trade = engine.modules.get("trade");
+  const events = engine.modules.get("events");
   const populace = engine.modules.get("populace");
   const bestiary = engine.modules.get("bestiary");
   const progression = engine.modules.get("progression");
@@ -1381,7 +1448,7 @@
 
   $("ccContinue").onclick = () => {
     try {
-      const raw = localStorage.getItem("save1");
+      const raw = latestSave();
       if (!raw) { $("ccError").textContent = "No saved game found in this browser."; $("ccError").hidden = false; return; }
       engine.load(raw);
       $("ccError").hidden = true;
@@ -1530,8 +1597,10 @@
   function renderAsciiMap() {
     const panel = $("asciiMapPanel");
     const loc = currentLocation();
-    const data = map && typeof map.asciiMap === "function" ? map.asciiMap() : null;
-    if (!loc || !data || !data.points.some((point) => point.site === loc.key)) {
+    const region = map && typeof map.asciiMap === "function" ? map.asciiMap() : null;
+    const local = loc && map && typeof map.siteAsciiMap === "function" ? map.siteAsciiMap(loc.key) : null;
+    const data = local || (region && loc && region.points.some((point) => point.site === loc.key) ? region : null);
+    if (!loc || !data) {
       panel.classList.add("hidden");
       return;
     }
@@ -1591,11 +1660,14 @@
     }
 
     const labels = data.points.filter((point) => point.present)
-      .map((point) => `${point.glyph}=${point.label}`).join(" · ");
-    $("asciiMapLegend").textContent = `@=you · ${labels}`;
-    $("asciiMapHint").textContent = blocked
-      ? "Finish the current fight or journey before travelling."
-      : "Click a [place] to quick travel. Distant or current places stay put.";
+      .map((point) => `${point.glyph}=${point.label}`).join(" - ");
+    const legend = (data.legend || []).map((entry) => `${entry.glyph}=${entry.label}`).join(" - ");
+    $("asciiMapLegend").textContent = labels ? `@=you - ${labels}` : (legend || "Local map");
+    $("asciiMapHint").textContent = data.points.length
+      ? (blocked
+        ? "Finish the current fight or journey before travelling."
+        : "Click a [place] to quick travel. Distant or current places stay put.")
+      : "A local map of this site. Use Roads from here to travel.";
   }
 
   function enemiesHere() {
@@ -1701,6 +1773,21 @@
     if (!venue.quests.length) {
       const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No work offered here."; quests.append(li);
     }
+
+    const factions = $("factionList");
+    factions.innerHTML = "";
+    for (const faction of town.factions()) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = faction.label;
+      const sub = document.createElement("small"); sub.textContent = faction.description;
+      info.append(name, sub);
+      const standing = document.createElement("span");
+      standing.className = "standing" + (faction.value < 0 ? " negative" : "");
+      standing.textContent = `${faction.band} ${faction.value > 0 ? "+" : ""}${faction.value}`;
+      li.append(info, standing);
+      factions.append(li);
+    }
   }
 
   function renderSurvival() {
@@ -1740,7 +1827,10 @@
         people.push({
           kind: "town", id: npc.id, name: npc.name, title: npc.title || "Local",
           role: npc.title || "Local", personality: null, level: 1,
-          relation: { value: 10, type: "neutral" }, character: null
+          relation: npc.relation || { value: 10, type: "neutral" },
+          activity: npc.activity || null,
+          companion: npc.companion === true,
+          character: null
         });
       }
     }
@@ -1780,8 +1870,9 @@
       const sub = document.createElement("div"); sub.className = "person-sub";
       const bits = [person.title];
       if (person.personality && person.personality.name) bits.push(person.personality.name);
+      if (person.activity && person.activity.activity) bits.push(person.activity.activity);
       bits.push(`level ${person.level}`);
-      bits.push(relationLabelFor(person.relation.value));
+      bits.push(`${relationLabelFor(person.relation.value)} (${person.relation.value})`);
       sub.textContent = bits.filter(Boolean).join(" · ");
       info.append(name, sub);
 
@@ -1791,6 +1882,24 @@
       talk.disabled = busy;
       talk.onclick = () => openDialogue(person);
       actions.append(talk);
+
+      if (person.kind === "town") {
+        if (person.companion) {
+          const leave = document.createElement("button");
+          leave.textContent = "Part ways";
+          leave.className = "danger";
+          leave.disabled = busy;
+          leave.onclick = () => townAction(() => town.dismissCompanion(person.id));
+          actions.append(leave);
+        } else if (person.relation.value >= 50) {
+          const recruit = document.createElement("button");
+          recruit.textContent = "Recruit";
+          recruit.title = "Ask them to travel with you.";
+          recruit.disabled = busy;
+          recruit.onclick = () => townAction(() => town.recruitCompanion(person.id));
+          actions.append(recruit);
+        }
+      }
 
       const tradeButton = document.createElement("button");
       tradeButton.textContent = "Trade";
@@ -1812,6 +1921,34 @@
       ul.append(li);
     }
     $("peopleHint").textContent = "Converse, trade or fight. Personality changes how people speak; relation changes how they treat you.";
+  }
+
+  function renderCompanions() {
+    const list = $("companionList");
+    if (!list) return;
+    list.innerHTML = "";
+    const companions = town ? town.companions() : [];
+    if (!companions.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No one travels with you yet. Build trust with a local, then recruit them.";
+      list.append(li);
+      return;
+    }
+    for (const companion of companions) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = companion.name;
+      const sub = document.createElement("small");
+      sub.textContent = `${companion.role || "Companion"} · morale ${companion.morale}`;
+      info.append(name, sub);
+      const leave = document.createElement("button");
+      leave.textContent = "Dismiss";
+      leave.disabled = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+      leave.onclick = () => townAction(() => town.dismissCompanion(companion.id));
+      li.append(info, leave);
+      list.append(li);
+    }
   }
 
   function openDialogue(person) {
@@ -1901,7 +2038,12 @@
       const name = document.createElement("strong"); name.textContent = offer.name;
       const sub = document.createElement("small");
       if (offer.kind === "supply") sub.textContent = "Trail supply";
-      else sub.textContent = `${offer.rarity} ${offer.itemKind}${offer.damage ? ` · damage ${offer.damage}` : ""}${offer.armor ? ` · armor ${offer.armor}` : ""}`;
+      else if (offer.kind === "consumable") {
+        sub.textContent = [
+          offer.heal ? `heal ${offer.heal}` : "",
+          offer.damage ? `damage ${offer.damage}` : ""
+        ].filter(Boolean).join(" · ") || "Consumable";
+      } else sub.textContent = `${offer.rarity} ${offer.itemKind}${offer.damage ? ` · damage ${offer.damage}` : ""}${offer.armor ? ` · armor ${offer.armor}` : ""}`;
       info.append(name, sub);
       const price = document.createElement("span"); price.className = "price"; price.textContent = `${offer.price}g`;
       const button = document.createElement("button");
@@ -1922,12 +2064,18 @@
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong"); name.textContent = item.name;
-      const sub = document.createElement("small"); sub.textContent = `${item.rarity || "common"} ${item.kind}`;
+      const worn = equipment && typeof equipment.isEquipped === "function" && equipment.isEquipped(item.id);
+      if (worn) name.textContent = `${item.name} (equipped)`;
+      const sub = document.createElement("small"); sub.textContent = `${item.rarity || "common"} ${item.kind}${worn ? " - worn gear" : ""}`;
       info.append(name, sub);
       const price = document.createElement("span"); price.className = "price"; price.textContent = `${trade.sellPriceFor(item.rarity)}g`;
       const button = document.createElement("button");
-      button.textContent = "Sell";
-      button.onclick = () => tradeAction(() => trade.sell({ itemId: item.id, key: item.key, name: item.name, rarity: item.rarity }));
+      button.textContent = worn ? "Sell worn gear" : "Sell";
+      if (worn) { button.classList.add("danger"); button.title = "This item is equipped and will be unequipped if sold."; }
+      button.onclick = () => {
+        if (worn && !confirm(`${item.name} is equipped. Sell it anyway?`)) return;
+        tradeAction(() => trade.sell({ itemId: item.id, key: item.key, name: item.name, rarity: item.rarity }));
+      };
       li.append(info, price, button);
       inventory.append(li);
     }
@@ -1947,6 +2095,84 @@
     } catch (error) {
       console.error("[trade]", error);
     }
+  }
+
+  function renderEvent() {
+    if (!events) return;
+    const view = events.status();
+    const overlay = $("eventOverlay");
+    overlay.classList.toggle("hidden", !view.active);
+    if (!view.active) return;
+
+    $("eventSource").textContent = view.source === "location"
+      ? (view.context.biome || "The road")
+      : (view.source || "Event");
+    $("eventTitle").textContent = view.title;
+    $("eventMeta").textContent = view.phase === "result" ? "Resolved" : "A decision";
+    $("eventText").textContent = view.text;
+
+    const choices = $("eventChoices");
+    const result = $("eventResult");
+    const showResult = view.phase === "result" && !!view.lastResult;
+    choices.classList.toggle("hidden", showResult);
+    result.classList.toggle("hidden", !showResult);
+    choices.innerHTML = "";
+
+    if (showResult) {
+      const r = view.lastResult;
+      let outcomeText = r.text;
+      if (r.check) {
+        outcomeText = `${r.check.success ? "Success" : "Failure"} — ${r.check.key.toUpperCase()} ${r.check.value} + d20 ${r.check.roll} = ${r.check.total} vs DC ${r.check.dc}. ${outcomeText}`;
+      }
+      $("eventResultText").textContent = outcomeText;
+      const chips = $("eventResultEffects");
+      chips.innerHTML = "";
+      const labels = [
+        ...(r.effects || []),
+        ...(r.items || []),
+        r.gold ? `${r.gold > 0 ? "+" : ""}${r.gold} gold` : "",
+        r.reputation ? `Reputation ${r.reputation > 0 ? "+" : ""}${r.reputation}` : "",
+        ...(r.flags || []).map((flag) => `Flag: ${flag}`)
+      ].filter(Boolean);
+      for (const label of labels) {
+        const chip = document.createElement("span");
+        chip.className = "event-chip";
+        chip.textContent = label;
+        chips.append(chip);
+      }
+      $("eventHint").textContent = "Continue returns to the road.";
+      return;
+    }
+
+    for (const choice of view.choices) {
+      const button = document.createElement("button");
+      button.className = "event-choice";
+      button.disabled = !choice.available;
+      const label = document.createElement("strong");
+      label.textContent = choice.label;
+      button.append(label);
+      const meta = [choice.check, choice.available ? "" : choice.requirements.find((req) => !req.met)?.reason]
+        .filter(Boolean).join(" · ");
+      if (meta) {
+        const hint = document.createElement("span");
+        hint.className = "choice-meta";
+        hint.textContent = meta;
+        button.append(hint);
+      }
+      if (choice.requirements.length) {
+        const reqs = document.createElement("span");
+        reqs.className = "choice-req";
+        reqs.textContent = choice.requirements.map((req) => `${req.met ? "✓" : "✗"} ${req.label}`).join(" · ");
+        button.append(reqs);
+      }
+      button.onclick = () => {
+        events.choose(choice.id);
+        engine.flush();
+        renderAll();
+      };
+      choices.append(button);
+    }
+    $("eventHint").textContent = "Choose carefully. Requirements and checks are shown before you commit.";
   }
 
   function renderQuestLog() {
@@ -1983,12 +2209,21 @@
 
   function combatSnapshot(c) {
     const weapon = c && c.id === "main" ? equipment.weaponFor(c.id) : null;
+    let str = c.stats.str;
+    let dex = c.stats.dex;
+    if (c && c.id === "main" && survival) {
+      const fatigue = Number((survival.values() || {}).fatigue) || 0;
+      const penalty = fatigue < 40 ? Math.min(4, Math.ceil((40 - fatigue) / 10)) : 0;
+      dex = Math.max(1, dex - penalty);
+      if (fatigue < 20) str = Math.max(1, str - 1);
+    }
+    const companionGuard = c && c.id === "main" && town && typeof town.companionBonus === "function" ? town.companionBonus() : 0;
     return {
       id: c.id, name: c.name,
       hp: c.stats.hpCurrent, hpMax: c.stats.hpMax,
-      str: c.stats.str,
-      dex: c.stats.dex,
-      armor: c.stats.armor ?? 0,
+      str,
+      dex,
+      armor: (c.stats.armor ?? 0) + companionGuard,
       skills: c.skills ? { ...c.skills } : {},
       items: c.id === "main" && items ? items.status().counts : {},
       weapon: weapon ? {
@@ -2008,6 +2243,13 @@
     if (engine.state.modules.travel.active) return;
     duelOverlayOpen = true;
     duelSubmenu = null;
+    if (c.id === "main" && survival) {
+      const fatigue = Number((survival.values() || {}).fatigue) || 0;
+      if (fatigue < 40) addChronicle({
+        when: engine.now.text, type: "game:hint",
+        text: `You are weary (fatigue ${Math.round(fatigue)}/100). Your reflexes suffer until you rest.`
+      });
+    }
     act("combat:start", { player: combatSnapshot(c), enemy: combatSnapshot(npc) });
     if (!engine.state.modules.combat.active) {
       duelOverlayOpen = false;
@@ -2166,6 +2408,12 @@
   $("tradeLeave").onclick = () => {
     if (!trade) return;
     trade.close();
+    engine.flush();
+    renderAll();
+  };
+  $("eventContinue").onclick = () => {
+    if (!events) return;
+    events.close();
     engine.flush();
     renderAll();
   };
@@ -2353,7 +2601,7 @@
   }
 
   const CHRONICLE_SKIP = new Set([
-    "location:add", "location:link", "location:added", "map:load", "map:generate", "map:generated",
+    "location:add", "location:link", "location:added", "map:load", "map:generate", "map:generated", "map:terrainGenerated",
     "character:clearTemp", "character:tempCleared", "character:spawn",
     "equipment:add", "equipment:equip", "equipment:unequip", "equipment:remove",
     "combat:start", "combat:action", "travel:start", "travel:advance", "travel:continue",
@@ -2385,6 +2633,7 @@
     renderAsciiMap();
     renderTown();
     renderPeople();
+    renderCompanions();
     renderQuestLog();
     renderEnemies();
     renderDuel();
@@ -2397,7 +2646,10 @@
     renderKnownPlaces();
     renderDialogue();
     renderTrade();
-    const modalOpen = !$("dialogueOverlay").classList.contains("hidden") || !$("tradeOverlay").classList.contains("hidden");
+    renderEvent();
+    const modalOpen = !$("dialogueOverlay").classList.contains("hidden") ||
+      !$("tradeOverlay").classList.contains("hidden") ||
+      !$("eventOverlay").classList.contains("hidden");
     document.body.classList.toggle("modal-open", modalOpen);
   }
 
@@ -2427,7 +2679,14 @@
     const loc = currentLocation();
     if (!loc || isDead() || engine.state.modules.combat.active || engine.state.modules.travel.active) return;
     try {
-      await locations.visit(loc.id);
+      const result = await locations.lookAround(loc.id);
+      if (result && result.ok === false && result.reason === "cooldown") {
+        const wait = Math.max(1, Math.round(result.waitMinutes));
+        addChronicle({
+          when: engine.now.text, type: "game:hint",
+          text: `You have already searched here. Give it ${wait} minute${wait === 1 ? "" : "s"} before looking again.`
+        });
+      }
       engine.flush();
       renderAll();
     } catch (error) {
@@ -2503,17 +2762,56 @@
   // ---------- duel / combat loop ----------
 
   // ---------- save / load / new ----------
+  const AUTOSAVE_KEY = "save_auto";
+  let lastAutosaveTick = -1;
+  function hasCharacter() {
+    const mc = engine.state.modules.mainCharacter || {};
+    return !!mc.character;
+  }
+  function autosave(reason) {
+    if (!hasCharacter()) return;
+    if (engine.now.tick === lastAutosaveTick) return;
+    try {
+      localStorage.setItem(AUTOSAVE_KEY, engine.serialize());
+      lastAutosaveTick = engine.now.tick;
+      $("saveStatus").textContent = `Autosaved ${engine.now.text}`;
+    } catch (error) {
+      console.warn("[game] autosave failed", error);
+    }
+  }
+  function latestSave() {
+    return localStorage.getItem("save1") || localStorage.getItem(AUTOSAVE_KEY);
+  }
+
   $("saveGame").onclick = () => {
     try {
       localStorage.setItem("save1", engine.serialize());
+      $("saveStatus").textContent = `Saved ${engine.now.text}`;
       addChronicle({ when: engine.now.text, type: "game:save", text: "Game saved in this browser." });
     } catch (error) {
       alert("Could not save in this browser context.");
     }
   };
+  $("exportGame").onclick = () => {
+    try {
+      const save = GameSave.capture(engine, buildEngine);
+      const blob = new Blob([GameSave.stringify(save)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = GameSave.fileName(save);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      addChronicle({ when: engine.now.text, type: "game:save", text: "Save file exported." });
+    } catch (error) {
+      alert("Could not export the save: " + error.message);
+    }
+  };
   $("loadGame").onclick = () => {
     try {
-      const raw = localStorage.getItem("save1");
+      const raw = latestSave();
       if (!raw) { alert("No saved game found."); return; }
       engine.load(raw);
       ensureWorld().catch((error) => console.warn("[game] could not prepare the world", error));
@@ -2532,8 +2830,14 @@
 
   // ---------- engine events ----------
   engine.on("event", addChronicle);
-  engine.on("tick:end", () => { renderHud(); renderCharacter(); renderScene(); renderSurvival(); });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned"]) {
+  for (const name of ["travel:completed", "combat:ended", "town:slept", "quest:completed", "mainCharacter:leveled"]) {
+    engine.on(`event:${name}`, () => autosave(name));
+  }
+  engine.on("tick:end", () => {
+    renderHud(); renderCharacter(); renderScene(); renderSurvival();
+    if (engine.now.tick > 0 && engine.now.tick % 30 === 0) autosave("tick");
+  });
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
     engine.on(`event:${name}`, renderAll);
   }
   ["reset", "load"].forEach((name) => engine.on(name, () => {

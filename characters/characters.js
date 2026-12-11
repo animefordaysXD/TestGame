@@ -331,6 +331,10 @@
           source: typeof options.source === "string" ? options.source : "",
           role: typeof options.role === "string" ? options.role : "",
           mobKey: typeof options.mobKey === "string" ? options.mobKey : "",
+          species: typeof options.species === "string" ? options.species : "",
+          nature: typeof options.nature === "string" ? options.nature : "",
+          tameable: options.tameable === true,
+          tameDifficulty: Math.max(0, Math.round(Number(options.tameDifficulty) || 0)),
           locationId: options.locationId === undefined ? "" : String(options.locationId),
           createdAtTick: n.tick, createdAt: n.text
         };
@@ -343,7 +347,9 @@
         const data = {
           id: c.id, name: c.name, source: c.source, level: c.level,
           role: c.role || "", mobKey: c.mobKey || "",
-          race: c.race, archetype: c.archetype ? { ...c.archetype } : null,
+          race: c.race, species: c.species || c.race, nature: c.nature || "",
+          tameable: c.tameable === true, tameDifficulty: c.tameDifficulty || 0,
+          archetype: c.archetype ? { ...c.archetype } : null,
           relation: { ...c.relation }, relationLabel: info.label, band: info.band
         };
         if (options.locationId !== undefined) data.locationId = options.locationId;

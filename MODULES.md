@@ -44,6 +44,8 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-11 | Living-world and bug-fix pass: fixed the Look around reroll (15 min cost, 30 min cooldown), 24-hour sleep (now 8 safe hours), threat-source leak, Garrick greeting completion, NPC self-name substitution, equipped-gear sale warning, journal fight ordering, missing autosave/export and inert fatigue. Added camp services at the Wanderer's Camp, faction standing, NPC schedules/relations, recruitable town companions, a working town quest editor (objectives, rewards, topic, turn-in text) and a nine-mob bestiary split by `nature` (beast vs race) with new materials and site tables. Taming design is in `BEAST_TAMING.md`. | `town/*`, `survival/*`, `locations/*`, `dialogue/*`, `equipment/*`, `game/*`, `bestiary/*`, `items/data.js`, `characters/statsData.js`, `characters/characters.js`, `editor.html`, `editor/schemas.js`, `index.html`, tests, docs |
+| 2026-12-10 | Choice events v1 and first content batch: added an `events` module with conditions, requirements, stat/skill checks, flags, cooldowns, persistent history and outcomes for health, items, gold, reputation and fatigue. 125 events ship across common travel, forest, grassland, Greywatch town sites, Blackfen Marsh, camp actions and battle aftermath. The game page gains a choice-event overlay; location visits, non-travel actions and won fights can trigger events. | `events/*`, `index.html`, `status.html`, `test/events.test.cjs`, `package.json`, docs |
 | 2026-12-06 | Independent war module: added a standalone, deterministic squad-battle simulator (`war/`) with formations, morale, fatigue, ranged volleys, charges, flanks, routs, auto-resolve and save/load. Units are squads; the ASCII command page `war.html` renders blocks and issues orders. The module depends on no other game module and is registered only by its own demo/test. | `war/*`, `war.html`, `test/war.test.cjs`, `package.json`, docs |
 | 2026-12-06 | Progression and wild farming: XP follows `max(1, levelGap) × raceBaseXp × rankMultiplier`, with ranks F-S (1.0 down to 0.1), a growing XP curve and three manual stat points per level. Added stackable `items` (bandages, draughts, fire bombs, pelts/ears), trained combat skills and battle items, the `bestiary` wolf/goblin spawn-and-loot tables in Whispering Wood, and a `progression` module that awards XP on kills and quests. NPCs gained persistent `memory` blocks and per-NPC `<id>.memory.json` mirrors when the characters folder is connected. Greywatch gained Kaldra's Forge, the market, a forest action set and three new quests (Goblin Iron, Pelts for the Market, Scout the Caravan Road). The game page was restyled around a portrait/character column, central scene, quests/roads column and a full-width chronicle, and the editor now covers every new data file. | `characters/stats*`, `characters/mainCharacter.js`, `characters/characters.js`, `combat/*`, `items/*`, `bestiary/*`, `progression/*`, `town/*`, `map/*`, `actions/data.js`, `index.html`, `editor/*`, tests, docs |
 | 2026-12-06 | Sandbox pass: added `dialogue` (personality/behavior voices, weighted topics, relation suffixes, town custom topics), `trade` (procedural gear + supplies, buy/sell), `survival` (hunger/thirst/fatigue, rations/water, starvation damage, eat/drink/rest) and `populace` (procedural villagers/pilgrims/hunters/outlaws at Greywatch Village, Old Stone Road and Whispering Wood). UI gains a People panel, dialogue/trade overlays, survival bars and Eat/Drink, and the ASCII map remains clickable. Added `GAMELOOP.md`. | `dialogue/*`, `trade/*`, `survival/*`, `populace/*`, `characters/characters.js`, `town/*`, `actions/*`, `index.html`, `debug.html`, `status.html`, tests, docs |
@@ -99,13 +101,14 @@ Newest first. Keep entries short; details live in the module sections.
 | combat | 1.1 | `active`, `round`, `turn`, snapshots, `cooldowns{}`, `log[]` | `combat:start/action` | `combat:started/damage/defended/ended/itemUsed` | Duel overlay | `combat.test.cjs`, `items.test.cjs` |
 | encounters | 0.1 | `enemies{}`, `lastVisit`, `lastLoot` | `location:visited`, `character:spawned/tempCleared`, `combat:ended` | `character:clearTemp`, `character:spawn`, `equipment:add` | Location visit status | `encounters.test.cjs` |
 | items | 1.0 | `counts{}` | `items:add`, `combat:itemUsed` | `items:changed` | Items list + duel Items | `items.test.cjs` |
+| events | 1.0 | `active`, `phase`, `eventId`, `choices`, `flags{}`, `cooldowns{}`, `history[]`, `lastResult` | `location:visited`, own `trigger/choose/close` | `event:started/resolved/closed/blocked` | Choice-event overlay | `events.test.cjs` |
 | bestiary | 1.0 | `lastVisit`, `lastKill` | `location:visited`, `combat:ended` | `character:spawn`, `character:clearTemp`, `bestiary:spawned/kill`, `mainCharacter:addGold`, `items:add`, `equipment:add` | Wild mobs, XP and loot | `bestiary.test.cjs` |
 | progression | 1.0 | none (XP lives on mainCharacter) | `combat:ended`, `quest:completed` | via `mainCharacter:xp/leveled` | XP bar + level-up points | `progression.test.cjs` |
 | war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
 
 Registration order in `index.html`: `statsData.js` -> `stats.js` -> `bodyData.js` -> `body.js` -> characters ->
-mainCharacter -> equipment -> creator -> locations -> map -> town -> survival -> items -> dialogue -> trade ->
-populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> encounters. Keep
+mainCharacter -> equipment -> creator -> locations -> map -> town -> survival -> items -> events ->
+dialogue -> trade -> populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> encounters. Keep
 dependencies registered earlier. The body data/helper must load before the character modules; stats data
 must load before characters.
 The live page and the save baseline both use `buildEngine(opts)`, which registers the same
@@ -881,10 +884,11 @@ never contains `@`; the marker is a UI concern.
 ### Files and state
 
 - `map/data.js` - `world.name`, `world.start` (the starting site key), `world.locations`
-  (fourteen authored sites with `key`, `kind`, `name`, `biome`, `biomeKey`, `weather`,
-  `hostility`, `level`, optional `interior`), `world.routes` (`{ id, from, to, distance }`),
-  `terrain.tiles`, `terrain.legend` and `terrain.interiors` presets.
-- `map/ascii.js` - the Greywatch ASCII grid, place tokens and legend.
+  (22 authored sites with `key`, `kind`, `name`, `biome`, `biomeKey`, `weather`,
+  `hostility`, `level`, optional `interior`), `world.routes` (29 `{ id, from, to, distance }`
+  edges), `terrain.tiles`, `terrain.legend` and `terrain.interiors` presets.
+- `map/ascii.js` - the Greywatch ASCII grid, place tokens, legend and local `siteMaps` for
+  the chapel, docks, camp, watchtower, ford and salt mine.
 - `map/map.js` - validation, the idempotent load, route install, terrain generator and
   accessors.
 - Slice:
@@ -1069,35 +1073,42 @@ progress arrives through events. `debug.html` exposes the old all-panels sandbox
 
 ### Role
 
-The starting-town layer: venue services, gold spending, room rental and sleep, NPC dialogue
-and a small quest system. It owns the `town` slice and reads content only from
-`town/data.js`. It never edits another module's slice: gold, healing, skill training and
-reputation go through `mainCharacter` methods, and bandits spawn through
-`character:spawn`.
+The starting-town layer: venue services, gold spending, room rental and sleep, NPC dialogue,
+a small quest system, and the first living-world slice. It owns the `town` slice and reads
+content only from `town/data.js`. It never edits another module's slice: gold, healing, skill
+training and reputation go through `mainCharacter` methods, survival through the `survival`
+module, and bandits spawn through `character:spawn`.
 
 ### Code map
 
 | Symbol | What it does |
 |---|---|
 | `venueFor(siteKey)` / `venueView(siteKey)` | Finds the authored venue for a map site and returns public panel data |
-| `service(siteKey, id)` | Rent a room, sleep, or spawn backstreet trouble |
+| `service(siteKey, id)` | Rent a room, sleep, spawn backstreet trouble, or run camp rest/cook/tend |
 | `talk(npcId)` / `topic(npcId, key)` / `closeDialogue()` | Dialogue tree state and `town:dialogue`/`town:topic` events |
-| `acceptQuest(id)` / `turnInQuest(id)` | Quest lifecycle, site-gated, grants rewards |
-| `advance(match)` | Shared kill/visit/talk progress and ready detection |
+| `acceptQuest(id)` / `turnInQuest(id)` | Quest lifecycle, site-gated, grants rewards and faction standing |
+| `advance(match)` | Shared kill/visit/talk progress and ready detection; talk objectives can require a topic |
+| `npcActivity(npcId)` | Current schedule/activity label from `engine.now.hour` |
+| `npcRelation(npcId)` / `adjustNpcRelation()` | Per-NPC relation, updated by dialogue |
+| `factions()` / `factionValue()` / `adjustFaction()` | Visible faction standing |
+| `companions()` / `recruitCompanion()` / `dismissCompanion()` | Recruitable town companions and the armor bonus hook |
 | `enemiesFor(siteKey)` | Backstreet spawn ids still present in Temporary Spawn |
 | `status()` | Deep copy for the status page and save inspection |
 
 ### Content
 
 - `venues[]` — site key, services, NPC ids, quest ids.
-- `services` — `rent_room`, `sleep`, `look_for_trouble`.
-- `npcs[]` — greeting plus topics; a topic may reference a quest.
-- `quests[]` — objectives (`kill`/`visit`/`talk`), rewards, `readyText`.
+- `services` — `rent_room`, `sleep`, `look_for_trouble`, `camp_rest`, `camp_cook`, `camp_tend`.
+- `factions[]` — key, label, description, home site.
+- `npcs[]` — greeting, optional `schedule[]`, plus topics; a topic may reference a quest.
+- `quests[]` — objectives (`kill`/`visit`/`talk`), optional `topic`, rewards, `readyText`.
 
 ### Events
 
 `town:dialogue`, `town:topic`, `town:dialogueClosed`, `town:roomRented`, `town:slept`,
-`town:trouble`, `town:message`, `quest:accepted`, `quest:progress`, `quest:ready`,
+`town:trouble`, `town:camp`, `town:factionChanged`, `town:npcRelation`,
+`town:companionJoined`, `town:companionLeft`, `town:message`, `quest:accepted`,
+`quest:progress`, `quest:ready`,
 `quest:completed`.
 
 ### Getting it wrong
@@ -1245,15 +1256,40 @@ into the duel and the combat module fires `combat:itemUsed` so the real inventor
 The UI's **Items** list shows counts, descriptions, a Use button for healing items and the
 duel's **Items** move reads `items.battleItems()`.
 
+## Events (`events/events.js` v1.0)
+
+Choice events with conditions and consequences. Data lives in `events/data.js`; the module
+owns `events`.
+
+- **Trigger:** location visits roll `locationChancePercent`; non-travel actions roll
+  `actionChancePercent`; won fights roll `aftermathChancePercent`. Tests and future surfaces
+  can call `trigger({ source, context, eventId?, force? })`.
+- **Conditions:** source, biome, map site, hostility range, player level range, required and
+  forbidden flags, once, cooldown.
+- **Choices:** visible requirements (item, gold, flag, stat, skill), optional stat/skill d20
+  checks with success/failure outcomes.
+- **Outcomes:** stat effects, item grants/spends, gold, reputation, XP and persistent flags.
+  Results are returned through `status().lastResult` for the overlay.
+- **State:** active event, phase, choices, flags, cooldowns, history and last result; all
+  JSON-safe and save/load aware.
+- **UI:** `index.html` shows a choice modal, requirement chips, check result and Continue;
+  `event:started/resolved/closed/blocked` keep the page in sync.
+- **First content:** 125 events across common travel, forest, grassland, Greywatch, marsh,
+  camp actions and battle aftermath.
+- **Editor:** not yet exposed; the event schema/editor is Phase E of `EVENT_PLAN.md`.
+
 ## Bestiary (`bestiary/bestiary.js` v1.0)
 
 Wild mob spawning and loot. On `location:visited` it clears its own `source: "mob"` spawns for
 that site, rolls `bestiary/data.js` (`chancePercent`, count range and weighted mobs), and fires
-`character:spawn` with the mob's race, name/role, archetype, level and relation type. On a
-player win it awards gold, rolls the material (`items:add`) and sometimes a gear drop
-(`equipment:add`), then records `bestiary:kill`. The slice keeps `lastVisit` and `lastKill`
-for the UI/status. Whispering Wood is the first farming site (wolves and goblins); Old Stone
-Road has a lighter table. XP comes from `progression` using the mob's race `baseXp`.
+`character:spawn` with the mob's race, name/role, archetype, level and relation type. Spawns
+also carry `nature` (`beast` or `race`), `species`, `tameable` and `tameDifficulty`, which is
+the split the future taming module will use. On a player win it awards gold, rolls the material
+(`items:add`) and sometimes a gear drop (`equipment:add`), then records `bestiary:kill`. The
+slice keeps `lastVisit` and `lastKill` for the UI/status. The module exposes `mobs()`,
+`mobFor()`, `isBeast()` and `tameableMobs()`. Whispering Wood is the first farming site; the
+marsh, ridge, bay, watchtower, ford, mine, peak, waste and pale reach have their own tables.
+XP comes from `progression` using the mob's race `baseXp`.
 
 ## Progression (`progression/progression.js` v1.0)
 

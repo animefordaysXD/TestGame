@@ -19,6 +19,10 @@
     throw new Error("locations/data.js must define LocationData.biomes with at least one biome");
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const int = (value, fallback) => {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? n : fallback;
+  };
   const DEFAULT_HOSTILITY = clamp(
     Math.round(Number(D.defaultHostility)) || 50, 1, 100
   );
@@ -227,6 +231,8 @@
     const eventCache = new Map();
     let eventLoadPromise = null;
     let eventSummary = { biomes: 0, events: 0, enabled: 0, errors: [] };
+    const LOOK_AROUND_MINUTES = 15;
+    const LOOK_AROUND_COOLDOWN_MINUTES = 30;
 
     // Never cache the slice object: load() replaces the whole state.
     const S = () => engine.state.modules.locations;
@@ -363,6 +369,7 @@
         if (!s.locations || typeof s.locations !== "object") s.locations = {};
         if (!Number.isFinite(s.nextId) || s.nextId < 1) s.nextId = 1;
         if (!s.currentId || !s.locations[s.currentId]) s.currentId = null;
+        if (!s.lookAround || typeof s.lookAround !== "object" || Array.isArray(s.lookAround)) s.lookAround = {};
         normalizeGraph();
 
         if (bound) {   // init runs again on reset: subscribe only once
@@ -390,6 +397,7 @@
         if (!s.locations || typeof s.locations !== "object") s.locations = {};
         if (!Number.isFinite(s.nextId) || s.nextId < 1) s.nextId = 1;
         if (!s.currentId || !s.locations[s.currentId]) s.currentId = null;
+        if (!s.lookAround || typeof s.lookAround !== "object" || Array.isArray(s.lookAround)) s.lookAround = {};
         normalizeGraph();
         if (disk) queueDisk(() => mod.writeAll());
       },
@@ -691,6 +699,26 @@
 
         const events = mod.checkEvents(loc, depth + 1);
         return { location: loc, events };
+      },
+
+      // Looking around is a deliberate search, not a free reroll. It costs time and has a
+      // per-site cooldown so the player cannot farm events or healing by clicking in place.
+      async lookAround(id, depth = 0) {
+        const s = S();
+        const loc = s.locations[id];
+        if (!loc) throw new Error(`Unknown location: ${id}`);
+        const tick = Math.max(1, int(engine.now.tickMinutes, 10));
+        const costTicks = Math.max(1, Math.ceil(LOOK_AROUND_MINUTES / tick));
+        const cooldownTicks = Math.max(1, Math.ceil(LOOK_AROUND_COOLDOWN_MINUTES / tick));
+        const last = s.lookAround[loc.id];
+        if (last && engine.now.tick - Number(last.tick || 0) < cooldownTicks) {
+          const waitTicks = cooldownTicks - (engine.now.tick - Number(last.tick || 0));
+          return { ok: false, reason: "cooldown", waitMinutes: waitTicks * tick };
+        }
+        engine.step(costTicks);
+        s.lookAround[loc.id] = { tick: engine.now.tick, at: engine.now.text };
+        const result = await mod.visit(loc.id, depth);
+        return { ok: true, ...result };
       },
 
       whenDiskIdle() { return diskQueue; },

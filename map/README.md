@@ -33,7 +33,7 @@ map: {
   version: 2,
   loaded: false,
   seed: 0,
-  total: 14,                    // authored sites
+  total: 22,                    // authored sites
   lastGeneratedTick: null,
   lastGeneratedAt: "",
   sites: {                      // content key -> location id

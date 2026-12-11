@@ -51,6 +51,7 @@
       water: START_WATER,
       lastMinutes: 0,
       lastDamageMinute: 0,
+      sleeping: false,
       updatedAtTick: null
     });
 
@@ -63,6 +64,7 @@
       s.water = clamp(int(s.water, START_WATER), 0, MAX_SUPPLIES);
       s.lastMinutes = Math.max(0, int(s.lastMinutes, engine.now.minutes));
       s.lastDamageMinute = Math.max(0, int(s.lastDamageMinute, engine.now.minutes));
+      s.sleeping = s.sleeping === true;
       if (!Number.isFinite(Number(s.updatedAtTick))) s.updatedAtTick = null;
       return s;
     };
@@ -88,6 +90,8 @@
       const elapsed = Math.max(0, now - s.lastMinutes);
       if (elapsed <= 0) return;
       s.lastMinutes = now;
+      // Sleep is a safe pause: time passes, but needs do not decay and cannot kill.
+      if (s.sleeping) { s.updatedAtTick = engine.now.tick; return; }
 
       s.hunger = clamp(s.hunger - (num(DECAY.hunger, 2) * elapsed) / 60, 0, 100);
       s.thirst = clamp(s.thirst - (num(DECAY.thirst, 2.8) * elapsed) / 60, 0, 100);
@@ -151,6 +155,19 @@
       return true;
     };
 
+    // Event/content hook: positive adds fatigue, negative restores it.
+    const adjustFatigue = (amount, reason = "", depth = 0) => {
+      const s = normalize();
+      const delta = Math.round(Number(amount) || 0);
+      if (!delta) return s.fatigue;
+      s.fatigue = clamp(s.fatigue + delta, 0, 100);
+      s.updatedAtTick = engine.now.tick;
+      emit("survival:changed", `${reason || "The road"} ${delta > 0 ? "wearies" : "steadies"} you. Fatigue ${Math.round(s.fatigue)}/100.`, {
+        kind: "fatigue", fatigue: s.fatigue, delta
+      }, depth);
+      return s.fatigue;
+    };
+
     const addSupplies = (rations = 0, water = 0, reason = "", depth = 0) => {
       const s = normalize();
       const addR = Math.max(0, int(rations, 0));
@@ -183,11 +200,23 @@
           if (data.actionId === SETTINGS.restActionId)
             mod.restAt(e.depth + 1, num(SETTINGS.restActionFatigue, 20));
         });
+        engine.on("event:town:sleepBegan", () => {
+          const s = normalize();
+          s.sleeping = true;
+          s.lastMinutes = engine.now.minutes;
+          s.lastDamageMinute = engine.now.minutes;
+        });
         engine.on("event:town:slept", (e) => {
           const s = normalize();
+          s.sleeping = false;
+          s.lastMinutes = engine.now.minutes;
+          s.lastDamageMinute = engine.now.minutes;
           s.fatigue = 100;
+          // A night costs a little food and water, but never enough to reach zero.
+          s.hunger = clamp(s.hunger - 6, 5, 100);
+          s.thirst = clamp(s.thirst - 8, 5, 100);
           s.updatedAtTick = engine.now.tick;
-          emit("survival:changed", "A full night's sleep restores your fatigue.", { kind: "sleep", fatigue: 100 }, e.depth + 1);
+          emit("survival:changed", "A full night's sleep restores your fatigue.", { kind: "sleep", fatigue: 100, hunger: s.hunger, thirst: s.thirst }, e.depth + 1);
         });
         engine.on("event:survival:supply", (e) => {
           const data = e.data || {};
@@ -202,6 +231,7 @@
         const s = normalize();
         s.lastMinutes = engine.now.minutes;
         s.lastDamageMinute = engine.now.minutes;
+        s.sleeping = false;
       },
 
       onTick() {
@@ -211,6 +241,7 @@
       eat,
       drink,
       rest,
+      adjustFatigue,
       addSupplies,
 
       restAt(depth = 0, amount = 20) {

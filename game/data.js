@@ -26,7 +26,13 @@ window.GameData = {
     "blackfen_marsh": "Black water lies between the reeds. The ground gives under every step, and the fog does not move.",
     "dustglass_waste": "Heat shimmers over cracked earth. The waste stretches away in every direction, bright and empty.",
     "pale_reach": "Snow covers the tundra in a thin, hard skin. The world is very quiet here.",
-    "sunder_peak": "The mountain road climbs into cold air. Far below, the Greyreach looks small enough to hold in one hand."
+    "sunder_peak": "The mountain road climbs into cold air. Far below, the Greyreach looks small enough to hold in one hand.",
+    "greywatch_temple": "The chapel is small and very old. Candles burn in the dark, and the stone floor is worn smooth by generations of knees.",
+    "greywatch_docks": "Rope, tar and river water. Flat boats crowd the jetty, and dockhands argue over cargo beneath a sky the colour of pewter.",
+    "wanderers_camp": "A ring of tents and cook fires sits off the road. Travellers trade news here, and nobody asks too many questions.",
+    "old_watchtower": "A broken tower stands on the ridge, its upper floors open to the wind. Signal fires once burned here; now only birds nest in the stones.",
+    "reedwater_ford": "A shallow ford crosses the marsh channel. Reeds close in on both banks, and the water is brown and quick.",
+    "salt_mine": "Timber props hold up a black mouth in the hillside. Salt dust whitens the ground, and the air tastes sharp and dry."
   },
   "fallbackText": "The road is quiet for now. It will not stay that way.",
   "objectives": [

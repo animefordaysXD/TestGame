@@ -19,8 +19,10 @@ assert.deepEqual(CharacterStats.spendableKeys, ["hp", "str", "dex", "int", "cun"
 assert.equal(CharacterStats.statDefs.filter((def) => def.kind === "derived").length, 2, "Max HP and Armor are derived");
 assert.equal(CharacterStats.skills.length, 9, "nine starting skills are defined");
 assert.equal(CharacterStats.skillTiers.length, 7, "seven display tiers are defined");
-assert.equal(CharacterStats.archetypes.length, 4, "four NPC archetypes are defined");
-assert.equal(CharacterStats.races.length, 3, "human, wolf and goblin races are defined");
+assert.ok(CharacterStats.archetypes.length >= 4, "NPC archetypes are defined, including beast and raider");
+assert.ok(CharacterStats.races.length >= 3, "human, wolf and goblin races are defined");
+assert.ok(CharacterStats.races.some((race) => race.key === "direwolf" && race.nature === "beast"), "direwolves are beasts");
+assert.ok(CharacterStats.races.some((race) => race.key === "orc" && race.nature === "race"), "orcs are an intelligent race");
 
 const BODY_PARTS = CharacterBodyData.parts;
 assert.deepEqual(BODY_PARTS.map((part) => part.key), [

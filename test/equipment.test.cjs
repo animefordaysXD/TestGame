@@ -168,6 +168,9 @@ assert.equal(randomItem.equipped, true, "a free item auto-equips");
 assert.ok(["armor", "weapon"].includes(randomItem.kind));
 if (randomItem.kind === "weapon") assert.equal(slice().equippedWeaponId, randomItem.id);
 else assert.ok(character.stats.armor >= 1);
+assert.equal(equipment.isEquipped(randomItem.id), true, "isEquipped reports worn gear");
+act(engine, "equipment:unequip", { itemId: randomItem.id });
+assert.equal(equipment.isEquipped(randomItem.id), false, "isEquipped clears after unequip");
 
 // End-to-end: summed equipped armor makes Defend reduce real combat damage.
 const fight = new Engine({ seed: 3002, tickMinutes: 10 });

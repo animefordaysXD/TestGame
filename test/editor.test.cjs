@@ -119,13 +119,23 @@ assert.deepEqual(S.optionsFor("armorTypes", ctx).find((o) => o.value === "plate"
 assert.deepEqual(S.optionsFor("kinds", ctx).map((o) => o.value), ["armor", "weapon"]);
 assert.deepEqual(S.optionsFor("bodyParts", ctx)[0], { value: "head", label: "Head" }, "body-part options use the canonical labels");
 const sections = S.sectionsFor(loaded);
+const questSection = sections.find((section) => section.id === "town-quests");
+assert.ok(questSection, "the town quest editor exists");
+assert.ok(questSection.fields.some((field) => field.key === "rewards" && field.type === "group"), "quests expose a rewards group");
+assert.ok(questSection.fields.some((field) => field.key === "readyText"), "quests expose turn-in text");
+const objectiveField = questSection.fields.find((field) => field.key === "objectives");
+assert.ok(objectiveField && objectiveField.itemFields.some((field) => field.key === "topic"), "quest objectives can require a topic");
+const mobSection = sections.find((section) => section.id === "bestiary-mobs");
+assert.ok(mobSection && mobSection.fields.some((field) => field.key === "nature"), "the bestiary editor exposes nature");
+assert.ok(mobSection && mobSection.fields.some((field) => field.key === "tameDifficulty"), "the bestiary editor exposes taming difficulty");
+assert.ok(sections.some((section) => section.id === "town-factions"), "the faction editor exists");
 const fileIds = new Set(S.FILES.map((f) => f.id));
 assert.equal(new Set(sections.map((s) => s.id)).size, sections.length, "section ids are unique");
 for (const s of sections) {
   assert.ok(fileIds.has(s.file), `${s.id} points at a known file`);
   const root = C.getPath({ r: loaded[s.file] }, ["r", ...s.at].join("."));
   assert.ok(s.kind === "form" ? root && typeof root === "object" : Array.isArray(root), `${s.id}: its data path resolves`);
-  for (const f of s.fields) assert.ok(["text", "textarea", "number", "bool", "select", "multiselect", "effects", "list", "lines", "pairs", "map", "range"].includes(f.type), `${s.id}.${f.key}: known field type`);
+  for (const f of s.fields) assert.ok(["text", "textarea", "number", "bool", "select", "multiselect", "effects", "list", "lines", "pairs", "map", "range", "group"].includes(f.type), `${s.id}.${f.key}: known field type`);
   const items = s.kind === "list" ? root : [root];
   for (const item of items) {
     const p = s.preview ? s.preview(item, ctx, loaded) : { notes: [] };

@@ -96,6 +96,21 @@ assert.equal(left.action, "leave");
 assert.equal(dialogue.current(), null);
 assert.equal(events.filter((event) => event.type === "dialogue:ended").length, 1);
 
+// {name} means the player, not the speaker.
+{
+  engine.state.modules.mainCharacter = { character: { name: "Rowan" } };
+  const named = dialogue.start({
+    id: "npc_named", name: "Vex", title: "Cutpurse", level: 2,
+    greeting: "Well met, {name}. You look like trouble.",
+    relation: { value: 0, type: "neutral" }
+  });
+  engine.flush();
+  assert.match(named.line, /Well met, Rowan\./, "the player's name fills {name}");
+  assert.ok(!named.line.includes("Vex"), "the NPC does not call the player by its own name");
+  dialogue.choose("leave");
+  engine.flush();
+}
+
 for (const file of ["../dialogue/dialogue.js", "../dialogue/data.js"]) {
   const text = fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.ok(!/Math\.random/.test(text), `${file} must not use Math.random`);

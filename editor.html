@@ -314,13 +314,18 @@
     renderListItems();
   }
 
+  function labelFor(sec, item) {
+    if (typeof sec.label === "function") return sec.label(item);
+    return (item && (item.name || item.label || item.id || item.key || item.glyph)) || "(unnamed)";
+  }
+
   function renderListItems() {
     const sec = current(), ul = $("#entries");
     if (!ul || sec.kind !== "list") return;
     const list = resolve(sec) || [], q = state.filter.trim().toLowerCase();
     ul.replaceChildren();
     list.forEach((item, index) => {
-      const label = sec.label(item), sub = sec.sub ? sec.sub(item) : "";
+      const label = labelFor(sec, item), sub = sec.sub ? sec.sub(item) : "";
       if (q && !(label + " " + sub).toLowerCase().includes(q)) return;
       const found = issuesFor(sec.id, index);
       const level = found.some((x) => x.level === "error") ? "error" : (found.length ? "warn" : "");
@@ -342,7 +347,7 @@
       if (sec.file === "actions") S.duplicateOutcomeIds(copy, dataMap());
       list.splice(i + 1, 0, copy); state.sel.index = i + 1;
     } else if (op === "delete" && list[i]) {
-      if (!confirm(`Delete "${sec.label(list[i])}"?`)) return;
+      if (!confirm(`Delete "${labelFor(sec, list[i])}"?`)) return;
       list.splice(i, 1); state.sel.index = Math.max(0, Math.min(i, list.length - 1));
     } else if (op === "up") state.sel.index = C.move(list, i, -1);
     else if (op === "down") state.sel.index = C.move(list, i, 1);
@@ -419,6 +424,11 @@
       }
       wrap.append(box);
     } else if (f.type === "effects") wrap.append(effectsEditor(f, obj, val, touchIt, again));
+    else if (f.type === "group") {
+      if (!obj[f.key] || typeof obj[f.key] !== "object" || Array.isArray(obj[f.key])) C.setPath(obj, f.key, {});
+      const group = obj[f.key];
+      wrap.append(h("div", { class: "fields" }, f.fields.map((sub) => renderField(sub, group, ctx))));
+    }
     else if (f.type === "lines") {
       const arr = Array.isArray(val) ? val : [];
       const area = h("textarea", { id, rows: Math.min(14, Math.max(4, arr.length + 1)) });
@@ -514,7 +524,7 @@
     }
     const t = target(sec);
     if (!t) { pane.append(h("div", { class: "head" }, h("h2", {}, sec.title)), h("p", { class: "meta" }, "Nothing selected. Use Add to create the first entry.")); renderPreview(); renderIssues(); return; }
-    pane.append(h("div", { class: "head" }, h("h2", {}, sec.kind === "list" ? sec.label(t) : sec.title), h("span", { class: "meta" }, f.spec.path),
+    pane.append(h("div", { class: "head" }, h("h2", {}, sec.kind === "list" ? labelFor(sec, t) : sec.title), h("span", { class: "meta" }, f.spec.path),
       f.lossy ? h("span", { class: "meta", style: "color:var(--warn)" }, "This file uses JavaScript syntax. Saving rewrites it as strict JSON and drops any comments inside the object.") : null));
     pane.append(h("div", { class: "fields" }, sec.fields.map((fl) => renderField(fl, t, state.ctx))));
     pane.append(h("div", { id: "preview" }), h("div", { id: "issues" }));

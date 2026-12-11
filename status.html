@@ -170,6 +170,7 @@
 <script src="combat/data.js"></script>
 <script src="encounters/data.js"></script>
 <script src="items/data.js"></script>
+<script src="events/data.js"></script>
 <script src="bestiary/data.js"></script>
 <script src="progression/data.js"></script>
 <!-- Read-only viewer. It registers no modules and never writes the save.
@@ -241,6 +242,7 @@
         actions: { locationId: null, locationName: "", biomeKey: "", actions: [], lastAction: null },
         equipment: { nextId: 1, items: {}, equippedByPart: {}, equippedWeaponId: null },
         items: { counts: {} },
+        events: { active: false, phase: "idle", eventId: "", title: "", text: "", source: "", context: {}, choices: [], flags: {}, cooldowns: {}, history: [], lastResult: null },
         bestiary: { lastVisit: null, mobs: {} },
         town: { roomRented: false, rentedAtTick: null, quests: {}, spawns: {}, talked: {}, lastDialogue: null },
         survival: { hunger: 100, thirst: 100, fatigue: 100, rations: 2, water: 2, lastMinutes: 0, lastDamageMinute: null },
@@ -820,8 +822,16 @@
       node("Rules", `kill XP = max(1, level gap) x race baseXp x rank multiplier · quest XP ${PRD.questXp || 0} · three manual points per level`, "content")
     ], player ? "built" : "empty");
 
-    const modulesBranch = node("Modules", "20 registered · event-driven · one slice each", "state", [
-      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+    const eventsState = modules.events || {};
+    const choiceEventsBranch = node("events", `v1.0 ? ${eventsState.active ? `${eventsState.title || eventsState.eventId}` : "idle"}`, "module", [
+      node("Active", eventsState.active ? `${eventsState.eventId} ? ${eventsState.phase} ? ${(eventsState.choices || []).length} choice(s)` : "no active event", eventsState.active ? "state" : "warn"),
+      node("Flags", Object.keys(eventsState.flags || {}).length ? Object.keys(eventsState.flags).join(" ? ") : "none", Object.keys(eventsState.flags || {}).length ? "state" : "warn"),
+      node("History", `${(eventsState.history || []).length} resolved event(s) ? ${Object.keys(eventsState.cooldowns || {}).length} cooldown(s)`, "state"),
+      node("Rules", "location visits roll choice events ? requirements/checks ? outcomes ? flags and cooldowns persist", "content")
+    ], eventsState.active || (eventsState.history || []).length ? "built" : "empty");
+
+    const modulesBranch = node("Modules", "21 registered · event-driven · one slice each", "state", [
+      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, choiceEventsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
     ], "20");
 
     /* Content ------------------------------------------------------------- */

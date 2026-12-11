@@ -20,6 +20,8 @@ require("../map/data.js");
 require("../map/map.js");
 require("../town/data.js");
 require("../town/town.js");
+require("../survival/data.js");
+require("../survival/survival.js");
 
 const sites = MapData.world.locations;
 const siteKeys = new Set(sites.map((site) => site.key));
@@ -68,6 +70,7 @@ function buildEngine(seed = 20261201) {
   engine.register(locations);
   engine.register(map);
   engine.register(town);
+  engine.register(createSurvivalModule());
   engine.fire({ type: "map:load" });
   engine.flush();
   const character = main.save({ name: "Town Tester", gender: "female", age: 26 });
@@ -125,7 +128,7 @@ async function visit(world, siteKey) {
     assert.equal(sleep.ok, true);
     assert.equal(world.town.roomRented(), false, "sleeping uses the room");
     assert.equal(world.character.stats.hpCurrent, world.character.stats.hpMax, "sleep restores all health");
-    assert.equal(world.engine.now.minutes - minutesBefore, 1440, "sleeping advances one full day");
+    assert.equal(world.engine.now.minutes - minutesBefore, 480, "sleeping advances eight hours");
     assert.equal(slept.length, 1);
     assert.ok(slept[0].data.after > slept[0].data.before);
   }
@@ -217,7 +220,10 @@ async function visit(world, siteKey) {
     const garrick = world.town.talk("garrick");
     world.engine.flush();
     assert.ok(garrick && garrick.name === "Garrick Thorne");
-    assert.equal(world.town.questView("backstreet_rumour").status, "ready", "talking to Garrick completes the errand");
+    assert.equal(world.town.questView("backstreet_rumour").status, "active", "a greeting alone does not complete the errand");
+    world.town.topic("garrick", "tunnels");
+    world.engine.flush();
+    assert.equal(world.town.questView("backstreet_rumour").status, "ready", "asking about the old tunnels completes the errand");
 
     await visit(world, "greywatch_backstreets");
     const goldBefore = world.character.gold;
@@ -245,6 +251,81 @@ async function visit(world, siteKey) {
     assert.equal(other.town.roomRented(), true, "a rented room survives the save");
     assert.equal(other.town.questView("bandit_bounty").status, "active", "accepted quests survive the save");
     assert.equal(other.town.talkedTo("mara"), false);
+  }
+
+  // ----- living world: factions, relations and companions ----------------------------
+  {
+    const world = buildEngine(606);
+    await visit(world, "hunters_guild");
+    assert.equal(world.town.factionValue("guild"), 0, "faction standing starts neutral");
+    const relationBefore = world.town.npcRelation("garrick");
+    world.town.adjustNpcRelation("garrick", 50, "test");
+    world.engine.flush();
+    assert.equal(world.town.npcRelation("garrick"), relationBefore + 50, "NPC relations rise");
+    assert.ok(world.town.npcActivity("garrick").activity, "NPCs have a visible activity");
+
+    const recruit = world.town.recruitCompanion("garrick");
+    world.engine.flush();
+    assert.equal(recruit.ok, true, "a trusted NPC can be recruited");
+    assert.equal(world.town.companionBonus(), 1, "a companion grants a small combat bonus");
+    assert.ok(world.town.companions().some((companion) => companion.id === "garrick"));
+
+    world.town.acceptQuest("hunters_trial");
+    world.engine.flush();
+    const woodId = world.engine.state.modules.map.sites.whispering_wood;
+    for (const id of ["mob_a", "mob_b"]) {
+      world.engine.fire({
+        type: "character:spawned",
+        data: { id, name: "Grey Wolf", source: "mob", locationId: woodId, level: 1, race: "wolf" }
+      });
+      world.engine.flush();
+      world.engine.fire({ type: "combat:ended", data: { winnerId: "main", loserId: id } });
+      world.engine.flush();
+    }
+    assert.equal(world.town.questView("hunters_trial").status, "ready", "the hunt is ready after two mob kills");
+    const factionBefore = world.town.factionValue("guild");
+    world.town.turnInQuest("hunters_trial");
+    world.engine.flush();
+    assert.equal(world.town.factionValue("guild"), factionBefore + 1, "turning in a guild quest raises guild standing");
+
+    const saved = world.engine.serialize();
+    const other = buildEngine(909);
+    other.engine.load(saved);
+    other.engine.flush();
+    assert.equal(other.town.factionValue("guild"), factionBefore + 1, "faction standing survives save/load");
+    assert.ok(other.town.npcRelation("garrick") >= relationBefore + 50, "NPC relations survive save/load");
+    assert.ok(other.town.companions().some((companion) => companion.id === "garrick"), "companions survive save/load");
+
+    const dismiss = world.town.dismissCompanion("garrick");
+    world.engine.flush();
+    assert.equal(dismiss.ok, true, "companions can be dismissed");
+    assert.equal(world.town.companionBonus(), 0);
+  }
+
+  // ----- camp actions -----------------------------------------------------------------
+  {
+    const world = buildEngine(707);
+    await visit(world, "wanderers_camp");
+    assert.ok(world.town.venueView("wanderers_camp"), "the wanderer's camp offers services");
+    world.character.stats.hpCurrent = 40;
+    const hpBefore = world.character.stats.hpCurrent;
+    const tend = world.town.service("wanderers_camp", "camp_tend");
+    world.engine.flush();
+    assert.equal(tend.ok, true, "tending wounds works at camp");
+    assert.ok(world.character.stats.hpCurrent > hpBefore, "camp healing restores HP");
+
+    const rationsBefore = world.engine.state.modules.survival.rations;
+    const cook = world.town.service("wanderers_camp", "camp_cook");
+    world.engine.flush();
+    assert.equal(cook.ok, true, "cooking works at camp");
+    assert.equal(world.engine.state.modules.survival.rations, rationsBefore - 1, "cooking consumes a ration");
+
+    const fatigueBefore = world.engine.state.modules.survival.fatigue;
+    world.engine.state.modules.survival.fatigue = 20;
+    const rest = world.town.service("wanderers_camp", "camp_rest");
+    world.engine.flush();
+    assert.equal(rest.ok, true, "making camp works");
+    assert.ok(world.engine.state.modules.survival.fatigue > 20, "camp rest restores fatigue");
   }
 
   for (const file of ["../town/town.js", "../town/data.js"]) {

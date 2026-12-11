@@ -19,21 +19,25 @@ owns the `survival` slice and listens to time and resolved actions.
 | `eat()` | spends one ration, +35 hunger |
 | `drink()` | spends one waterskin, +45 thirst |
 | `rest()` | +30 fatigue |
+| `adjustFatigue(amount, reason)` | adds or restores fatigue for events |
 | `addSupplies(rations, water, reason)` | adds counts |
 
 The UI has **Eat** and **Drink** buttons with live counts. The `Rest` area action also adds
-fatigue; `town:slept` sets fatigue to 100.
+fatigue; `town:sleepBegan` pauses decay and starvation damage for the night, and `town:slept`
+sets fatigue to 100 and applies a small hunger/thirst cost with a floor of 5. Camp services
+call `restAt`/`eat` directly.
 
 ## Integration
 
 - `action:resolved` with `supplies` adds rations/water (Hunt, Scavenge).
 - `survival:supply` with `{ rations, water }` adds supplies (trade).
+- `town:sleepBegan` / `town:slept` make a night's sleep safe and restorative.
 - Tick time decays needs; the UI re-renders bars on `tick:end`.
 
 ## State
 
 ```js
-survival: { hunger, thirst, fatigue, rations, water, lastMinutes, lastDamageMinute, updatedAtTick }
+survival: { hunger, thirst, fatigue, rations, water, lastMinutes, lastDamageMinute, sleeping, updatedAtTick }
 ```
 
 Save/load keeps the values. On load, the elapsed clock is reset to the current minute so a

@@ -1,4 +1,4 @@
-# Modular Text-RPG Engine - Spec v1.14
+# Modular Text-RPG Engine - Spec v1.15
 
 Plain JS/HTML, no build step, no dependencies. A small core runs the clock, event bus,
 RNG, state and save/load. All gameplay lives in modules that own one state slice and talk
@@ -199,6 +199,10 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | war:tick | war | `{ tick, playerMorale, enemyMorale }` |
 | war:ended | war | `{ winner, reason, tick, battleKey, name, player, enemy }` |
 | war:cleared | war | `{}` |
+| event:started | events | `{ eventId, title, text, source, choices, context }` |
+| event:resolved | events | `{ eventId, choiceId, title, result }` |
+| event:closed | events | `{ eventId }` |
+| event:blocked | events | `{ eventId, choiceId, requirements }` |
 | mainCharacter:armorChanged | mainCharacter | `{ id, stat: "armor", delta, value, previous, itemId, itemName }` |
 | creator:created | creator | `{ name, background, backgroundName, origin, originName, focus, focusName, stats, equipment }` |
 | tutorial:progress | tutorial | `{ step, steps, completed, updatedAtTick, completedAtTick }` |
@@ -214,10 +218,10 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `cooldowns{}`, `winner*`, `log[]` | five-move duel rules: attack, trained skills, dodge, block, battle items |
 | locations | none | `seed`, `createdAt`, `nextId`, `locations{}`, `currentId` | procedural locations with hostility/level, routes, visit/event checker, JSON mirror |
 | map | locations | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | loads the authored static world once and generates procedural terrain inside landmarks |
-| town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, dialogue, basic quests and the caravan road |
-| survival | none | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | time decay, eat/drink/rest, starvation damage and supplies |
+| town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `npcRelations{}`, `factions{}`, `companions{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, camp services, dialogue, quests, faction standing, NPC schedules/relations and town companions |
+| survival | none | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute`, `sleeping` | time decay, eat/drink/rest, safe sleep, starvation damage and supplies |
 | items | none | `counts{}` | stackable consumables/materials, healing use and duel item spend |
-| bestiary | characters, items, equipment | `lastVisit`, `lastKill` | wild mob spawn tables and kill loot in Whispering Wood and Old Stone Road |
+| bestiary | characters, items, equipment | `lastVisit`, `lastKill` | wild mob spawn tables, nature/species/tameability and kill loot across the region |
 | progression | mainCharacter, characters | none | kill/quest XP using race base XP and power-rank multipliers |
 | dialogue | none | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality-driven weighted conversation lines and relation reactions |
 | trade | mainCharacter | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply stock; buy and sell with gold |
@@ -229,6 +233,7 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | equipment | none | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; weapon/armor types; mirrors summed armor into the character stat |
 | creator | mainCharacter, equipment | `lastCreated` | data-driven starting builds: background, origin and focus choose stats and equipment |
 | encounters | characters, equipment | `enemies{}`, `lastVisit`, `lastLoot` | hostility-driven hostile spawns on visit and hostility-scaled loot on a winning fight |
+| events | mainCharacter, items, characters, map | `active`, `phase`, `eventId`, `choices`, `flags{}`, `cooldowns{}`, `history[]`, `lastResult` | conditions, requirements, checks, choice outcomes and persistent event flags |
 | war (standalone) | none | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | deterministic squad battles: formations, morale, volleys, charges, army abilities, routs and auto-resolve |
 
 `save/gameSave.js` is not a module and has no registry row: it owns no slice and emits no
@@ -624,6 +629,24 @@ combat: {
   fight through the normal `combat:damage` path; **Continue** closes the overlay after
   `combat:ended`.
 
+## Events module v1.0
+
+- Files: `events/data.js`, `events/events.js`; notes in `EVENT_PLAN.md`.
+- Depends on mainCharacter, items, characters and map. Owns the `events` slice.
+- Data: `settings.locationChancePercent`, `actionChancePercent`, `maxHistory`; events with
+  `id`, `title`, `sources`, optional `biomes`, `sites`, `minHostility`, `minLevel`, `flags`,
+  `notFlags`, `once`, `cooldownTicks`, `weight`, `text` and `choices`.
+- `trigger({ source, context, eventId?, force? })` checks conditions, picks weighted from the
+  eligible list and opens a choice event. `choose(choiceId)` validates requirements, rolls an
+  optional d20 stat/skill check, applies the outcome and leaves a result for `close()`.
+- Outcomes apply stat effects, item counts, gold, reputation, XP and flags through existing
+  module APIs. Results are exposed in `status().lastResult`.
+- The module listens for `location:visited`, `action:resolved` (non-travel) and
+  `combat:ended` (player win), rolling `locationChancePercent`, `actionChancePercent` and
+  `aftermathChancePercent`. The existing biome event roll still fires separately.
+- State is JSON-safe: active event, choices, flags, cooldowns, history, last result.
+- Events: `event:started`, `event:resolved`, `event:closed`, `event:blocked`.
+
 ## War module v1.0 (standalone)
 
 - Files: `war/data.js`, `war/war.js`; demo `war.html`; notes in `war/README.md`.
@@ -956,6 +979,9 @@ town: {
   quests: { [id]: { status: "active"|"ready"|"done", progress: {}, acceptedAt, completedAt } },
   spawns: { [npcId]: { source, site, level, archetype } },
   talked: { [npcId]: true },
+  npcRelations: { [npcId]: 10 },
+  factions: { [factionKey]: 0 },
+  companions: { [npcId]: { id, name, role, level, morale, joinedAt } },
   lastDialogue: null,
   lastSleepAtTick, lastSleepAt,
   updatedAtTick
@@ -972,16 +998,27 @@ town: {
   `skillChanged` / `reputationChanged`. New characters start with
   `CharacterCreatorData.settings.startingGold` (25).
 - `rent_room` spends `settings.roomPriceGold` (10) through `spendGold`. `sleep` requires a
-  rented room, calls `restoreHp`, then advances `ceil(settings.sleepMinutes /
-  tickMinutes)` ticks (one day) and clears the room.
+  rented room, calls `restoreHp`, fires `town:sleepBegan`, then advances
+  `ceil(settings.sleepMinutes / tickMinutes)` ticks (eight hours by default) and clears the
+  room. Survival pauses decay/damage while `sleepBegan` is active and restores fatigue on
+  `town:slept`.
 - `look_for_trouble` clears the previous `settings.trouble.source` spawns, then fires
   1-3 `character:spawn` requests with `source: "backstreets"`, level 1-2 and the bandit
   archetype. These are Temporary Spawn and appear under Threats in the game UI.
+- `camp_rest`, `camp_cook` and `camp_tend` are the Wanderer's Camp services: they advance
+  time and use `survival.restAt`/`eat` or `mainCharacter.heal`.
 - Quest progress: `character:spawned` records spawn source/site; `combat:ended` with the
   main character as winner advances matching `kill` objectives; `location:visited`
-  advances `visit`; `talk()` advances `talk`. All objectives met → status `ready` and
-  `quest:ready`. Turn-in at the quest site grants gold, reputation and skill points, then
-  `quest:completed`.
+  advances `visit`; `talk()` advances `talk`. Talk objectives may require a `topic`. All
+  objectives met → status `ready` and `quest:ready`. Turn-in at the quest site grants gold,
+  reputation, skill points, faction standing and giver relation, then `quest:completed`.
+- Living world: `npcActivity(npcId)` reads `engine.now.hour` and the NPC's optional
+  `schedule[]`; `npcRelation`/`adjustNpcRelation` store per-NPC trust and listen to
+  `dialogue:relation`; `factions()`/`factionValue()`/`adjustFaction()` expose standing;
+  `companions()`/`recruitCompanion()`/`dismissCompanion()` manage recruitable town NPCs.
+  A companion grants up to +2 armor through `companionBonus()`.
+- `enemiesFor(siteKey)` returns only `settings.trouble.source` spawns, so ordinary townsfolk
+  never appear under Threats.
 - Dialogue is data-driven: `talk` sets `lastDialogue` and emits `town:dialogue`; `topic`
   replaces the text and emits `town:topic`; topics may reference a quest id.
 - No tick generator and no `Math.random`. Save/load keeps rooms, quest state, dialogue
@@ -997,7 +1034,8 @@ town: {
   3 thirst damage per interval).
 - Public: `eat()`, `drink()`, `rest()`, `addSupplies(rations, water, reason)`, `values()`,
   `status()`. Listens to `action:resolved` for `supplies` and the Rest action,
-  `town:slept` (fatigue to 100) and `survival:supply` (trade).
+  `town:sleepBegan` (pause decay/damage), `town:slept` (fatigue to 100, small hunger/thirst
+  cost, floor 5) and `survival:supply` (trade).
 - On load the elapsed clock resets to the current minute so offline time is not punished.
 
 ## Dialogue module v1.0
@@ -1291,6 +1329,9 @@ items/
   items.js
   data.js
   README.md
+events/
+  events.js
+  data.js
 bestiary/
   bestiary.js
   data.js
@@ -1396,6 +1437,7 @@ test/
   combat.test.cjs
   encounters.test.cjs
   war.test.cjs
+  events.test.cjs
   save.test.cjs
   editor.test.cjs
   serve.cjs

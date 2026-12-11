@@ -85,6 +85,10 @@
             name: def.name,
             role: def.name,
             race: def.race,
+            species: text(def.race),
+            nature: text(def.nature) || "beast",
+            tameable: def.tameable === true,
+            tameDifficulty: Math.max(0, int(def.tameDifficulty, 0)),
             archetype: def.archetype,
             level,
             relation: { value: relation, type: text(def.relationType) || "beast" },
@@ -106,9 +110,13 @@
     const remember = (data) => {
       const id = text(data && data.id);
       if (!id) return;
+      const def = MOBS.get(text(data && data.mobKey));
       const s = normalize();
       s.mobs[id] = {
         id, name: text(data.name), mobKey: text(data.mobKey),
+        nature: text(data.nature) || text(def && def.nature) || "beast",
+        species: text(data.species) || text(data.race) || text(def && def.race),
+        tameable: data.tameable === true || (!!def && def.tameable === true),
         level: Math.max(1, int(data.level, 1)),
         locationId: text(data.locationId)
       };
@@ -178,6 +186,16 @@
 
       lastVisit: () => normalize().lastVisit,
       source: SOURCE,
+      mobs: () => (D.mobs || []).map((mob) => ({ ...mob })),
+      mobFor: (key) => {
+        const def = MOBS.get(text(key));
+        return def ? { ...def } : null;
+      },
+      isBeast: (key) => {
+        const def = MOBS.get(text(key));
+        return !!def && text(def.nature) === "beast";
+      },
+      tameableMobs: () => (D.mobs || []).filter((mob) => text(mob.nature) === "beast" && mob.tameable !== false).map((mob) => ({ ...mob })),
       status() {
         const s = normalize();
         return { lastVisit: s.lastVisit ? { ...s.lastVisit } : null, mobs: Object.keys(s.mobs).length };

@@ -2,21 +2,28 @@
 
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
-**Last updated:** 2026-12-06
-**Current spec:** `ENGINE_SPEC.md` v1.14
+**Last updated:** 2026-12-11
+**Current spec:** `ENGINE_SPEC.md` v1.15
 **Status:** playable dark medieval game page with a redesigned candlelit/parchment UI. The
 character creator is the landing screen; creating a character starts them in Greywatch
-Village. The page now shows a portrait/character column, central scene and actions,
+Village. The page shows a portrait/character column, central scene and actions,
 quests/roads/known-places column and a full-width chronicle. Underneath: levels with
 F-S power ranks and rank-scaled XP, manual stat points, trained combat skills and battle
 items, wild wolf/goblin farming in Whispering Wood, Greywatch's tavern/forge/market/guild/
-backstreets, NPC memory mirrors, a static authored map with procedural landmark interiors,
-hostility-driven events and encounters, body-part equipment, timed travel, save files, a
-status tree and a content editor. A separate `war/` module adds deterministic squad battles
-with an ASCII command page (`war.html`); it is not registered in the main game.
+blacksmith/temple/docks, NPC memory mirrors, a 22-site authored map with procedural landmark
+interiors, 125 choice events, 16 items, 11 town quests, body-part equipment, timed travel,
+save files, a status tree and a content editor. A separate `war/` module adds deterministic
+squad battles with an ASCII command page (`war.html`); it is not registered in the main game.
+
+**Latest pass (Dec 2026):** fixed the Look around reroll, 24-hour sleep, threat-source leak,
+Garrick greeting completion, NPC self-name substitution, equipped-gear sale warning, journal
+fight ordering, missing autosave/export and inert fatigue. Added a working town quest editor,
+camp services at the Wanderer's Camp, faction standing, NPC schedules/relations, recruitable
+town companions, and nine bestiary mobs split by `nature` (`beast` vs `race`). The taming
+design is in `BEAST_TAMING.md`; no taming module is implemented yet.
 
 This file is the starting point for a new AI session. Read it first, then `README.md`,
-`DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `EVENT_PLAN.md` (event architecture), `ENGINE_SPEC.md` and
+`DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `EVENT_PLAN.md` (event architecture), `QA_REPORT.md` (current test findings), `BEAST_TAMING.md` (future taming design), `ENGINE_SPEC.md` and
 `MODULES.md` (the per-module map and adjustment guide). `IDEAS.md` is the running list of
 ideas that are not decisions.
 
@@ -77,8 +84,10 @@ Tests currently cover:
   site clearing.
 - `test/memory.test.cjs` — NPC memory counters/history and the per-NPC `.memory.json`
   mirror.
-- `test/war.test.cjs` — squad setup, orders/formations, movement, volleys, melee, morale,
+- `test/war.test.cjs` - squad setup, orders/formations, movement, volleys, melee, morale,
   army abilities/cooldowns/buffs, auto-resolve, deterministic replay and save/load.
+- `test/events.test.cjs` - triggers, conditions, requirements, checks, flags, cooldowns,
+  once, location rolls and save/load.
 - `test/characters.test.cjs` — 30 personality archetypes (unique ids/names, five valid
   non-opposite traits, 0-100 behavior axes), NPC base stats, relations/levels,
   deterministic generation, save/clear, reset, legacy saves without stats or
@@ -162,6 +171,7 @@ Tests currently cover:
 | `items` | `counts{}` | stackable consumables/materials, healing use and duel item spend |
 | `bestiary` | `lastVisit`, `lastKill` | wild mob spawn tables and kill loot (wolves/goblins) |
 | `progression` | none (XP on mainCharacter) | kill/quest XP with race base XP and power-rank multipliers |
+| `events` | `active`, `phase`, `eventId`, `choices`, `flags{}`, `cooldowns{}`, `history[]`, `lastResult` | choice events with conditions, requirements, checks and persistent flags |
 | `war` (standalone) | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | deterministic squad battles: formations, morale, volleys, charges, army abilities, routs, auto-resolve; not registered in the main game |
 | `dialogue` | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality/behavior voices, weighted lines, relation tone |
 | `trade` | `active`, `npc`, `offers[]`, `lastResult` | procedural gear/supply/consumable stock, buy/sell |

@@ -55,6 +55,17 @@ assert.ok(mob.role, "the mob has a display name/role");
 assert.ok(mob.level >= 1);
 assert.ok(mob.stats && mob.stats.hpMax > 0);
 assert.ok(mob.memory, "mobs also get a memory block");
+assert.ok(["beast", "race"].includes(mob.nature), "every mob is either a beast or an intelligent race");
+assert.equal(typeof mob.tameable, "boolean", "mobs declare whether they can be tamed");
+
+// The taming split is explicit: beasts can be tamed, races cannot.
+const tameable = bestiary.tameableMobs();
+assert.ok(tameable.length >= 4, "the bestiary ships several tameable beasts");
+assert.ok(tameable.every((entry) => entry.nature === "beast"), "only beasts are tameable");
+assert.equal(bestiary.isBeast("direwolf"), true);
+assert.equal(bestiary.isBeast("young_dragon"), true);
+assert.equal(bestiary.isBeast("orc_raider"), false, "orc raiders are a race, not beasts");
+assert.equal(bestiary.isBeast("werewolf"), false, "werewolves are a cursed race, not tameable animals");
 
 const goldBefore = player.gold;
 const xpBefore = player.xp;

@@ -64,4 +64,14 @@ for (const point of ascii.points) {
   assert.ok(site, `${point.site} exists in map/data.js`);
 }
 
+// ----- local site maps ------------------------------------------------------
+for (const site of ["greywatch_temple", "greywatch_docks", "wanderers_camp", "old_watchtower", "reedwater_ford", "salt_mine"]) {
+  const local = map.siteAsciiMap(site);
+  assert.ok(local, site + " has a local ASCII map");
+  assert.ok(local.rows.length >= 8, site + " local map has rows");
+  assert.ok(local.width >= 20, site + " local map has width");
+  assert.equal(local.points.length, 0, site + " local map is not a travel map");
+  assert.ok(local.rows.every((row) => row.length === local.width), site + " local rows are padded");
+}
+
 console.log("ascii map test passed");

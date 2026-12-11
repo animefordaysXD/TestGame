@@ -185,3 +185,25 @@ console.log("locations test passed");
 console.table(firstFive.map((l) => ({
   id: l.id, name: l.name, biome: l.biome, weather: l.weather, hostility: l.hostility
 })));
+
+// Looking around costs time and cannot be spammed for free event rerolls.
+(async () => {
+  const e = new Engine({ startDate: "1000-01-01T06:00:00Z", tickMinutes: 10, seed: 777 });
+  e.register(createCharactersModule());
+  const mod = createLocationsModule();
+  e.register(mod);
+  act(e, "location:add", { count: 1 });
+  const id = Object.values(e.state.modules.locations.locations)[0].id;
+  const originalFetch = global.fetch;
+  global.fetch = undefined;   // Node has fetch but no relative-URL base; use the offline path.
+  const before = e.now.minutes;
+  const first = await mod.lookAround(id);
+  assert.equal(first.ok, true, "the first look around succeeds");
+  assert.ok(e.now.minutes - before >= 15, "looking around costs at least 15 minutes");
+  const second = await mod.lookAround(id);
+  assert.equal(second.ok, false, "a second look around is blocked");
+  assert.equal(second.reason, "cooldown");
+  assert.ok(second.waitMinutes > 0, "the cooldown reports a wait time");
+  global.fetch = originalFetch;
+  console.log("look around test passed");
+})().catch((error) => { console.error(error); process.exit(1); });

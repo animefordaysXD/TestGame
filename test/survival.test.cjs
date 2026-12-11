@@ -94,6 +94,27 @@ world.engine.fire({ type: "town:slept", data: {} });
 world.engine.flush();
 assert.equal(world.survival.values().fatigue, 100);
 
+// A night's sleep is safe even at zero hunger and thirst: it cannot kill the character.
+{
+  const night = buildEngine(7777);
+  const nightState = night.engine.state.modules.survival;
+  nightState.hunger = 0;
+  nightState.thirst = 0;
+  nightState.lastMinutes = night.engine.now.minutes;
+  nightState.lastDamageMinute = night.engine.now.minutes;
+  const hpBefore = night.character.stats.hpCurrent;
+  night.engine.fire({ type: "town:sleepBegan", data: {} });
+  night.engine.flush();
+  night.engine.step(48);   // eight hours
+  night.engine.flush();
+  night.engine.fire({ type: "town:slept", data: {} });
+  night.engine.flush();
+  assert.equal(night.character.stats.hpCurrent, hpBefore, "sleep cannot kill through hunger or thirst");
+  assert.ok(night.survival.values().hunger >= 5, "sleep leaves a little hunger");
+  assert.ok(night.survival.values().thirst >= 5, "sleep leaves a little thirst");
+  assert.equal(night.survival.values().fatigue, 100, "sleep restores fatigue");
+}
+
 // Save/load keeps the needs and supplies.
 const saved = world.engine.serialize();
 const other = buildEngine(4040);

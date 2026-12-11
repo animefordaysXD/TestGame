@@ -9,8 +9,11 @@ Each catalogue entry has `key`, `name`, `kind` (`heal`, `damage` or `material`),
 `battle` (usable from the duel), an optional `heal`/`damage` value and a `description`.
 `settings.starting` seeds opening counts and `settings.maxStack` caps every stack.
 
-Shipped items: `bandage` (heal 25, battle), `healing_draught` (heal 45, battle),
-`fire_bomb` (damage 28, battle), `wolf_pelt` and `goblin_ear` (materials).
+Shipped items: `bandage` (heal 25), `herb_poultice` (heal 15), `moonwater` (heal 35),
+`healing_draught` (heal 60), `fire_bomb` (damage 28), `throwing_knife` (damage 12),
+`smoke_flask` (damage 8), plus materials: `wolf_pelt`, `wolf_fang`, `goblin_ear`, `iron_ore`,
+`silverleaf`, `marsh_reed`, `salt`, `bear_pelt`, `boar_tusk`, `spider_silk`, `dragon_scale`,
+`orc_tusk`, `werewolf_fang`, `tower_key` and `temple_relic`.
 
 ## API
 

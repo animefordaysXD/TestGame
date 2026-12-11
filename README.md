@@ -9,11 +9,16 @@
 > [DESIGN.md](DESIGN.md); unapproved ideas live in [IDEAS.md](IDEAS.md).
 
 Current build: core v0.2, characters v0.7 with stats/skills/levels v1.0, main character v0.8,
-creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.0, dialogue v1.0,
-trade v1.0, survival v1.0, populace v1.0,
-tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0, encounters v0.1,
-save helper v0.1, plus the read-only status viewer and the content editor (`editor.html`
-— a tool, not a module, and never loaded by the game).
+creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.1, dialogue v1.0,
+trade v1.0, survival v1.0, populace v1.0, items v1.0, events v1.0, bestiary v1.0,
+progression v1.0, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.1,
+encounters v0.1, save helper v0.1, plus the read-only status viewer and the content editor
+(`editor.html` — a tool, not a module, and never loaded by the game).
+
+**Content snapshot (Dec 2026):** 22 map sites and 29 routes; 125 choice events; 22 items;
+11 town quests; 9 bestiary mobs split into beasts and intelligent races; faction standing,
+NPC schedules/relations and recruitable town companions; 30 Node test files. Beast taming is
+designed in [BEAST_TAMING.md](BEAST_TAMING.md).
 
 ## Run
 
@@ -46,7 +51,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 `node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`,
 `node test/dialogue.test.cjs`, `node test/trade.test.cjs`, `node test/survival.test.cjs`, `node test/populace.test.cjs`,
 `node test/progression.test.cjs`, `node test/items.test.cjs`, `node test/bestiary.test.cjs`, `node test/memory.test.cjs`,
-`node test/war.test.cjs`,
+`node test/war.test.cjs`, `node test/events.test.cjs`,
 `node test/characters.test.cjs`, `node test/relations.test.cjs`,
 `node test/main-character.test.cjs`, `node test/creator.test.cjs`,
 `node test/tutorial.test.cjs`, `node test/game.test.cjs`, `node test/biome-events.test.cjs`,
@@ -67,6 +72,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `map/` — static world map with authored sites and routes, plus procedural landmark interiors
 - `bestiary/` — wild wolf and goblin spawn tables, kill XP/loot for the Whispering Wood farming loop
 - `items/` — stackable consumables (bandages, draughts, bombs) and crafting materials with counts
+- `events/` — choice events with requirements, checks, flags, cooldowns and consequences
 - `progression/` — XP awards for kills and quests, rank multipliers and level-up points
 - `town/` — Greywatch venues: tavern, guild, backstreets, Kaldra's Forge and the market
 - `dialogue/` — weighted, personality-driven conversation voices, topics and relation reactions
@@ -162,11 +168,14 @@ them.
 - The scene panel draws the **Greywatch ASCII map** whenever you are at one of its places.
   Click a `[place]` token to quick travel along a direct road; the current place is `[@]`.
   Distant points are dimmed and explain that you need to go via a road.
+- **Events** interrupt location visits, actions and won fights with choices, requirements and checks. The first batch has 125 events. Results apply
+  health, item, gold and reputation changes; flags and cooldowns persist in the save.
 - **Actions** are the local area actions. The forest swaps in its own hunting/foraging set
   (scout the wood, forage, rest under the trees, hunt); time and costs advance the clock.
-- **Four playable locations** have authored and procedural content: Greywatch Village,
-  Old Stone Road, the Whispering Wood and Blackfen Marsh. The castle, coast, hills and
-  further wilds remain travel destinations for later.
+- **Ten playable locations** have authored content: Greywatch Village, Old Stone Road, the
+  Whispering Wood, Blackfen Marsh, the Quiet Chapel, Greywatch Docks, the Wanderer's Camp,
+  the Old Watchtower, Reedwater Ford and the Salt Mine. The castle, coast, hills and further
+  wilds remain travel destinations for later.
 - The journal is a five-objective opening arc: reach the village, take an action, follow the
   old road, defeat a hostile, and return to The Broken Wheel. Progress is saved.
 - **Save** stores one browser save slot; **New game** returns to the creator. The landing

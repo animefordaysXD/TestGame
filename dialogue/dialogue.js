@@ -140,8 +140,15 @@
       return s;
     };
 
+    const playerName = () => {
+      const mc = engine.state.modules.mainCharacter;
+      const name = mc && mc.character && typeof mc.character.name === "string" ? mc.character.name.trim() : "";
+      return name || "friend";
+    };
+
     const fill = (line, npc) => String(line || "")
-      .replace(/\{name\}/g, npc.name || "friend")
+      .replace(/\{name\}/g, playerName())
+      .replace(/\{npc\}/g, npc.name || "friend")
       .replace(/\{place\}/g, npc.place || "here")
       .replace(/\{title\}/g, npc.title || npc.role || "stranger");
 
