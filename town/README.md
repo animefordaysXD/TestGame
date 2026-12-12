@@ -10,12 +10,12 @@ methods, and NPCs arrive through `character:spawn`.
 
 - `venues[]` — one per map site (`site` is a `map/data.js` key). A venue lists
   `services`, `npcs` and `quests`.
-- `services` — `rent_room`, `sleep`, `look_for_trouble`, `camp_rest`, `camp_cook`, `camp_tend`.
+- `services` — `rent_room`, `sleep`, `look_for_trouble`, `camp_rest`, `camp_cook`, `camp_tend`, `camp_train`.
 - `factions[]` — `{ key, label, description, site }` for visible standing.
 - `npcs[]` — `{ id, name, title, site, greeting, schedule[], topics[] }`. Topics carry text
   and may point at a `quest`.
 - `quests[]` — `{ id, site, giver, name, summary, objectives[], rewards, readyText }`.
-  Objective types are `kill`, `visit` and `talk`; a `talk` objective may require a `topic`.
+  Objective types are `kill`, `visit`, `talk` and `item`; a `talk` objective may require a `topic`, and an `item` objective names the stackable item to bring and consumes it on turn-in.
   Rewards may include gold, reputation, a skill block and a faction block. A quest is turned
   in at its `site`.
 
@@ -64,6 +64,7 @@ town: {
   ordinary Temporary Spawn and appear under **Threats**.
 - `camp_rest` / `camp_cook` / `camp_tend` — the Wanderer's Camp services. They advance time
   and use `survival.restAt`/`eat` or `mainCharacter.heal`.
+- `camp_train` — spends 15 gold and trains `animal_handling` by 2.
 
 ## Events
 

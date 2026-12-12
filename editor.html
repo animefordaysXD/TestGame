@@ -73,6 +73,7 @@
     width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
   .field input.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
   .field textarea { resize: vertical; }
+  .field textarea.bad { border-color: var(--bad); }
   .field.bool label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
   .field.multiselect .opts { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px; }
   .field.multiselect .opts label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
@@ -424,6 +425,24 @@
       }
       wrap.append(box);
     } else if (f.type === "effects") wrap.append(effectsEditor(f, obj, val, touchIt, again));
+    else if (f.type === "json") {
+      const area = h("textarea", { id, rows: f.rows || 10, class: "mono" });
+      area.value = val === undefined ? (f.defaultText || "[]") : JSON.stringify(val, null, 2);
+      const note = h("div", { class: "help" }, f.help || "Strict JSON.");
+      area.addEventListener("input", () => {
+        try {
+          const parsed = JSON.parse(area.value);
+          C.setPath(obj, f.key, parsed);
+          area.classList.remove("bad");
+          note.textContent = "Valid JSON.";
+          touchIt();
+        } catch (error) {
+          area.classList.add("bad");
+          note.textContent = "Invalid JSON: " + error.message;
+        }
+      });
+      wrap.append(area, note);
+    }
     else if (f.type === "group") {
       if (!obj[f.key] || typeof obj[f.key] !== "object" || Array.isArray(obj[f.key])) C.setPath(obj, f.key, {});
       const group = obj[f.key];

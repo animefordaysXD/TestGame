@@ -212,4 +212,13 @@ function makeWorld(seed = 20261210) {
   assert.equal(world.events.status().eventId, "");
 }
 
+// ----- recency weighting ---------------------------------------------------
+{
+  const world = makeWorld(9001);
+  assert.equal(world.events.weightFor("forest_wolf_pack"), 3, "an unseen event keeps its weight");
+  world.engine.state.modules.events.history = ["forest_wolf_pack"];
+  assert.equal(world.events.weightFor("forest_wolf_pack"), 0.75, "a recent event is heavily down-weighted");
+  assert.equal(world.events.weightFor("forest_herb_cache"), 2, "a different event keeps its weight");
+}
+
 console.log("events test passed");

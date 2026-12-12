@@ -5,10 +5,10 @@ tuning, equipment items (armor, weapons, types, rarity tiers), area actions, NPC
 traits, character creation (backgrounds, origins, focuses), character stats/ranks/races/skills,
 stackable items, the bestiary (including beast/race nature and taming difficulty),
 progression rewards, combat moves/formulas/skills, war units/abilities/formations/terrain/battle
-presets, survival/trade/populace tuning, town venues/NPCs/quests/factions/schedules, dialogue
-topics, locations and encounters, the static world map and its ASCII place tokens. It replaces
-hand-editing data files and asking an AI to write each entry. It is a tool, not a game module:
-it owns no state and the game does not load it.
+presets, survival/trade/populace tuning, town venues/NPCs/quests/factions/schedules, choice
+events, taming settings/roles, dialogue topics, locations and encounters, the static world map
+and its ASCII place tokens. It replaces hand-editing data files and asking an AI to write each
+entry. It is a tool, not a game module: it owns no state and the game does not load it.
 
 ## Using it
 

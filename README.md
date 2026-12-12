@@ -9,16 +9,19 @@
 > [DESIGN.md](DESIGN.md); unapproved ideas live in [IDEAS.md](IDEAS.md).
 
 Current build: core v0.2, characters v0.7 with stats/skills/levels v1.0, main character v0.8,
-creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.1, dialogue v1.0,
-trade v1.0, survival v1.0, populace v1.0, items v1.0, events v1.0, bestiary v1.0,
-progression v1.0, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.1,
+creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.2, dialogue v1.0,
+trade v1.1, survival v1.1, populace v1.1, items v1.0, events v1.1, bestiary v1.1, taming v0.1,
+loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1,
+progression v1.0, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.2,
 encounters v0.1, save helper v0.1, plus the read-only status viewer and the content editor
 (`editor.html` — a tool, not a module, and never loaded by the game).
 
-**Content snapshot (Dec 2026):** 22 map sites and 29 routes; 125 choice events; 22 items;
-11 town quests; 9 bestiary mobs split into beasts and intelligent races; faction standing,
-NPC schedules/relations and recruitable town companions; 30 Node test files. Beast taming is
-designed in [BEAST_TAMING.md](BEAST_TAMING.md).
+**Content snapshot (Dec 2026):** 22 map sites and 29 routes; 125 choice events; 27 items;
+11 town quests plus item-turn-in quests; 9 bestiary mobs split into beasts and intelligent
+races; faction standing, NPC schedules/relations and recruitable town companions; a playable
+beast-taming slice; range-based combat with weapon arts, creature anatomy, per-part armor,
+survival modifiers, corpse attraction, ambush initiative, profession loot, localized healing,
+death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles; 52 Node test files.
 
 ## Run
 
@@ -50,13 +53,14 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd test` or run the test f
 directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
 `node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`,
 `node test/dialogue.test.cjs`, `node test/trade.test.cjs`, `node test/survival.test.cjs`, `node test/populace.test.cjs`,
-`node test/progression.test.cjs`, `node test/items.test.cjs`, `node test/bestiary.test.cjs`, `node test/memory.test.cjs`,
+`node test/progression.test.cjs`, `node test/items.test.cjs`, `node test/bestiary.test.cjs`, `node test/remains.test.cjs`, `node test/memory.test.cjs`,
 `node test/war.test.cjs`, `node test/events.test.cjs`,
-`node test/characters.test.cjs`, `node test/relations.test.cjs`,
+`node test/characters.test.cjs`, `node test/anatomy.test.cjs`, `node test/health.test.cjs`, `node test/relations.test.cjs`,
 `node test/main-character.test.cjs`, `node test/creator.test.cjs`,
 `node test/tutorial.test.cjs`, `node test/game.test.cjs`, `node test/biome-events.test.cjs`,
 `node test/actions.test.cjs`, `node test/equipment.test.cjs`,
-`node test/travel.test.cjs`, `node test/combat.test.cjs`, `node test/encounters.test.cjs`,
+`node test/travel.test.cjs`, `node test/combat.test.cjs`, `node test/combat-events.test.cjs`, `node test/combat-health.test.cjs`, `node test/combat-expansion.test.cjs`, `node test/taming.test.cjs`, `node test/encounters.test.cjs`,
+`node test/loot.test.cjs`, `node test/attraction.test.cjs`, `node test/ambush.test.cjs`, `node test/healing.test.cjs`, `node test/defeat.test.cjs`, `node test/crime.test.cjs`, `node test/living-world.test.cjs`, `node test/personality-dialogue.test.cjs`, `node test/schedules.test.cjs`, `node test/incidents.test.cjs`, `node test/factions.test.cjs`, `node test/interaction.test.cjs`, `node test/ledger-party.test.cjs`, `node test/travel-summons.test.cjs`, `node test/battle.test.cjs`,
 `node test/map.test.cjs`, `node test/save.test.cjs`, and `node test/editor.test.cjs`.
 
 ## Layout
@@ -71,6 +75,16 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `encounters/` — hostility-driven hostile spawns on visit and hostility-scaled loot on a win
 - `map/` — static world map with authored sites and routes, plus procedural landmark interiors
 - `bestiary/` — wild wolf and goblin spawn tables, kill XP/loot for the Whispering Wood farming loop
+- `loot/` — profession, level and named-NPC corpse loot profiles
+- `attraction/` — corpse typing, creature attraction profiles and investigators
+- `ambush/` — per-creature ambush chance, awareness, counter-ambush and opening initiative
+- `crime/` — criminal classification, witnesses, reporting, sentences, fines, jail and labour
+- `factions/` — faction definitions, memberships, hidden affiliations, faction/location standing and hostile arrivals
+- `world/` - periodic corpse encounters, persistent named-NPC schedules and autonomous faction incidents
+- `ledger/` - saved NPC records, rival/trade/rescue recognition and ledger view
+- `party/` - companion recruitment, dismissal, party roster and front/back formation
+- `battle/` - tactical multi-unit battles, row distances, speed order and AI turns
+- `summons/` - dormant pet/summon foundation, not used by current combat
 - `items/` — stackable consumables (bandages, draughts, bombs) and crafting materials with counts
 - `events/` — choice events with requirements, checks, flags, cooldowns and consequences
 - `progression/` — XP awards for kills and quests, rank multipliers and level-up points

@@ -211,6 +211,7 @@
         });
         engine.on("event:combat:ended", (e) => {
           const data = e.data || {};
+          if (data.subdued || (data.outcome && data.outcome !== "kill")) return;
           const s = normalize();
           s.sequence += 1;
           if (data.winnerId === "main") {

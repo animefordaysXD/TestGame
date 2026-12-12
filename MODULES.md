@@ -10,10 +10,11 @@
 > - `IDEAS.md` - running idea list; decisions graduate to `DESIGN.md`.
 > - `MODULES.md` (this file) - practical per-module map and adjustment guide.
 
-**Last updated:** 2026-11-02
-**Build:** core v0.2, characters v0.6, mainCharacter v0.7, creator v0.1, equipment v0.4,
-locations v0.5, map v0.2, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v0.2,
-encounters v0.1, save helper v0.1, status viewer and content editor (both tools, not modules).
+**Last updated:** 2026-12-12
+**Build:** core v0.2, characters v0.6, mainCharacter v0.8, creator v0.1, equipment v0.4,
+locations v0.5, map v0.2, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0,
+encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1, save helper v0.1,
+status viewer and content editor (both tools, not modules).
 
 ---
 
@@ -44,6 +45,10 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-12 | World reactivity pass: corpse typing and per-creature attraction with investigators, caps and cooldowns; per-creature ambush/awareness/counter-ambush; profession/level/named NPC loot attached to corpses; localized body-part healing items; player defeat states with kind/merchant knockout, guard capture and beast/bandit kill intent; Game Over overlay; crime classification with witnesses, reporting and attribution; fines, jail time and labour. Added the `loot`, `attraction`, `ambush` and `crime` modules. | `characters/*`, `combat/*`, `items/*`, `bestiary/bestiary.js`, `loot/*`, `attraction/*`, `ambush/*`, `crime/*`, `encounters/*`, `index.html`, tests, docs |
+| 2026-12-11 | Combat/survival expansion: creature-specific anatomy (human, wolf, bear, boar, spider, dragon) with per-part HP, hit shares, called-shot accuracy and natural armor; per-part equipment armor and encumbrance; intelligent NPC target scoring; survival-driven combat modifiers; player mana; persistent dead/incapacitated remains; corpse looting; tool-gated harvesting; and configurable bestiary loot tables. | `characters/bodyData.js`, `characters/body.js`, `characters/characters.js`, `characters/mainCharacter.js`, `characters/stats.js`, `combat/*`, `equipment/equipment.js`, `survival/survival.js`, `bestiary/*`, `items/data.js`, `trade/*`, `index.html`, tests, docs |
+| 2026-12-11 | Combat health overhaul: fixed infinite retreat with a finite retreat budget; added per-body-part HP (head, neck, torso, arms, hands, legs, feet), blood loss, body-part targeting and called-shot penalties, enemy target profiles, missing-part penalties, permanent injuries, capture/kill estimates, bleed/stun/poison, race-based base dodge, weapon damage types (lethal/blunt/training), training weapons, knockout/capture/incapacitation outcomes, a much clearer range/retreat UI, and Sera the chapel healer. | `characters/bodyData.js`, `characters/body.js`, `characters/characters.js`, `characters/mainCharacter.js`, `characters/statsData.js`, `characters/stats.js`, `combat/*`, `equipment/data.js`, `town/*`, `index.html`, tests, docs |
+| 2026-12-11 | Loop density and combat overhaul: material selling with site multipliers; item-turn-in quests; event recency weighting and a choice-event editor; populace tables for all authored sites; first playable beast-taming module (`taming/`) with calm, bond/loyalty/morale, feed/train/stable, camp training and companion panel; combat rebuilt around distance/reach (dagger 1, sword/axe/mace 2, spear/polearm 3, bow 5), advance/retreat, weapon arts, a visual duel stage and random combat events. | `taming/*`, `combat/*`, `equipment/data.js`, `trade/*`, `town/*`, `events/*`, `populace/data.js`, `editor/*`, `index.html`, tests, docs |
 | 2026-12-11 | Living-world and bug-fix pass: fixed the Look around reroll (15 min cost, 30 min cooldown), 24-hour sleep (now 8 safe hours), threat-source leak, Garrick greeting completion, NPC self-name substitution, equipped-gear sale warning, journal fight ordering, missing autosave/export and inert fatigue. Added camp services at the Wanderer's Camp, faction standing, NPC schedules/relations, recruitable town companions, a working town quest editor (objectives, rewards, topic, turn-in text) and a nine-mob bestiary split by `nature` (beast vs race) with new materials and site tables. Taming design is in `BEAST_TAMING.md`. | `town/*`, `survival/*`, `locations/*`, `dialogue/*`, `equipment/*`, `game/*`, `bestiary/*`, `items/data.js`, `characters/statsData.js`, `characters/characters.js`, `editor.html`, `editor/schemas.js`, `index.html`, tests, docs |
 | 2026-12-10 | Choice events v1 and first content batch: added an `events` module with conditions, requirements, stat/skill checks, flags, cooldowns, persistent history and outcomes for health, items, gold, reputation and fatigue. 125 events ship across common travel, forest, grassland, Greywatch town sites, Blackfen Marsh, camp actions and battle aftermath. The game page gains a choice-event overlay; location visits, non-travel actions and won fights can trigger events. | `events/*`, `index.html`, `status.html`, `test/events.test.cjs`, `package.json`, docs |
 | 2026-12-06 | Independent war module: added a standalone, deterministic squad-battle simulator (`war/`) with formations, morale, fatigue, ranged volleys, charges, flanks, routs, auto-resolve and save/load. Units are squads; the ASCII command page `war.html` renders blocks and issues orders. The module depends on no other game module and is registered only by its own demo/test. | `war/*`, `war.html`, `test/war.test.cjs`, `package.json`, docs |
@@ -103,12 +108,22 @@ Newest first. Keep entries short; details live in the module sections.
 | items | 1.0 | `counts{}` | `items:add`, `combat:itemUsed` | `items:changed` | Items list + duel Items | `items.test.cjs` |
 | events | 1.0 | `active`, `phase`, `eventId`, `choices`, `flags{}`, `cooldowns{}`, `history[]`, `lastResult` | `location:visited`, own `trigger/choose/close` | `event:started/resolved/closed/blocked` | Choice-event overlay | `events.test.cjs` |
 | bestiary | 1.0 | `lastVisit`, `lastKill` | `location:visited`, `combat:ended` | `character:spawn`, `character:clearTemp`, `bestiary:spawned/kill`, `mainCharacter:addGold`, `items:add`, `equipment:add` | Wild mobs, XP and loot | `bestiary.test.cjs` |
+| loot | 0.1 | `last`, `generated` | `combat:ended` | `characters:attachRemains`, `loot:generated` | Corpse loot | `loot.test.cjs` |
+| attraction | 0.1 | `corpses{}`, `last` | `location:visited` | `character:spawn`, `attraction:*` | Investigating mobs | `attraction.test.cjs` |
+| ambush | 0.1 | `last` | none (own `resolve`) | `ambush:resolved` | Duel opening log | `ambush.test.cjs` |
+| crime | 0.1 | `record[]`, `jail`, `last` | `player:captured`, `mainCharacter:defeated`, `combat:ended` | `crime:*` | Jail overlay | `crime.test.cjs` |
+| factions | 0.1 | `values{}`, `memberships{}`, `discovered{}`, `locations{}` | `character:spawned`, `location:visited`, `combat:ended`, `crime:known`, `dialogue:outcome` | `factions:changed/locationChanged/hostile/revealed` | People faction labels | `factions.test.cjs` |
+| world | 0.1 | corpse checks, incident, schedule state | `location:visited`, `character:saved`, ticks | `world:corpseEncounter/incident/incidentResolved` | Incident overlay, threats | `living-world`, `schedules`, `incidents` tests |
+| ledger | 0.1 | `entries{}`, `counts{}` | `combat:ended`, `trade:*`, `characters:rescued` | `ledger:recorded/recognized` | Ledger list | `ledger-party.test.cjs` |
+| party | 0.1 | `members[]` | `character:spawned` (context) | `party:recruited/refused/dismissed/formation` | Party list | `ledger-party.test.cjs` |
+| battle | 0.1 | `allies[]`, `enemies[]`, order, log, result | own `battle:start/action` | `battle:*`, `combat:damage/ended` | Tactical battle overlay | `battle.test.cjs` |
+| summons | 0.1 | `active{}` | own `create/dismiss`, tick | `summons:*` | none (dormant) | `travel-summons.test.cjs` |
 | progression | 1.0 | none (XP lives on mainCharacter) | `combat:ended`, `quest:completed` | via `mainCharacter:xp/leveled` | XP bar + level-up points | `progression.test.cjs` |
 | war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
 
 Registration order in `index.html`: `statsData.js` -> `stats.js` -> `bodyData.js` -> `body.js` -> characters ->
-mainCharacter -> equipment -> creator -> locations -> map -> town -> survival -> items -> events ->
-dialogue -> trade -> populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> encounters. Keep
+mainCharacter -> equipment -> creator -> locations -> map -> town -> factions -> crime -> survival -> items -> events ->
+dialogue -> trade -> populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> loot -> attraction -> ambush -> encounters -> world -> ledger -> party -> summons -> battle. Keep
 dependencies registered earlier. The body data/helper must load before the character modules; stats data
 must load before characters.
 The live page and the save baseline both use `buildEngine(opts)`, which registers the same
@@ -230,7 +245,9 @@ the encounters module seeds hostile values and levels, but no progression rule r
 - `characters/body.js` - shared body builder/normaliser.
 - `characters/characters.js` - generation, personality/behavior/body/relation/level
   normalization, storage, combat damage, disk mirror.
-- Slice: `{ nextId, named: { id: character }, temp: { id: character } }`.
+- Slice: `{ nextId, named: { id: character }, temp: { id: character } }`. Defeated entities
+  stay in `temp` with `state: "dead" | "incapacitated" | "captured"` and are skipped by
+  `clearTemp`.
 - Character: `{ id, gender, name, age, personality, traits[5], behavior, relation, level,
   source, stats, body, createdAtTick, createdAt }`.
 - `personality` is `{ id, name }`. `behavior` holds one integer 0-100 per axis in
@@ -576,44 +593,85 @@ stat. It never reads or writes another module's slice.
 
 ### Role
 
-Runs a deterministic duel between the main character and one NPC. DEX decides the first turn, STR sets damage and DEX above the baseline adds crit/dodge.
-Combatant snapshots arrive from the UI so the module never reads another slice.
-Damage is announced; the character modules apply it to the real characters.
+Runs a deterministic duel between the main character and one NPC. DEX decides the first turn,
+STR sets damage and DEX above the baseline adds crit/dodge. Combat now has a shared distance
+track: each weapon has a reach, attacking requires the target to be inside it, and Advance /
+Retreat consume the player's action. Ranged combatants can give ground; the arena caps how far
+anyone can retreat. Combatant snapshots arrive from the UI so the module never reads another
+slice. Damage is announced; the character modules apply it to the real characters.
 
 ### Files and state
 
-- `combat/data.js` - action names/descriptions, attack/defend tuning, the unused
-  `enemyAction` AI hook, log limit.
-- Slice: `active`, `round`, `turn`, `player`, `enemy`, `defending`, `winner*`,
-  `loser*`, `startedAt*`, `endedAt*`, `log[]`.
-- Snapshots: `{ id, name, hp, hpMax, str, dex, armor, weapon }` (`hp` is Current HP).
-  `weapon` is `null` or `{ key, name, damage, strength, armorPiercing, rarity, weaponType? }`.
+- `combat/data.js` — actions, attack/block/dex/dodge tuning, weapon ranges, weapon arts,
+  random combat events, trained skills and log limit.
+- Slice: `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `distance`,
+  `maxDistance`, `modifiers`, `lastEvent`, `cooldowns`, `winner*`, `loser*`, `subdued`,
+  `startedAt*`, `endedAt*`, `log[]`.
+- Snapshots: `{ id, name, hp, hpMax, str, dex, armor, species, nature, tameable,
+  tameDifficulty, weapon }`. `weapon` is `null` or `{ key, name, damage, strength,
+  armorPiercing, rarity, range, weaponType? }`.
 
 ### Code map
 
 | Symbol | What it does |
 |---|---|
-| `cleanCombatant(raw, fallback)` | Validates a snapshot, clamps STR/DEX/armor, cleans the weapon; rejects missing ids and 0 HP |
-| `cleanWeapon(raw)` | Validates a weapon snapshot; returns null without damage |
-| `weaponInHand(combatant)` | Returns the weapon only when STR meets its requirement |
+| `cleanCombatant(raw, fallback)` | Validates a snapshot, clamps STR/DEX/armor, keeps beast/taming fields |
+| `cleanWeapon(raw)` | Validates a weapon and derives `range` from `range.weaponRanges` |
+| `weaponRange(combatant)` | Weapon reach, or unarmed reach |
+| `inReach(combatant, distance)` | Whether the combatant can attack at the current distance |
+| `attacksFor(combatant)` | Weapon-specific arts for the equipped weapon type |
 | `attackDamage(attacker)` | `max(minDamage, round(stat * multiplier) + weaponDamage)` |
-| `resolveHit(attacker, defender, defending)` | Base damage, piercing, effective armor, reduction and final amount |
-| `finish(winner, depth)` | Stores winner/loser, logs, emits `combat:ended` |
-| `enemyTurn(depth)` | Applies the enemy's weapon and the player's armor, emits `combat:damage`, advances the round |
-| `playerAttack(depth)` | Player damage against enemy armor; starts the enemy turn if the enemy survives |
-| `playerDefend(depth)` | Sets `defending`, emits `combat:defended`, then the enemy turn |
-| `start(data, depth)` | Validates snapshots, resets the slice, emits `combat:started` |
-| `action(data, depth)` | Accepts `attack` or `defend` only on the player's turn |
+| `resolveHit(...)` | Base damage, piercing, effective armor, reduction, event modifiers |
+| `resolveSkillHit(...)` | Same, for trained skills and weapon arts |
+| `moveDistance(delta, depth)` | Advance (`-1`) or retreat (`+1`), then the enemy turn |
+| `rollCombatEvent(depth)` / `applyCombatEvent` | Random round modifiers and hazards |
+| `beginPlayerTurn(depth)` | Clears modifiers, rolls an event, hands the turn back |
+| `enemyTurn(depth)` | Closes if out of reach, may give ground when outranging, then attacks |
+| `playerAttack` / `playerSkill` / `playerWeaponAttack` | Range-gated attacks |
+| `subdue(depth)` | Ends the duel with `subdued: true` for taming |
+| `start` / `action` | Validate snapshots, reset the slice, dispatch actions |
 
 ### Events
 
-- Listens: `combat:start` (`{ player, enemy }`), `combat:action`
-  (`{ action: "attack" | "defend" }`).
-- Emits at `depth + 1` (one deeper for the enemy response): `combat:started`,
-  `combat:damage`, `combat:defended`, `combat:ended`.
-- `combat:damage` includes `amount`, `base`, `hpBefore`, `hpAfter`, `hpMax`, `defended`,
-  `armor`, `effectiveArmor`, `armorMultiplier`, `reduction`, `armorPiercing`, `str`, `dex`,
-  `weapon`, `weaponDamage` and `tooHeavy`.
+- Listens: `combat:start`, `combat:action`, `combat:subdue`.
+- Emits: `combat:started`, `combat:damage`, `combat:defended`, `combat:dodged`,
+  `combat:prepared`, `combat:unavailable`, `combat:move`, `combat:event`, `combat:ended`.
+- `combat:ended` carries `subdued: true` when a beast is calmed; bestiary, progression and
+  the journal ignore subdued results.
+- `combat:event` carries `{ id, name, text, effect, distance, modifiers }`.
+
+### Range and weapon arts
+
+| Weapon type | Reach | Example arts |
+|---|---|---|
+| dagger | 1 | Stab, Quick Cut |
+| sword / axe / mace | 2 | Slash/Thrust, Chop/Cleave, Crush/Sweep |
+| spear / polearm | 3 | Spear Thrust/Brace, Reach/Hook |
+| bow | 5 | Shot, Aimed Shot |
+| unarmed | 1 | Punch |
+
+Starting distance is the shortest reach among the combatants, capped at 3. The arena max is 6.
+Retreating at the cap is refused. Attacking or using an art out of reach is refused with
+`combat:unavailable` and does not consume the turn, so the player can advance instead.
+
+### Health, body parts and statuses
+
+- Combat snapshots carry `body` (per-part HP, blood, statuses). Damage reduces overall HP and
+  the targeted part; lost parts apply penalties (miss/dodge/movement/arm gating), and
+  head/neck loss is an instant kill.
+- The player picks a target from the body-part buttons; enemies pick from profiles (beasts and
+  outlaws aim at neck/head, guards and knights at arms/legs).
+- `damageType` is `lethal`, `blunt` or `training`; outcomes are kill, knockout, capture or
+  incapacitated. `combat:ended` carries `outcome`, `captureChance` and `killChance`.
+- Bleed is a damage-over-time, stun skips turns, poison lowers attack/dodge/healing.
+- Retreating is limited by `maxRetreats` (3) and by the arena cap, so kiting is finite.
+- Anatomy is data-driven per species (`human`, `wolf`, `bear`, `boar`, `spider`, `dragon`), with
+  per-part `hitWeight`, `accuracy`, natural `armor` and a lost-part consequence.
+- Heavy equipment adds per-part armor but also encumbrance, which reduces dodge and burdens
+  movement. NPCs choose targets by actual hit chance squared times their profile preference.
+- Survival condition (`survival.combatModifiers`) modifies attack and dodge continuously:
+  hunger, thirst and fatigue penalize; excellent condition gives a small bonus.
+- The healer at the Quiet Chapel restores HP, body parts, blood and statuses for gold.
 
 ### Adjust it
 
@@ -1209,6 +1267,7 @@ and uses `combat:damage` on the main character for starvation.
 | `onTick()` | Applies elapsed-time decay and zero-need damage |
 | `eat()` / `drink()` | Spend a ration/waterskin and restore hunger/thirst |
 | `rest()` / `restAt()` | Restore fatigue |
+| `combatModifiers()` | Continuous attack/dodge/movement modifiers from current hunger, thirst and fatigue |
 | `addSupplies()` | Add rations/water (actions, trade) |
 
 ### Content
@@ -1276,7 +1335,7 @@ owns `events`.
   `event:started/resolved/closed/blocked` keep the page in sync.
 - **First content:** 125 events across common travel, forest, grassland, Greywatch, marsh,
   camp actions and battle aftermath.
-- **Editor:** not yet exposed; the event schema/editor is Phase E of `EVENT_PLAN.md`.
+- **Editor:** live in `editor.html` with core fields and a JSON choices field.
 
 ## Bestiary (`bestiary/bestiary.js` v1.0)
 
@@ -1284,12 +1343,156 @@ Wild mob spawning and loot. On `location:visited` it clears its own `source: "mo
 that site, rolls `bestiary/data.js` (`chancePercent`, count range and weighted mobs), and fires
 `character:spawn` with the mob's race, name/role, archetype, level and relation type. Spawns
 also carry `nature` (`beast` or `race`), `species`, `tameable` and `tameDifficulty`, which is
-the split the future taming module will use. On a player win it awards gold, rolls the material
+the split the taming module uses. On a player win it awards gold, rolls the material
 (`items:add`) and sometimes a gear drop (`equipment:add`), then records `bestiary:kill`. The
 slice keeps `lastVisit` and `lastKill` for the UI/status. The module exposes `mobs()`,
 `mobFor()`, `isBeast()` and `tameableMobs()`. Whispering Wood is the first farming site; the
 marsh, ridge, bay, watchtower, ford, mine, peak, waste and pale reach have their own tables.
-XP comes from `progression` using the mob's race `baseXp`.
+XP comes from `progression` using the mob's race `baseXp`. Subdued/tamed beasts do not trigger
+loot or kill XP.
+
+## Taming (`taming/taming.js` v0.1)
+
+Calm and keep `nature: "beast"` creatures. It owns the `taming` slice and never edits another
+module's slice. Intelligent races are rejected with `reason: "race"`.
+
+- **Tame check:** target must be `nature: "beast"`, `tameable: true`, and at or below
+  `settings.hpThresholdPercent` (30% by default). Chance = base + Animal Handling weight +
+  Cunning weight - difficulty weight + bait/low-HP bonuses, clamped to 5-95%.
+- **Attempt:** optional bait is consumed; success creates a companion, awards XP, clears the
+  wild spawn, and fires `combat:subdue` so the duel ends with `subdued: true`. Failure starts a
+  per-beast cooldown.
+- **Companion state:** `{ id, name, species, mobKey, role, level, bond, loyalty, morale,
+  hunger, injured, mountable, tricks[], tamedAt* }`.
+- **Actions:** `canTame`, `tame`, `feed`, `train`, `setActive`, `stable`, `release`,
+  `companionBonus`, `companions`, `active`, `tricks`, `status`.
+- **Feeding/training:** feeding consumes meat (or bait) and raises bond/morale/hunger.
+  Training needs bond 30+ and teaches a trick. Camp `camp_train` trains Animal Handling for gold.
+- **Companion bonus:** an active guard beast grants +1 armor to the combat snapshot.
+- **UI:** the duel shows a Calm button for tameable beasts under the HP threshold; the
+  Companion panel shows bond/loyalty/hunger with Feed, Train, Set active/Stable and Release.
+- **Design:** `BEAST_TAMING.md`. Mounts, active companion combat and dragon quest-gating are
+  future work.
+
+## Loot (`loot/loot.js` v0.1)
+
+- **Role:** identity-driven human NPC loot. Chooses a profile by role, archetype, species,
+  nature or `default`; reads `loot/data.js`.
+- **Generation:** gold range plus level scaling, stackable items, guaranteed equipment,
+  random equipment (key or kind/type/rarity filter), and named special drops. Higher levels
+  add coin and a better `rarityByLevel` band; hostility adds coin only where the profile opts
+  in.
+- **Corpse attachment:** `combat:ended` -> `characters.attachRemains`. Nothing is awarded
+  until `characters.lootRemains`. Bestiary creatures and encounter enemies are skipped so
+  they keep their own loot path.
+- **API:** `profileFor`, `generate`, `attach`, `rarityForLevel`, `status`.
+- **Tuning:** everything lives in `loot/data.js` (`roleProfiles`, `profiles`, `settings`).
+
+## Attraction (`attraction/attraction.js` v0.1)
+
+- **Role:** dead bodies influence the site. A corpse is typed `animal`, `humanoid` or
+  `monstrous`; the current site's bestiary table and each creature's `corpseTypes` decide
+  which mobs care.
+- **Detection:** on `location:visited` each dead body rolls once per cooldown. Chance uses
+  the creature profile, corpse weight, freshness and remaining attraction budget.
+- **Response:** an existing compatible living creature is marked `investigating`; otherwise a
+  new `source: "attraction"` spawn appears `distant: true` at the edge with the corpse id.
+  Investigators can confront the player on a later visit.
+- **Limits:** `maxAttractionsPerCorpse`, `maxInvestigatorsPerCorpse`,
+  `maxInvestigatorsPerLocation`, `cooldownTicks` and `maxCorpseAgeTicks`.
+- **Data:** profiles can set `territorial`/`territory`, `scavenger`, `ignoreCorpses` and
+  `livingPreference`.
+- **Test:** `attraction.test.cjs`.
+
+## Ambush (`ambush/ambush.js` v0.1)
+
+- **Role:** per-creature ambush chance and opening initiative, separate from combat damage.
+- **Detection:** `awarenessFor(player)` from Cunning, Dexterity, Willpower, Hunting/Bow,
+  survival condition and body penalties. Higher awareness lowers `ambushChance` and raises
+  `counterChance`.
+- **Result:** `{ outcome: "none" | "ambush" | "counter", initiative, damage, chancePercent,
+  roll }`. Ambush damage is capped to leave 1 HP; counter damage uses STR, weapon and
+  condition. The UI passes `initiative` into `combat:start`.
+- **Data:** `ambush/data.js` profiles keyed by mob/species/race/archetype/role.
+
+## Crime and jail (`crime/crime.js` v0.1)
+
+- **Role:** classify criminal actions, separate detection/reporting/attribution, store a
+  record, and run the jail loop.
+- **Crime actions:** `crime/data.js` defines label, severity, fine and minutes. `commit`
+  stores the site, jurisdiction, victim, witness count and four independent flags:
+  `witnessed`, `reported`, `known`, `criminal`.
+- **Attribution:** a witnessed crime is only reported when the site has an authority in
+  `crime/data.js`; otherwise it stays `known: false`.
+- **Capture:** a guard/knight capture reaches `jailPlayer`. Sentence minutes/fine are summed
+  from active known crimes; the player is moved to the jail site and set `captured`.
+- **Release:** `payFine` (gold check), `serveTime(minutes)` (advances the clock) and
+  `labor()` (sentence credit); release resolves the charges and moves the player back to
+  `releaseSite`.
+- **UI:** jail overlay lists crimes, sentence, served time, gold and the three actions.
+  Game Over is a separate overlay shown only for `dead`.
+- **Test:** `crime.test.cjs`, `defeat.test.cjs`.
+
+## Factions (`factions/factions.js` v0.1)
+
+- **Role:** independent organisations and location standing. Reuses `TownData.factions` for
+  the original Greywatch groups and adds hidden orders, bandits, mercenaries and smugglers.
+- **State:** faction values, per-NPC public/hidden membership, discovered secrets, location
+  values and a pending hostile-arrival id.
+- **Membership:** role + stat archetype + explicit spawn overrides. Hidden membership is
+  separate and excluded from `publicView`, dialogue and ordinary inspection.
+- **Consequences:** combat, known crime, dialogue outcomes and quest turn-ins adjust faction
+  and location values independently. Town's faction API delegates here when registered.
+- **Hostility:** faction/location thresholds; extreme hostility spawns enforcers and queues
+  an immediate attack. A hostile hidden faction can turn a seemingly ordinary NPC.
+- **Future:** faction-versus-faction relations and kingdom diplomacy are not implemented.
+
+## World (`world/world.js` v0.1)
+
+- **Role:** event-driven world simulation that does not require every NPC to update.
+- **Corpse encounters:** periodic per-corpse rolls, one spawn on success, global cooldown,
+  per-corpse cooldown, cleanup flag and exclusion of encounter-spawned corpses.
+- **Schedules:** named/saved NPCs only; occupation schedules, activity persistence, deviation
+  rolls influenced by weighted personality. Temporary spawns return null.
+- **Incidents:** robbery/brawl/debt templates, temporary participants, faction-aware
+  responses and a player choice overlay; outcomes adjust faction/location standing and
+  participant memories.
+- **Tests:** `living-world.test.cjs`, `schedules.test.cjs`, `incidents.test.cjs`.
+
+## Ledger (`ledger/ledger.js` v0.1)
+
+- **Role:** player-visible record of selected NPCs. Saved identities stay in characters.
+- **Record:** `record(id)` saves a temporary NPC and writes name, occupation, relation,
+  location, public factions and classifications.
+- **Recognition:** data-driven combat/trade/rescue rules; five non-lethal fights create a
+  Rival. The ledger never exposes hidden faction membership.
+- **UI:** Ledger list in the side panel; dialogue option ?Write down name in ledger?.
+
+## Party (`party/party.js` v0.1)
+
+- **Role:** small directly accompanying group, not an army. Four companions plus the player.
+- **Recruit:** relation, role restrictions, state, party size and optional payment; acceptance
+  also depends on reputation and personality.
+- **Formation:** front/back rows persist and feed the tactical battle snapshots.
+- **Dismiss:** removes the member but keeps their named identity.
+- **UI:** Party list with row toggle and dismiss; ?Ask to join? in dialogue.
+
+## Battle (`battle/battle.js` v0.1)
+
+- **Role:** tactical five-per-side battles. The legacy one-on-one duel remains for solo fights.
+- **Positioning:** front/back rows with distances 2/3/4/5; weapon reach gates attacks.
+- **Order:** DEX + race speed + hidden equipment speed modifier + optional snapshot modifier.
+- **Actions:** attack (target and part), block, dodge, move row, wait. AI targets reachable
+  low-HP enemies and moves forward if needed.
+- **Integration:** `combat:damage` updates real characters through CharacterBody; `combat:ended`
+  preserves loot, XP, capture and death. `battle:ended` reports the result.
+- **UI:** battle overlay with both sides, HP, rows, order, target/part selectors and log.
+
+## Summons (`summons/summons.js` v0.1)
+
+- **Role:** dormant pet/summon foundation, separate from characters and party.
+- **API:** `create`, `dismiss`, `list`, `combatants`, `template`.
+- **Scope:** no current gameplay creates a summon; expiry works on tick for future use.
 
 ## Progression (`progression/progression.js` v1.0)
 

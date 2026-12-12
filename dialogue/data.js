@@ -7,12 +7,86 @@
    put notes in this header instead.    Edited by editor.html. */
 window.DialogueData = {
   "defaultVoice": "plain",
+  "settings": {
+    "maxSocialActions": 5,
+    "maxDailySocialActions": 8,
+    "maxSameTopicPerConversation": 2,
+    "maxSameTopicPerDay": 3,
+    "diminishingReturns": [1, 0.5, 0.2],
+    "lowRelationSocialPenalty": 2,
+    "hostileSocialLimit": 1
+  },
+  "specialActions": {
+    "intimidate": {
+      "baseChancePercent": 45,
+      "strWeight": 2,
+      "charismaWeight": 1.5,
+      "reputationWeight": 0.25,
+      "aggressionResistance": 0.35,
+      "nobleResistance": 0.2,
+      "cowardlyBonus": 0.25,
+      "relationPenalty": 4,
+      "hostileRelation": -18
+    },
+    "provoke": {
+      "baseAttackPercent": 30,
+      "aggressionWeight": 0.55,
+      "cowardlyReduction": 0.25,
+      "nobleBonus": 0.1,
+      "relationshipPenalty": 6,
+      "reputationPenalty": 2,
+      "townAttackBonus": 10
+    }
+  },
   "topics": [
     { "key": "rumours", "label": "Ask for rumours", "topic": "rumours" },
     { "key": "work", "label": "Ask about work", "topic": "work" },
+    { "key": "smalltalk", "label": "Ask how they are", "topic": "smalltalk", "archetypes": ["friendly", "compassionate", "charismatic"], "minWeight": 0.32, "relationDelta": 2 },
+    { "key": "information", "label": "Ask for information", "topic": "information", "archetypes": ["curious", "friendly", "cautious", "stoic"], "minWeight": 0.28, "relationDelta": 1 },
+    { "key": "assistance", "label": "Ask for assistance", "topic": "assistance", "archetypes": ["friendly", "compassionate", "noble"], "minWeight": 0.38, "relationDelta": 1 },
+    { "key": "local_events", "label": "Discuss local events", "topic": "local_events", "archetypes": ["friendly", "curious", "charismatic"], "minWeight": 0.30 },
+    { "key": "negotiate", "label": "Negotiate", "topic": "negotiate", "archetypes": ["greedy", "charismatic", "manipulative", "cautious"], "minWeight": 0.34, "relationDelta": 1 },
+    { "key": "offer_money", "label": "Offer money", "topic": "offer_money", "archetypes": ["greedy", "manipulative"], "minWeight": 0.38, "relationDelta": 2 },
+    { "key": "bribe", "label": "Offer a bribe", "topic": "bribe", "archetypes": ["manipulative", "greedy", "cowardly"], "minWeight": 0.38, "relationDelta": -1, "factionDeltas": [{ "key": "town_guard", "amount": -1 }] },
+    { "key": "trust", "label": "Establish trust", "topic": "trust", "archetypes": ["cautious", "stoic", "friendly"], "minWeight": 0.32, "relationDelta": 2 },
+    { "key": "reassure", "label": "Reassure them", "topic": "reassure", "archetypes": ["compassionate", "friendly", "cowardly"], "minWeight": 0.36, "relationDelta": 3 },
+    { "key": "stories", "label": "Exchange stories", "topic": "stories", "archetypes": ["charismatic", "curious", "friendly"], "minWeight": 0.30, "relationDelta": 1 },
+    { "key": "persuade", "label": "Persuade", "topic": "persuade", "archetypes": ["charismatic", "manipulative"], "minWeight": 0.40, "relationDelta": 1 },
+    { "key": "suspicious_deal", "label": "Propose a suspicious deal", "topic": "suspicious_deal", "archetypes": ["manipulative", "greedy"], "minWeight": 0.42, "relationDelta": -1, "factionDeltas": [{ "key": "bandits", "amount": 1 }] },
+    { "key": "honor", "label": "Discuss honour and duty", "topic": "honor", "archetypes": ["noble", "fanatical", "stoic"], "minWeight": 0.36, "relationDelta": 2 },
+    { "key": "politics", "label": "Discuss politics", "topic": "politics", "archetypes": ["noble", "manipulative", "charismatic"], "minWeight": 0.36, "relationDelta": 1 },
+    { "key": "challenge", "label": "Challenge them", "topic": "challenge", "archetypes": ["aggressive", "noble"], "minWeight": 0.40, "relationDelta": -3 },
+    { "key": "intimidate", "label": "Intimidate them", "topic": "intimidate", "archetypes": ["aggressive", "cowardly", "manipulative"], "minWeight": 0.34, "relationDelta": -5 },
+    { "key": "provoke", "label": "Provoke them", "topic": "provoke", "archetypes": ["aggressive"], "minWeight": 0.46, "relationDelta": -6 },
+    { "key": "discoveries", "label": "Discuss discoveries", "topic": "discoveries", "archetypes": ["curious", "stoic"], "minWeight": 0.32, "relationDelta": 1 },
+    { "key": "knowledge", "label": "Exchange knowledge", "topic": "knowledge", "archetypes": ["curious", "stoic"], "minWeight": 0.28, "relationDelta": 1 },
+    { "key": "probe", "label": "Probe their loyalties", "topic": "probe", "archetypes": ["cautious", "manipulative", "curious"], "minWeight": 0.40, "relationDelta": -1, "revealHidden": true },
     { "key": "compliment", "label": "Pay a compliment", "topic": "compliment", "relationDelta": 4 },
     { "key": "threaten", "label": "Threaten them", "topic": "threat", "relationDelta": -8 }
   ],
+
+  "topicFallback": {
+    "smalltalk": ["I am still standing, which is more than some can say.", "The day is long, but the work is honest."],
+    "information": ["Ask at the guild. They keep the better maps.", "I know a little. Whether it is worth your coin is another matter."],
+    "assistance": ["I can spare a hand, if the road is not too dangerous.", "Not today. Ask me again when the work is done."],
+    "local_events": ["There was trouble on the road again last night.", "The market has been quiet since the last caravan."],
+    "negotiate": ["Name a fair price and we can talk.", "I do not bargain with a knife on the table."],
+    "offer_money": ["Coin has a way of making people listen.", "Put that away before someone less polite sees it."],
+    "bribe": ["That is a dangerous kind of kindness.", "I did not see anything, and you were never here."],
+    "trust": ["Trust is earned one small thing at a time.", "You have not given me a reason yet."],
+    "reassure": ["You speak plainly. I can respect that.", "Words are cheap. Keep your hands where I can see them."],
+    "stories": ["I have a tale or two, if you have the time.", "Most of my stories end with someone owing someone else."],
+    "persuade": ["You make a convincing case. Almost.", "I have heard prettier lies from better liars."],
+    "suspicious_deal": ["There are arrangements that do not belong in daylight.", "I might know someone who knows someone."],
+    "honor": ["Duty is what remains when no one is watching.", "Honour does not fill a belly, but it keeps a name clean."],
+    "politics": ["The castle says one thing and the market says another.", "Best not to repeat that too loudly."],
+    "challenge": ["Careful. That sounded like a challenge.", "Say that again with a blade in your hand."],
+    "intimidate": ["You are not the first to try that tone.", "All right. No need for trouble."],
+    "provoke": ["Keep pushing and see what happens.", "You have made your point. Now leave it."],
+    "discoveries": ["There is something under the old stones. I am sure of it.", "I found tracks that did not belong to any animal I know."],
+    "knowledge": ["A fair exchange: one answer for one answer.", "Some knowledge is worth more than coin."],
+    "probe": ["Why do you ask?", "Loyalties are a private matter."]
+  },
 
   "relationSuffix": {
     "hostile": ["They make no effort to hide their dislike.", "The air between you is cold.", "Their hand rests near a weapon."],

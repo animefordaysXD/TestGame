@@ -119,6 +119,7 @@
       name: (typeof raw.name === "string" && raw.name.trim()) || definition.name,
       kind: definition.kind,
       rarity: cleanRarity(raw.rarity, definition.rarity),
+      weight: Math.max(0, Number(raw.weight ?? definition.weight) || 0),
       equipped: raw.equipped === true,
       acquiredAtTick: Number.isFinite(Number(raw.acquiredAtTick)) ? Number(raw.acquiredAtTick) : 0,
       acquiredAt: typeof raw.acquiredAt === "string" ? raw.acquiredAt : ""
@@ -126,6 +127,8 @@
 
     if (definition.kind === "weapon") {
       item.weaponType = cleanType(WEAPON_TYPES, raw.weaponType, definition.weaponType, DEFAULT_WEAPON_TYPE);
+      item.damageType = typeof raw.damageType === "string" ? raw.damageType
+        : (definition.damageType || (definition.weaponType === "mace" ? "blunt" : definition.weaponType === "training" ? "training" : "lethal"));
       item.parts = [];
       item.damage = Math.max(0, int(raw.damage ?? definition.damage, 0));
       item.strength = clamp(int(raw.strength ?? definition.strength, 1), 1, 20);
@@ -296,6 +299,38 @@
         return characterId === "main" ? totalArmor() : 0;
       },
 
+      armorByPart() {
+        const s = S();
+        const out = {};
+        for (const [part, id] of Object.entries(s.equippedByPart || {})) {
+          const item = s.items[id];
+          if (!item) continue;
+          out[part] = (out[part] || 0) + Math.max(0, Number(item.armor) || 0);
+        }
+        return out;
+      },
+
+      encumbrance() {
+        const s = S();
+        const worn = Object.values(s.items || {}).filter((item) => isWorn(item, s));
+        const total = Math.round(worn.reduce((sum, item) => sum + Math.max(0, Number(item.weight) || 0), 0) * 10) / 10;
+        const character = (engine.state.modules.mainCharacter || {}).character;
+        const str = Math.max(1, Number(character && character.stats && character.stats.str) || 5);
+        const capacity = Math.max(5, 10 + str * 2);
+        const ratio = total / capacity;
+        const over = Math.max(0, ratio - 0.6);
+        return {
+          total, capacity, ratio: Math.round(ratio * 100) / 100,
+          dodgePenalty: clamp(over / 0.4 * 0.2, 0, 0.2),
+          movePenalty: clamp(over / 0.4, 0, 1)
+        };
+      },
+
+      hasKey(key) {
+        const wanted = String(key || "");
+        return Object.values(S().items || {}).some((item) => item && item.key === wanted);
+      },
+
       weaponFor(characterId) {
         return characterId === "main" ? equippedWeapon() : null;
       },
@@ -342,12 +377,14 @@
           kind: definition.kind,
           rarity: definition.rarity,
           parts: definition.kind === "armor" ? definition.parts.slice() : [],
+          weight: Math.max(0, Number(definition.weight) || 0),
           equipped: false,
           acquiredAtTick: now.tick,
           acquiredAt: now.text
         };
         if (definition.kind === "weapon") {
           item.weaponType = definition.weaponType;
+          item.damageType = definition.damageType || (definition.weaponType === "mace" ? "blunt" : definition.weaponType === "training" ? "training" : "lethal");
           item.damage = definition.damage;
           item.strength = definition.strength;
           item.armorPiercing = definition.armorPiercing;

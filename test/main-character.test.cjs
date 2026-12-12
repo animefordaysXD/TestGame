@@ -13,7 +13,7 @@ require("../characters/mainCharacter.js");
 
 const BODY_PARTS = CharacterBodyData.parts;
 assert.deepEqual(BODY_PARTS.map((part) => part.key), [
-  "head", "torso", "leftLeg", "rightLeg", "leftArm", "rightArm",
+  "head", "neck", "torso", "leftLeg", "rightLeg", "leftArm", "rightArm",
   "leftHand", "rightHand", "leftFoot", "rightFoot"
 ], "the shared body layout has every expected part");
 

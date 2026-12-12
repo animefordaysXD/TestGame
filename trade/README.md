@@ -7,16 +7,20 @@ A small procedural merchant stock. Content lives in `trade/data.js`; the module 
 
 1. The UI opens trade with an NPC profile (`id`, `name`, `title`, `level`, `voice`).
 2. `trade.open()` rolls 2-4 catalogue items whose rarity fits the NPC's level, then adds
-   trail rations and a waterskin refill.
+   trail rations, a waterskin refill, consumables and taming supplies (bait and meat).
 3. **Buy** spends gold through `mainCharacter.spendGold`, adds gear through
    `equipment:add`, and sends supplies through `survival:supply`.
-4. **Sell** removes the item through `equipment:remove` and pays a rarity-based price.
-5. `trade.close()` clears the session.
+4. **Sell** removes gear through `equipment:remove` and pays a rarity-based price.
+5. **Sell materials** consumes stackable items through the `items` module and pays their
+   catalogue price with the same sell multiplier and the current site's modifier.
+6. `trade.close()` clears the session.
 
 ## Prices
 
-`trade/data.js` defines a base price per rarity and a sell multiplier. Item prices scale
-with NPC level. Selling uses the same base at half price.
+`trade/data.js` defines a base price per rarity, a sell multiplier and a
+`siteSellMultipliers` table (market pays more, remote roads pay less). Item prices scale with
+NPC level. Material prices come from `items/data.js`; selling uses the same multiplier and
+site modifier.
 
 ## State
 
@@ -33,8 +37,8 @@ trade: {
 
 ## API
 
-`open(npc)`, `buy(offerId)`, `sell({ itemId, key, name, rarity })`, `close()`,
-`current()`, `status()`.
+`open(npc)`, `buy(offerId)`, `sell({ itemId, key, name, rarity })`, `sellMaterial(key, amount)`,
+`materialPriceFor(key)`, `siteMultiplier()`, `close()`, `current()`, `status()`.
 
 ## Events
 

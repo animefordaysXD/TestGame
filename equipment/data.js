@@ -26,7 +26,10 @@ window.EquipmentData = {
     { "key": "sword", "label": "Sword" },
     { "key": "spear", "label": "Spear" },
     { "key": "axe", "label": "Axe" },
-    { "key": "mace", "label": "Mace" }
+    { "key": "mace", "label": "Mace" },
+    { "key": "dagger", "label": "Dagger" },
+    { "key": "polearm", "label": "Polearm" },
+    { "key": "bow", "label": "Bow" }
   ],
   "armorTypes": [
     { "key": "cloth", "label": "Cloth" },
@@ -259,6 +262,68 @@ window.EquipmentData = {
       "armorPiercing": 6,
       "weight": 5,
       "description": "A plain soldier's blade. Quick and unremarkable."
+    },
+    {
+      "key": "wooden_training_sword",
+      "name": "Wooden Training Sword",
+      "kind": "weapon",
+      "rarity": "common",
+      "weaponType": "sword",
+      "damageType": "training",
+      "damage": 2,
+      "strength": 3,
+      "armorPiercing": 0,
+      "weight": 4,
+      "description": "Blunted oak. It can bruise and knock the wind out of someone, but never kill."
+    },
+    {
+      "key": "padded_club",
+      "name": "Padded Club",
+      "kind": "weapon",
+      "rarity": "common",
+      "weaponType": "mace",
+      "damageType": "training",
+      "damage": 3,
+      "strength": 4,
+      "armorPiercing": 0,
+      "weight": 2,
+      "description": "A weighted club wrapped in rags. Good for training and captures."
+    },
+    {
+      "key": "iron_dagger",
+      "name": "Iron Dagger",
+      "kind": "weapon",
+      "rarity": "common",
+      "weaponType": "dagger",
+      "damage": 2,
+      "strength": 3,
+      "armorPiercing": 8,
+      "weight": 6,
+      "description": "Short, fast and easy to hide. You have to get close."
+    },
+    {
+      "key": "hunting_bow",
+      "name": "Hunting Bow",
+      "kind": "weapon",
+      "rarity": "common",
+      "weaponType": "bow",
+      "damage": 4,
+      "strength": 5,
+      "armorPiercing": 8,
+      "weight": 4,
+      "description": "A simple bow for keeping danger at a distance."
+    },
+    {
+      "key": "iron_polearm",
+      "name": "Iron Polearm",
+      "kind": "weapon",
+      "rarity": "uncommon",
+      "weaponType": "polearm",
+      "damage": 7,
+      "strength": 7,
+      "armorPiercing": 12,
+      "weight": 3,
+      "description": "A long shaft and a heavy head. Reach is its own kind of armor."
     },
     {
       "key": "tempered_longsword",

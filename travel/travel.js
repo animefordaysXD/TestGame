@@ -26,6 +26,18 @@
     return { stat, delta };
   }).filter(Boolean) : [];
 
+  const cleanChoices = (list) => Array.isArray(list) ? list.map((choice) => {
+    if (!choice || typeof choice !== "object") return null;
+    const key = typeof choice.key === "string" ? choice.key.trim() : "";
+    if (!key) return null;
+    return {
+      key,
+      label: (typeof choice.label === "string" && choice.label.trim()) || key,
+      text: (typeof choice.text === "string" && choice.text.trim()) || "",
+      effects: cleanEffects(choice.effects)
+    };
+  }).filter(Boolean) : [];
+
   const cleanEvent = (raw, index) => {
     if (!raw || typeof raw !== "object") return null;
     if (raw.enabled === false) return null;
@@ -37,7 +49,8 @@
       name: (typeof raw.name === "string" && raw.name.trim()) || id,
       text: (typeof raw.text === "string" && raw.text.trim()) || "",
       weight: Number.isFinite(weight) && weight > 0 ? weight : 1,
-      effects: cleanEffects(raw.effects)
+      effects: cleanEffects(raw.effects),
+      choices: cleanChoices(raw.choices)
     };
   };
 
@@ -45,6 +58,7 @@
   if (!EVENTS.length) throw new Error("travel/data.js must define at least one enabled travel event");
 
   const MINUTES_PER_CHECK = clamp(Math.round(Number(D.minutesPerCheck) || 5), 1, 60);
+  const STAGES = (Array.isArray(D.stages) ? D.stages : []).filter((stage) => stage && Number.isFinite(Number(stage.maxProgress)));
 
   function weightedPick(rng, events) {
     const total = events.reduce((sum, event) => sum + event.weight, 0);
@@ -90,6 +104,13 @@
       if (s.pausedAtMinutes !== null && !Number.isFinite(Number(s.pausedAtMinutes))) s.pausedAtMinutes = null;
       if (!s.lastEvent || typeof s.lastEvent !== "object") s.lastEvent = null;
       if (!s.lastCompleted || typeof s.lastCompleted !== "object") s.lastCompleted = null;
+      if (typeof s.stageKey !== "string") s.stageKey = "";
+      if (typeof s.stageText !== "string") s.stageText = "";
+      if (!Number.isFinite(Number(s.progressPercent))) s.progressPercent = 0;
+      s.progressPercent = clamp(Math.round(Number(s.progressPercent) || 0), 0, 100);
+      if (!s.conditions || typeof s.conditions !== "object") s.conditions = {};
+      if (s.lastEvent && !Array.isArray(s.lastEvent.choices)) s.lastEvent.choices = [];
+      if (s.lastEvent && s.lastEvent.resolved !== true) s.lastEvent.resolved = false;
 
       s.minutesPerCheck = MINUTES_PER_CHECK;
       s.elapsedMinutes = clamp(Math.round(Number(s.elapsedMinutes) || 0), 0, Math.max(0, Math.round(Number(s.durationMinutes) || 0)));
@@ -135,6 +156,36 @@
       return s;
     };
 
+    const updateStage = (depth = 0) => {
+      const s = S();
+      const percent = s.durationMinutes ? clamp(Math.round((s.elapsedMinutes / s.durationMinutes) * 100), 0, 100) : 0;
+      s.progressPercent = percent;
+      const stage = STAGES.find((entry) => percent <= Number(entry.maxProgress)) || STAGES[STAGES.length - 1];
+      if (!stage) return null;
+      const key = typeof stage.key === "string" ? stage.key : "stage";
+      s.stageText = typeof stage.text === "string" ? stage.text : "";
+      if (s.stageKey !== key) {
+        s.stageKey = key;
+        engine.fire({
+          type: "travel:stage",
+          text: s.stageText,
+          data: {
+            key, text: s.stageText, progressPercent: percent,
+            destinationId: s.destinationId, destinationName: s.destinationName,
+            elapsedMinutes: s.elapsedMinutes, durationMinutes: s.durationMinutes,
+            remainingMinutes: Math.max(0, s.durationMinutes - s.elapsedMinutes)
+          }
+        }, depth);
+      }
+      return { key, text: s.stageText, progressPercent: percent };
+    };
+
+    const applyEffects = (effects, depth) => {
+      const list = Array.isArray(effects) ? effects : [];
+      if (!list.length) return;
+      engine.fire({ type: "mainCharacter:applyEffects", data: { effects: list } }, depth);
+    };
+
     const mod = {
       name: "travel", depends: [], minutesPerCheck: MINUTES_PER_CHECK,
 
@@ -157,6 +208,7 @@
         engine.on("event:travel:start", (e) => mod.start(e.data || {}, e.depth + 1));
         engine.on("event:travel:advance", (e) => mod.advance(e.depth + 1, e.data || {}));
         engine.on("event:travel:continue", (e) => mod.resume(e.depth + 1));
+        engine.on("event:travel:resolve", (e) => mod.resolve(e.data && e.data.option, e.depth + 1));
         engine.on("event:travel:cancel", (e) => mod.cancel(e.depth + 1));
       },
 
@@ -206,6 +258,11 @@
         s.pausedAtMinutes = null;
         s.lastEvent = null;
         s.lastCompleted = null;
+        s.stageKey = "";
+        s.stageText = "";
+        s.progressPercent = 0;
+        s.conditions = { biome: s.destinationBiomeKey, day: engine.now.hour >= 6 && engine.now.hour < 18, distance: s.distance };
+        updateStage(depth);
 
         engine.fire({
           type: "travel:started",
@@ -237,6 +294,7 @@
         const step = clamp(Math.round(Number(data.minutes) || s.minutesPerCheck), 1, s.minutesPerCheck);
         s.elapsedMinutes = Math.min(s.durationMinutes, s.elapsedMinutes + step);
         s.checks += 1;
+        updateStage(depth);
 
         const chance = chanceFor(s.destinationBiomeKey);
         const roll = engine.rng.next();
@@ -251,7 +309,9 @@
               eventId: event.id,
               name: event.name,
               text: event.text,
-              effects: clone(event.effects),
+              effects: event.choices.length ? [] : clone(event.effects),
+              choices: clone(event.choices),
+              resolved: !event.choices.length,
               roll: Math.round(roll * 1000) / 1000,
               elapsedMinutes: s.elapsedMinutes,
               durationMinutes: s.durationMinutes,
@@ -283,6 +343,29 @@
             remainingMinutes: s.durationMinutes - s.elapsedMinutes,
             checks: s.checks
           }
+        }, depth);
+        return s;
+      },
+
+      resolve(optionKey, depth = 0) {
+        const s = S();
+        if (!s.active || !s.paused || !s.lastEvent) return null;
+        const choices = Array.isArray(s.lastEvent.choices) ? s.lastEvent.choices : [];
+        const key = String(optionKey || "").trim();
+        const choice = choices.find((entry) => entry.key === key);
+        if (!choice) return null;
+        applyEffects(choice.effects, depth + 1);
+        s.lastEvent.resolved = true;
+        s.lastEvent.result = {
+          key: choice.key, label: choice.label, text: choice.text,
+          effects: clone(choice.effects), atTick: engine.now.tick
+        };
+        s.paused = false;
+        s.pausedAtMinutes = null;
+        engine.fire({
+          type: "travel:resolved",
+          text: choice.text,
+          data: { ...clone(s.lastEvent), result: clone(s.lastEvent.result) }
         }, depth);
         return s;
       },

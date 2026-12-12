@@ -106,13 +106,20 @@ stubRolls([0, 0, 0]);   // drop roll, kind, rarity
 act(engine, "combat:ended", { winnerId: "main", loserId: defeated.id, winnerName: "Hero", loserName: defeated.name, rounds: 3 });
 restoreRolls();
 assert.equal(encounters.enemiesFor().length, 0, "a defeated enemy leaves the encounter map");
-assert.equal(loot.length, 1, "one item dropped");
-assert.equal(loot[0].data.source, "loot");
-assert.equal(loot[0].data.kind, "armor");
-assert.equal(loot[0].data.rarity, "rare", "hostility 70 rolls rare/legendary");
+const corpse = engine.state.modules.characters.temp[defeated.id]
+  || engine.state.modules.characters.named[defeated.id];
+assert.ok(corpse && corpse.remains && corpse.remains.loot, "the drop waits on the corpse");
+assert.equal(corpse.remains.loot.equipment.length, 1, "one item is attached to the remains");
+assert.equal(corpse.remains.loot.equipment[0].kind, "armor");
+assert.equal(corpse.remains.loot.equipment[0].rarity, "rare", "hostility 70 rolls rare/legendary");
 const recorded = encounters.lastLoot();
 assert.equal(recorded.awarded, true);
 assert.equal(recorded.enemyId, defeated.id);
+assert.equal(loot.length, 0, "corpse loot is not awarded until it is looted");
+characters.lootRemains(defeated.id);
+engine.flush();
+assert.equal(loot.length, 1, "looting the corpse awards the item");
+assert.equal(loot[0].data.source, "loot");
 
 // Losing to an enemy never awards loot.
 stubRolls([0, 0]);

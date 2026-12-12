@@ -2,25 +2,42 @@
 
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
-**Last updated:** 2026-12-11
-**Current spec:** `ENGINE_SPEC.md` v1.15
+**Last updated:** 2026-12-12
+**Current spec:** `ENGINE_SPEC.md` v1.16
 **Status:** playable dark medieval game page with a redesigned candlelit/parchment UI. The
 character creator is the landing screen; creating a character starts them in Greywatch
 Village. The page shows a portrait/character column, central scene and actions,
 quests/roads/known-places column and a full-width chronicle. Underneath: levels with
 F-S power ranks and rank-scaled XP, manual stat points, trained combat skills and battle
-items, wild wolf/goblin farming in Whispering Wood, Greywatch's tavern/forge/market/guild/
-blacksmith/temple/docks, NPC memory mirrors, a 22-site authored map with procedural landmark
-interiors, 125 choice events, 16 items, 11 town quests, body-part equipment, timed travel,
-save files, a status tree and a content editor. A separate `war/` module adds deterministic
-squad battles with an ASCII command page (`war.html`); it is not registered in the main game.
+items, creature anatomy and body-part health, wild wolf/goblin farming in Whispering Wood,
+Greywatch's tavern/forge/market/guild/blacksmith/temple/docks, NPC memory mirrors, a 22-site
+authored map with procedural landmark interiors, 125 choice events, 27 items, 11 town quests,
+body-part equipment, timed travel, save files, a status tree and a content editor. A separate
+`war/` module adds deterministic squad battles with an ASCII command page (`war.html`); it is
+not registered in the main game.
 
-**Latest pass (Dec 2026):** fixed the Look around reroll, 24-hour sleep, threat-source leak,
-Garrick greeting completion, NPC self-name substitution, equipped-gear sale warning, journal
-fight ordering, missing autosave/export and inert fatigue. Added a working town quest editor,
-camp services at the Wanderer's Camp, faction standing, NPC schedules/relations, recruitable
-town companions, and nine bestiary mobs split by `nature` (`beast` vs `race`). The taming
-design is in `BEAST_TAMING.md`; no taming module is implemented yet.
+**Latest pass (Dec 2026):** companion, travel and tactical battle pass. Dialogue is quoted, social actions have limits/diminishing returns, intimidation and provocation have real consequences, travel has stages and choice events, the ledger records important NPCs and creates Rivals, companions can be recruited and positioned, and tactical battles support five combatants per side in front/back rows. The pet/summon module is architectural only. 52 test files pass. The work is uncommitted.
+
+**Previous living-world pass (Dec 2026):** NPCs now have weighted behavioral
+archetypes separate from class and personality, context-sensitive dialogue with archetype
+topics and personality-adjusted reactions, persistent schedules and deviations for named/saved
+NPCs, periodic corpse-triggered encounters with a global cooldown, autonomous robbery/brawl/
+debt incidents, public and hidden faction memberships, independent faction and location
+standing, hostile arrivals and concealed hostile members. 48 test files pass. The work is
+uncommitted.
+
+**Earlier world-reactivity pass (Dec 2026):** corpses attract compatible creatures; hostile
+creatures can ambush or be counter-ambushed; human NPC loot is profession/level/named-driven
+and waits on the corpse; healing items treat a selected body part; player defeat is split into
+incapacitation, capture and death with a Game Over overlay; crime records witnesses,
+jurisdiction, reporting and attribution; and guards can capture the player into a jail with
+fines, time served and labour.
+
+**Previous expansion pass (Dec 2026):** added creature-specific anatomy (human, wolf, bear,
+boar, spider, dragon) with per-part HP/hit weights/accuracy/natural armor; per-part equipment
+armor and encumbrance; intelligent NPC target scoring; survival-driven combat modifiers;
+player mana; persistent remains; corpse looting; survival-knife harvesting; and bestiary
+loot/harvest tables.
 
 This file is the starting point for a new AI session. Read it first, then `README.md`,
 `DESIGN.md` (what the game is and why), `ROADMAP.md` (delivery order), `EVENT_PLAN.md` (event architecture), `QA_REPORT.md` (current test findings), `BEAST_TAMING.md` (future taming design), `ENGINE_SPEC.md` and
@@ -79,7 +96,19 @@ Tests currently cover:
 - `test/populace.test.cjs` — site spawns, roles, levels/relations, clearing.
 - `test/progression.test.cjs` — rank bands and multipliers, kill XP formula, XP curve,
   level-ups, manual stat points, quest XP, save/load.
-- `test/items.test.cjs` — stack counts, healing use, battle-item consumption, save/load.
+- `test/items.test.cjs` — stack counts, localized healing use, battle-item consumption, save/load.
+- `test/loot.test.cjs` — profession profiles, level scaling, guaranteed bandit/knight gear,
+  named special drops and corpse-only awards.
+- `test/attraction.test.cjs` — corpse typing, per-creature compatibility, investigator
+  spawning, cooldowns/caps, existing-creature investigation and freshness.
+- `test/ambush.test.cjs` — per-creature profiles, awareness, ambush initiative and damage,
+  counter-ambush and save/reset.
+- `test/healing.test.cjs` — body-part target selection, bleeding/blood treatment, dead and
+  incapacitated restrictions.
+- `test/defeat.test.cjs` — kind/knockout, guard capture, cruel/beast kill, incap vs death,
+  capture and Game Over state.
+- `test/crime.test.cjs` — classification, witness/report/known separation, jurisdiction,
+  guard capture, sentence scaling, fines, time served and labour.
 - `test/bestiary.test.cjs` — Whispering Wood spawns, mob races/levels, kill loot/XP and
   site clearing.
 - `test/memory.test.cjs` — NPC memory counters/history and the per-NPC `.memory.json`
@@ -835,32 +864,39 @@ UI Import save file
   locations link to the current area plus a random neighbour, so the graph can grow as a
   chain and the layout is not geographic.
 - Base stats are stored, and location events/actions can change them. Combat uses Personal
-  Combat, Strength, armor and a weapon, but there is no progression, training or
-  opposed-roll system yet. NPC level is stored (and encounters scale it) but no rule levels
-  characters up or derives stats from level.
-- NPC relations are stored and encounter enemies start hostile, but no dialogue, faction or
-  reputation rule reads them yet; `setRelation`/`adjustRelation` are the future hook.
-- Combat is one-on-one and player-first. There is no flee, positioning, initiative, hit
-  chance, damage variance or enemy AI; the enemy always attacks.
-- Equipment is main-character-only. Armor targets the ten body parts and one weapon can be
-  carried. NPCs still fight at armor 0 with no weapon. Armor is mirrored to the main
-  character present when the item is equipped; the UI requires a saved character before
-  **Find armor** or **Find weapon**.
-- Rarity and type affect stats, labels and find filters only. `equipment:add` and
-  `equipment:remove` are ready for events/mobs, but no content generates or destroys a
-  rarity-tiered item yet.
-- NPC personality archetypes, traits and behavior profiles are generated and displayed, but
-  no AI reads them yet. Combat has no enemy AI, dialogue is not implemented, and NPC events
-  do not use personality.
-- Every character has a ten-part body with per-part `status`, but no injury, combat,
-  healing or equipment rule reads or changes the status yet. Equipment uses the part keys;
-  the statuses are structure and UI only.
+  Combat, Strength, armor, weapon and survival condition; NPC level is stored and encounters
+  scale it, but no rule levels characters up or derives stats from level.
+- NPC relations and behavior are stored. Dialogue and crime read relation bands; behavior
+  axes influence defeat intent (cruel/merciful) but no full social AI reads them yet.
+- Combat is one-on-one but no longer player-first: DEX/initiative orders turns, ambushes can
+  give the enemy round 1, called shots and body-part health apply, and the enemy scores
+  targets from its profile. There is still no flee action, grid positioning or multi-enemy
+  encounter.
+- Equipment is main-character-only. Armor targets body parts and one weapon can be carried.
+  NPC equipment is abstracted into loot profiles; NPCs do not simulate worn gear per part.
+- Rarity and type affect stats, labels and find filters. `equipment:add`/`remove` are used by
+  loot and events; gear still drops as catalogue keys or kind/type/rarity filters.
+- Characters now use species anatomies with per-part HP, hit weights, natural armor, lost
+  parts and blood. Passive `status` values are derived from health; there is no infection,
+  surgery or long-term disease model.
 - Biome events have no cooldowns, once-only flags, weather filters or requirements.
   Every enabled event is an independent roll on each visit; hostility only shifts its
   chance through `hostilityModifier`.
-- Encounters are automatic and one-sided: a hostile NPC appears on a visit, the player
-  still has to press **Fight**, and nothing resolves the fight automatically. Loot is
-  awarded only on a player win; there is no enemy inventory or drop table per enemy.
+- Encounters still spawn a hostile NPC on a visit and wait for **Fight**. Encounter-bandit
+  loot uses the old hostility-tier drop rather than a profession profile.
+- Corpses persist in `characters.temp`/`named`. There is no cleanup cap, and a corpse can be
+  harvested once. Attraction treats the site as the distance unit, so it cannot model exact
+  approach paths or line of sight.
+- Crime witnesses are living temporary NPCs plus venue NPCs at the site. There is no guard
+  patrol vision, stealth, disguise, bribery or prison escape. Scamming and pickpocketing are
+  documented as deferred and are not implemented.
+- Healing items treat one selected part, can stop bleeding/restore blood, and are blocked
+  for dead/captured/incapacitated characters. They do not revive the dead or bypass capture.
+- Faction relationships are player-facing only; faction-versus-faction relations and kingdom
+  diplomacy are future work. Corpse-encounter distance is the site, not a metre-based path.
+- Incidents use temporary participants and do not simulate a full off-screen faction war.
+  Town venue NPCs keep their authored schedule display; generated named/saved NPCs use the
+  world schedule system.
 - `location:changed` still only clears Temporary Spawn. The location graph now has
   connections and distances, but no coordinates; the travel module runs the in-between
   journey and the UI calls `locations.visit` on arrival, moving `currentId` along a direct
@@ -869,9 +905,9 @@ UI Import save file
   File System Access API mock. Chrome/Edge is required.
 - The content editor covers biome events, travel, equipment, actions, characters,
   locations, encounters and the static map (`map/data.js`). It cannot edit
-  `characters/statsData.js`, `characters/bodyData.js`, `combat/data.js`, `behaviorAxes`
-  or `personalities`, and it cannot create a new biome without a matching `BIOMES` change
-  in `editor/schemas.js`.
+  `characters/statsData.js`, `characters/bodyData.js`, `combat/data.js`, `behaviorAxes`,
+  `loot/data.js`, `attraction/data.js`, `ambush/data.js` or `crime/data.js`, and it cannot
+  create a new biome without a matching `BIOMES` change in `editor/schemas.js`.
 - The editor saves strict JSON. Opening a file with older JavaScript syntax works, but
   saving rewrites the object and drops comments inside it (the header comment is kept).
 - The editor's folder picker was tested with a mocked File System Access API; the real OS
@@ -896,24 +932,39 @@ UI Import save file
 
 ## Suggested next steps
 
-1. Turn the static map into visual terrain: movement and collision inside landmarks, or a
-   drawn route graph/atlas that uses the existing site keys and distances.
-2. Give travel interruptions choices (press on, turn back, fight) through new request/event
+1. Give the economy a use for jail fines and better gear: named drops, more merchants, or a
+   bounty board that reads the crime record.
+2. Add stealth witnesses and guard patrol vision so crime detection can vary by time, light
+   and disguise; implement scamming and pickpocketing on top of `crime.commit("theft")`.
+3. Add a proper corpse map/timer and multiple harvest attempts (or butchery stages) instead
+   of one permanent remains entry per body.
+4. Expand NPC equipment from loot profiles into actual carried loadouts that can be
+   pickpocketed, disarmed, looted and equipped by the player.
+5. Give travel interruptions choices (press on, turn back, fight) through new request/event
    pairs; keep travel resolution modular.
-3. Use stats in action and event checks (success/chance based on skill and difficulty)
-   and add requirements such as a minimum skill or a needed item.
-4. Expand equipment: NPC loadouts and loot tables that call `equipment:add` with a rarity
-   filter or `equipment:remove`; inventory limits and maybe more slots. Keep the
-   armor-to-stat bridge event-based.
-5. Add per-biome action overrides and test them in the UI.
-6. Add event conditions (weather, time, once/cooldown) to the biome event schema.
-7. Expand combat: enemy AI, flee, multiple opponents, hit chance/damage variance, or
-   initiative, depending on the desired feel.
-8. Decide how stats progress through training, actions and equipment, and how NPC/biome
-   levels unlock that progression.
-9. Add dialogue/faction reactions that read NPC relation bands.
+6. Use stats in action/event checks and add requirements such as a minimum skill or item.
+7. Expand combat: flee, multiple opponents, cover/light ambush modifiers, and enemy AI that
+   uses behavior axes beyond defeat intent.
+8. Add event conditions (weather, time, once/cooldown) to the biome event schema.
+9. Add dialogue/faction reactions that read NPC relation bands, and let the crime record affect
+   dialogue.
 10. Consider IndexedDB autosave and named save slots on top of the file export/import.
 11. Manually verify both real folder pickers in Chrome/Edge.
+
+## Deferred features (do not implement yet)
+
+- **Scamming NPCs:** deceive through dialogue, transactions or social interactions for
+  financial/material gain. It should use `crime.commit("theft", ...)` or a new fraud action,
+  awareness/perception, and the existing witness/report/known stages.
+- **Pickpocketing NPCs:** steal from NPC inventories without starting combat. Future work
+  should account for NPC awareness, player skill, detection probability, NPC reactions,
+  witnesses and criminal consequences.
+- Neither feature exists in this build. The crime module's separate `witnessed`, `reported`
+  and `known` fields are the intended integration point.
+- **Faction-versus-faction relationships and kingdom diplomacy:** current faction and
+  location values are player-facing. Rival guilds, competing orders, internal political
+  conflicts and kingdom/empire diplomacy should be added as separate relationship layers,
+  not synced automatically to individual or player-faction standing.
 
 ## Quick prompt for a new AI
 

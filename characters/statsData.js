@@ -44,6 +44,7 @@ window.CharacterStatsData = {
       "nature": "race",
       "baseHp": 100,
       "baseArmor": 0,
+      "baseDodge": 5,
       "baseXp": 12,
       "startingStats": { "hp": 5, "str": 5, "dex": 5, "int": 5, "cun": 5, "cha": 5, "wil": 5 }
     },
@@ -53,6 +54,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 30,
       "baseArmor": 1,
+      "baseDodge": 20,
       "baseXp": 8,
       "startingStats": { "hp": 3, "str": 6, "dex": 9, "int": 2, "cun": 3, "cha": 2, "wil": 4 }
     },
@@ -62,6 +64,7 @@ window.CharacterStatsData = {
       "nature": "race",
       "baseHp": 55,
       "baseArmor": 2,
+      "baseDodge": 12,
       "baseXp": 14,
       "startingStats": { "hp": 4, "str": 6, "dex": 7, "int": 5, "cun": 6, "cha": 3, "wil": 3 }
     },
@@ -71,6 +74,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 45,
       "baseArmor": 2,
+      "baseDodge": 22,
       "baseXp": 16,
       "startingStats": { "hp": 4, "str": 7, "dex": 10, "int": 2, "cun": 4, "cha": 2, "wil": 4 }
     },
@@ -80,6 +84,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 80,
       "baseArmor": 3,
+      "baseDodge": 6,
       "baseXp": 24,
       "startingStats": { "hp": 6, "str": 10, "dex": 5, "int": 2, "cun": 2, "cha": 1, "wil": 6 }
     },
@@ -89,6 +94,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 40,
       "baseArmor": 2,
+      "baseDodge": 8,
       "baseXp": 10,
       "startingStats": { "hp": 4, "str": 7, "dex": 5, "int": 1, "cun": 3, "cha": 1, "wil": 4 }
     },
@@ -98,6 +104,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 50,
       "baseArmor": 2,
+      "baseDodge": 24,
       "baseXp": 18,
       "startingStats": { "hp": 4, "str": 6, "dex": 9, "int": 1, "cun": 5, "cha": 1, "wil": 3 }
     },
@@ -107,6 +114,7 @@ window.CharacterStatsData = {
       "nature": "beast",
       "baseHp": 120,
       "baseArmor": 5,
+      "baseDodge": 12,
       "baseXp": 50,
       "startingStats": { "hp": 7, "str": 11, "dex": 7, "int": 6, "cun": 6, "cha": 7, "wil": 8 }
     },
@@ -116,6 +124,7 @@ window.CharacterStatsData = {
       "nature": "race",
       "baseHp": 75,
       "baseArmor": 3,
+      "baseDodge": 8,
       "baseXp": 22,
       "startingStats": { "hp": 6, "str": 8, "dex": 6, "int": 4, "cun": 4, "cha": 3, "wil": 5 }
     },
@@ -125,6 +134,7 @@ window.CharacterStatsData = {
       "nature": "race",
       "baseHp": 90,
       "baseArmor": 3,
+      "baseDodge": 18,
       "baseXp": 30,
       "startingStats": { "hp": 6, "str": 9, "dex": 8, "int": 5, "cun": 5, "cha": 4, "wil": 6 }
     }
@@ -208,7 +218,8 @@ window.CharacterStatsData = {
     { "key": "stewardship", "label": "Stewardship", "short": "Steward", "group": "non-combat" },
     { "key": "smithing", "label": "Smithing", "short": "Smith", "group": "craft" },
     { "key": "hunting", "label": "Hunting", "short": "Hunt", "group": "wild" },
-    { "key": "foraging", "label": "Foraging", "short": "Forage", "group": "wild" }
+    { "key": "foraging", "label": "Foraging", "short": "Forage", "group": "wild" },
+    { "key": "animal_handling", "label": "Animal Handling", "short": "Beast", "group": "wild" }
   ],
 
   "skillTiers": [

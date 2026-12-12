@@ -10,6 +10,11 @@ the module owns the `bestiary` slice and never writes another module's slice dir
 item key and drop percentages. `sites` maps a map-site `key` to a chance, count range and
 weighted mob list.
 
+`loot` is a list of corpse drops (`key`, `chance`, `min`, `max`). `harvest` describes a
+tool-gated harvest (`tool`, `skill`, `minSkill`, `items`). Corpse loot is attached to the
+persistent remains and transferred by `characters.lootRemains`; harvesting is handled by
+`characters.harvestRemains` and requires the configured tool (beasts use `survival_knife`).
+
 `nature` is the taming split:
 
 - `beast` — animals and monsters. These can be tamed in the future module.

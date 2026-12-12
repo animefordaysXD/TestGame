@@ -29,6 +29,8 @@
     { id: "populace", path: "populace/data.js", format: "js", global: "PopulaceData" },
     { id: "items", path: "items/data.js", format: "js", global: "ItemsData" },
     { id: "bestiary", path: "bestiary/data.js", format: "js", global: "BestiaryData" },
+    { id: "events", path: "events/data.js", format: "js", global: "EventData" },
+    { id: "taming", path: "taming/data.js", format: "js", global: "TamingData" },
     { id: "progression", path: "progression/data.js", format: "js", global: "ProgressionData" },
     { id: "combat", path: "combat/data.js", format: "js", global: "CombatData" },
     { id: "war", path: "war/data.js", format: "js", global: "WarData" },
@@ -62,7 +64,8 @@
     { key: "name", label: "Name", type: "text" },
     { key: "kind", label: "Kind", type: "select", source: "kinds", help: "Armor covers body parts; a weapon fills the one weapon slot." },
     { key: "rarity", label: "Rarity", type: "select", source: "rarities", help: "Common, Uncommon, Rare, Legendary or Unique. Stats should stay inside this rank's band." },
-    { key: "weaponType", label: "Weapon type", type: "select", source: "weaponTypes", help: "Weapon only. Sword, spear, axe or mace." },
+    { key: "weaponType", label: "Weapon type", type: "select", source: "weaponTypes", help: "Weapon only. Dagger, sword, axe, mace, spear, polearm or bow." },
+    { key: "damageType", label: "Damage type", type: "select", source: "damageTypes", allowEmpty: true, help: "Weapon only. Lethal can kill, blunt knocks out, training never kills." },
     { key: "armorType", label: "Armor type", type: "select", source: "armorTypes", help: "Armor only. Cloth, leather, mail, plate or scale." },
     { key: "parts", label: "Body parts (armor)", type: "multiselect", source: "bodyParts", help: "Armor only. The item covers these parts and replaces any item already on one of them." },
     { key: "armor", label: "Armor (armor)", type: "number", min: 0, step: 1, help: "Armor only. Added to total armor; every hit is reduced by it and Defend doubles it." },
@@ -736,7 +739,13 @@
       id: "combat-settings", group: "Combat", title: "Enemy and log", file: "combat", kind: "form", at: [],
       fields: [
         { key: "enemyAction", label: "Enemy action", type: "text", help: "Currently attack; the hook for future AI." },
-        { key: "logLimit", label: "Combat log limit", type: "number", min: 1, step: 1 }
+        { key: "logLimit", label: "Combat log limit", type: "number", min: 1, step: 1 },
+        { key: "settings.randomEventChancePercent", label: "Random event chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "settings.statusEffects", label: "Status effects enabled", type: "bool", defaultTrue: true },
+        { key: "range.maxDistance", label: "Arena max distance", type: "number", min: 1, max: 12, step: 1 },
+        { key: "range.maxRetreats", label: "Retreat budget", type: "number", min: 0, max: 12, step: 1 },
+        { key: "targeting", label: "Targeting profiles", type: "json", rows: 10, help: "Called-shot penalties and enemy target weight profiles." },
+        { key: "statuses", label: "Status tuning", type: "json", rows: 8, help: "Bleed, stun and poison chance/duration values." }
       ]
     },
     {
@@ -1059,6 +1068,60 @@
       }
     },
     {
+      id: "event-settings", group: "Events", title: "Choice-event settings", file: "events", kind: "form", at: ["settings"],
+      fields: [
+        { key: "locationChancePercent", label: "Location chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "actionChancePercent", label: "Action chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "aftermathChancePercent", label: "Aftermath chance %", type: "number", min: 0, max: 100, step: 1 },
+        { key: "maxHistory", label: "History length", type: "number", min: 10, step: 1 }
+      ]
+    },
+    {
+      id: "event-list", group: "Events", title: "Choice events", file: "events", kind: "list", at: ["events"],
+      fields: [
+        { key: "id", label: "Id", type: "text", mono: true },
+        { key: "title", label: "Title", type: "text" },
+        { key: "sources", label: "Sources", type: "multiselect", source: "eventSources" },
+        { key: "biomes", label: "Biomes", type: "multiselect", source: "biomes" },
+        { key: "sites", label: "Sites", type: "multiselect", source: "mapSites" },
+        { key: "weight", label: "Weight", type: "number", min: 0, step: 1 },
+        { key: "cooldownTicks", label: "Cooldown (ticks)", type: "number", min: 0, step: 1 },
+        { key: "once", label: "Only once", type: "bool" },
+        { key: "text", label: "Text", type: "textarea", rows: 4 },
+        { key: "choices", label: "Choices (JSON)", type: "json", rows: 16, help: "Array of choice objects. Each needs id, label and outcome (or success/failure with a check)." }
+      ],
+      newItem: (ctx, list) => ({
+        id: C.uniqueId(list.map((event) => event.id), "new_event"),
+        title: "New event", sources: ["location"], biomes: [], weight: 1,
+        cooldownTicks: 40, text: "", choices: [
+          { id: "accept", label: "Accept", outcome: { text: "You accept what happens." } }
+        ]
+      })
+    },
+    {
+      id: "taming-settings", group: "Taming", title: "Taming settings", file: "taming", kind: "form", at: ["settings"],
+      fields: [
+        { key: "hpThresholdPercent", label: "HP threshold %", type: "number", min: 1, max: 100, step: 1 },
+        { key: "baseChance", label: "Base chance", type: "number", min: 0, max: 100, step: 1 },
+        { key: "skillWeight", label: "Animal Handling weight", type: "number", min: 0, step: 0.1 },
+        { key: "cunningWeight", label: "Cunning weight", type: "number", min: 0, step: 0.1 },
+        { key: "difficultyWeight", label: "Difficulty weight", type: "number", min: 0, step: 0.1 },
+        { key: "baitBonus", label: "Bait bonus", type: "number", min: 0, step: 1 },
+        { key: "cooldownTicks", label: "Attempt cooldown (ticks)", type: "number", min: 0, step: 1 },
+        { key: "feedItem", label: "Feed item", type: "select", source: "items", allowEmpty: true },
+        { key: "fallbackFeedItem", label: "Fallback feed item", type: "select", source: "items", allowEmpty: true },
+        { key: "trainMinBond", label: "Training minimum bond", type: "number", min: 0, max: 100, step: 1 },
+        { key: "activeArmorBonus", label: "Active guard armor", type: "number", min: 0, step: 1 }
+      ]
+    },
+    {
+      id: "taming-roles", group: "Taming", title: "Species roles and tricks", file: "taming", kind: "form", at: [],
+      fields: [
+        { key: "roles", label: "Species roles", type: "json", rows: 8, help: "Object mapping species key to guard, tracker, pack or mount." },
+        { key: "tricks", label: "Tricks", type: "json", rows: 5, help: "Array of trick names." }
+      ]
+    },
+    {
       id: "populace-settings", group: "Populace", title: "Populace settings", file: "populace", kind: "form", at: ["settings"],
       fields: [
         { key: "source", label: "Spawn source", type: "text", mono: true },
@@ -1133,6 +1196,7 @@
           { key: "site", label: "Site", type: "select", source: "mapSites", allowEmpty: true },
           { key: "npc", label: "NPC", type: "select", source: "townNpcs", allowEmpty: true },
           { key: "topic", label: "Required topic", type: "text", help: "For a talk objective: the topic key that must be discussed." },
+          { key: "item", label: "Item", type: "select", source: "items", allowEmpty: true, help: "For an item objective: the stackable item to turn in." },
           { key: "race", label: "Race", type: "select", source: "races", allowEmpty: true },
           { key: "count", label: "Count", type: "number", min: 1, step: 1 },
           { key: "label", label: "Label", type: "text" }
@@ -1293,7 +1357,7 @@
     const equipment = data.equipment || {};
     const locations = data.locations || refs.locations || {};
     const relationDefs = (data.characters && data.characters.relations) || {};
-    const bodyParts = (refs.body && Array.isArray(refs.body.parts) ? refs.body.parts : [])
+    const bodyParts = (refs.body && Array.isArray(refs.body.parts) ? refs.body.parts : (refs.body && refs.body.anatomies && refs.body.anatomies.human && Array.isArray(refs.body.anatomies.human.parts) ? refs.body.anatomies.human.parts : []))
       .map((part) => ({ key: part.key, label: part.label || part.key }));
     const rarityDefs = Array.isArray(equipment.rarities) ? equipment.rarities : [];
     const weaponTypeDefs = Array.isArray(equipment.weaponTypes) ? equipment.weaponTypes : [];
@@ -1360,9 +1424,11 @@
     if (source === "services") return (ctx.serviceKeys || []).map((key) => ({ value: key, label: cap(key.replace(/_/g, " ")) }));
     if (source === "townNpcs") return (ctx.townNpcIds || []).map((key) => ({ value: key, label: key }));
     if (source === "townQuests") return (ctx.townQuestIds || []).map((key) => ({ value: key, label: key }));
-    if (source === "townQuestTypes") return ["kill", "visit", "talk"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "townQuestTypes") return ["kill", "visit", "talk", "item"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "spawnSources") return ["mob", "backstreets", "event", "populace", "travel"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "mobNatures") return ["beast", "race"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "eventSources") return ["location", "travel", "action", "aftermath", "town", "camp", "war"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "damageTypes") return ["lethal", "blunt", "training"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "personalities") return (ctx.personalityIds || []).map((key) => ({ value: key, label: key }));
     if (source === "voices") return (ctx.voiceKeys || []).map((key) => ({ value: key, label: cap(key) }));
     if (source === "items") return (ctx.itemKeys || []).map((key) => ({ value: key, label: key }));
@@ -2030,6 +2096,46 @@
       }
     },
 
+    taming(file, d, ctx, out) {
+      const report = makeReporter(out, "taming");
+      if (!d.settings || typeof d.settings !== "object") report("error", "The file needs a settings object.");
+      if (!d.roles || typeof d.roles !== "object" || Array.isArray(d.roles)) report("error", "The file needs a roles object.");
+      if (!Array.isArray(d.tricks)) report("error", "The file needs a tricks list.");
+      for (const itemKey of [d.settings && d.settings.feedItem, d.settings && d.settings.fallbackFeedItem]) {
+        if (itemKey && !ctx.itemKeys.includes(itemKey)) report("warn", `Taming feed item ${itemKey} is not in the item catalogue.`);
+      }
+    },
+
+    events(file, d, ctx, out) {
+      const report = makeReporter(out, "events");
+      if (!Array.isArray(d.events)) return report("error", "The file needs an events list.");
+      checkIds(d.events, "id", report, "Event");
+      for (const event of d.events) {
+        if (!event.title) report("warn", `Event ${event.id}: no title.`);
+        if (!event.text) report("warn", `Event ${event.id}: no text.`);
+        if (!(Number(event.weight) > 0)) report("warn", `Event ${event.id}: weight should be positive.`);
+        if (!Array.isArray(event.choices) || !event.choices.length) {
+          report("error", `Event ${event.id}: needs at least one choice.`);
+          continue;
+        }
+        const choiceIds = new Set();
+        for (const choice of event.choices) {
+          if (!choice || !choice.id) report("error", `Event ${event.id}: a choice has no id.`);
+          else if (choiceIds.has(choice.id)) report("error", `Event ${event.id}: duplicate choice id ${choice.id}.`);
+          else choiceIds.add(choice.id);
+          const outcomes = [choice.outcome, choice.success, choice.failure].filter(Boolean);
+          if (!outcomes.length) report("error", `Event ${event.id}/${choice.id}: needs an outcome.`);
+          for (const outcome of outcomes) {
+            for (const item of outcome.items || []) {
+              if (!ctx.itemKeys.includes(item.key)) report("warn", `Event ${event.id}/${choice.id}: unknown item ${item.key}.`);
+            }
+          }
+        }
+        for (const biome of event.biomes || []) if (!ctx.biomes.includes(biome)) report("warn", `Event ${event.id}: unknown biome ${biome}.`);
+        for (const site of event.sites || []) if (!ctx.mapSiteKeys.includes(site)) report("warn", `Event ${event.id}: unknown site ${site}.`);
+      }
+    },
+
     populace(file, d, ctx, out) {
       const report = makeReporter(out, "populace");
       if (!d.sites || typeof d.sites !== "object") return report("error", "The file needs a sites object.");
@@ -2070,8 +2176,9 @@
       for (const quest of d.quests) {
         if (!ctx.mapSiteKeys.includes(quest.site)) report("error", `Quest ${quest.id}: unknown site ${quest.site}.`);
         for (const objective of quest.objectives || []) {
-          if (!["kill", "visit", "talk"].includes(objective.type)) report("error", `Quest ${quest.id}: objective ${objective.key} has unknown type ${objective.type}.`);
+          if (!["kill", "visit", "talk", "item"].includes(objective.type)) report("error", `Quest ${quest.id}: objective ${objective.key} has unknown type ${objective.type}.`);
           if (objective.race && !ctx.raceKeys.includes(objective.race)) report("warn", `Quest ${quest.id}: unknown race ${objective.race}.`);
+          if (objective.type === "item" && objective.item && !ctx.itemKeys.includes(objective.item)) report("warn", `Quest ${quest.id}: unknown item ${objective.item}.`);
         }
         if (quest.rewards && quest.rewards.faction && quest.rewards.faction.key && !factionIds.has(quest.rewards.faction.key))
           report("warn", `Quest ${quest.id}: unknown faction ${quest.rewards.faction.key}.`);

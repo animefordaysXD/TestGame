@@ -17,7 +17,7 @@ assert.equal(new Set(STAT_DEFS.map((def) => def.key)).size, 10, "stat keys are u
 assert.equal(CharacterStats.spendableKeys.length, 7, "seven spendable main stats");
 assert.deepEqual(CharacterStats.spendableKeys, ["hp", "str", "dex", "int", "cun", "cha", "wil"]);
 assert.equal(CharacterStats.statDefs.filter((def) => def.kind === "derived").length, 2, "Max HP and Armor are derived");
-assert.equal(CharacterStats.skills.length, 9, "nine starting skills are defined");
+assert.ok(CharacterStats.skills.length >= 9, "the starting skills are defined, including animal handling");
 assert.equal(CharacterStats.skillTiers.length, 7, "seven display tiers are defined");
 assert.ok(CharacterStats.archetypes.length >= 4, "NPC archetypes are defined, including beast and raider");
 assert.ok(CharacterStats.races.length >= 3, "human, wolf and goblin races are defined");
@@ -26,13 +26,13 @@ assert.ok(CharacterStats.races.some((race) => race.key === "orc" && race.nature 
 
 const BODY_PARTS = CharacterBodyData.parts;
 assert.deepEqual(BODY_PARTS.map((part) => part.key), [
-  "head", "torso", "leftLeg", "rightLeg", "leftArm", "rightArm",
+  "head", "neck", "torso", "leftLeg", "rightLeg", "leftArm", "rightArm",
   "leftHand", "rightHand", "leftFoot", "rightFoot"
-], "the body is divided into head, torso, paired legs, arms, hands and feet");
+], "the body is divided into head, neck, torso, paired legs, arms, hands and feet");
 assert.equal(new Set(BODY_PARTS.map((part) => part.key)).size, BODY_PARTS.length, "body part keys are unique");
 for (const part of BODY_PARTS) {
   assert.ok(part.label, `${part.key} has a label`);
-  assert.ok(["head", "torso", "leg", "arm", "hand", "foot"].includes(part.kind), `${part.key} has a known kind`);
+  assert.ok(["head", "neck", "torso", "leg", "arm", "hand", "foot"].includes(part.kind), `${part.key} has a known kind`);
   assert.ok(["center", "left", "right"].includes(part.side), `${part.key} has a known side`);
   assert.ok(part.parent === null || BODY_PARTS.some((other) => other.key === part.parent),
     `${part.key} parent is a body part or null`);

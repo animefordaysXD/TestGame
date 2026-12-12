@@ -13,6 +13,9 @@ require("../characters/mainCharacter.js");
 require("../characters/data.js");
 require("../characters/characters.js");
 require("../combat/data.js");
+CombatData.settings.randomEventChancePercent = 0;   // deterministic tests
+CombatData.settings.statusEffects = false;
+CombatData.settings.baseAccuracy = 1;          // deterministic tests
 require("../combat/combat.js");
 require("../items/data.js");
 require("../items/items.js");
@@ -37,11 +40,14 @@ assert.equal(items.count("fire_bomb"), 2);
 
 const hpBefore = player.stats.hpCurrent;
 player.stats.hpCurrent = 40;
-const used = items.use("bandage");
+CharacterBody.damagePart(player.body, "torso", 30);
+const torsoBefore = CharacterBody.partOf(player.body, "torso").hp;
+const used = items.use("bandage", { part: "torso" });
 engine.flush();
 assert.equal(used, true);
 assert.equal(items.count("bandage"), 1, "using a bandage consumes one");
-assert.equal(player.stats.hpCurrent, 65, "the bandage heals 25 HP");
+assert.ok(CharacterBody.partOf(player.body, "torso").hp > torsoBefore, "the bandage treats the selected body part");
+assert.ok(player.stats.hpCurrent > 40, "treating a part also restores overall HP");
 assert.equal(items.use("bandage"), true);
 assert.equal(items.use("bandage"), false, "no bandages left");
 

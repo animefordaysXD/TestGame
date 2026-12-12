@@ -22,6 +22,8 @@ require("../town/data.js");
 require("../town/town.js");
 require("../survival/data.js");
 require("../survival/survival.js");
+require("../items/data.js");
+require("../items/items.js");
 
 const sites = MapData.world.locations;
 const siteKeys = new Set(sites.map((site) => site.key));
@@ -51,7 +53,10 @@ for (const quest of TownData.quests) {
   assert.ok(siteKeys.has(quest.site), `${quest.id} is turned in at a real site`);
   assert.ok(npcIds.has(quest.giver), `${quest.id} has a known giver`);
   assert.ok(quest.objectives.length, `${quest.id} has objectives`);
-  for (const objective of quest.objectives) assert.ok(["kill", "visit", "talk"].includes(objective.type));
+  for (const objective of quest.objectives) {
+    assert.ok(["kill", "visit", "talk", "item"].includes(objective.type));
+    if (objective.type === "item") assert.ok(objective.item, `${quest.id} item objective names an item`);
+  }
   if (quest.rewards.skill) {
     assert.ok(CharacterStats.skills.some((skill) => skill.key === quest.rewards.skill.key),
       `${quest.id} rewards a real skill`);
@@ -71,6 +76,7 @@ function buildEngine(seed = 20261201) {
   engine.register(map);
   engine.register(town);
   engine.register(createSurvivalModule());
+  engine.register(createItemsModule());
   engine.fire({ type: "map:load" });
   engine.flush();
   const character = main.save({ name: "Town Tester", gender: "female", age: 26 });
@@ -302,6 +308,25 @@ async function visit(world, siteKey) {
     assert.equal(world.town.companionBonus(), 0);
   }
 
+  // ----- item objectives and turn-ins ------------------------------------------------
+  {
+    const world = buildEngine(808);
+    const bag = world.engine.modules.get("items");
+    await visit(world, "greywatch_market");
+    world.town.acceptQuest("market_pelts");
+    world.engine.flush();
+    assert.equal(world.town.questView("market_pelts").status, "active");
+    bag.add("wolf_pelt", 2, "test");
+    world.engine.flush();
+    assert.equal(world.town.questView("market_pelts").status, "ready", "enough pelts make the quest ready");
+    const goldBefore = world.character.gold;
+    world.town.turnInQuest("market_pelts");
+    world.engine.flush();
+    assert.equal(world.town.questView("market_pelts").status, "done");
+    assert.equal(bag.count("wolf_pelt"), 0, "turn-in consumes the required items");
+    assert.equal(world.character.gold, goldBefore + 22, "item quests pay their gold reward");
+  }
+
   // ----- camp actions -----------------------------------------------------------------
   {
     const world = buildEngine(707);
@@ -326,6 +351,34 @@ async function visit(world, siteKey) {
     world.engine.flush();
     assert.equal(rest.ok, true, "making camp works");
     assert.ok(world.engine.state.modules.survival.fatigue > 20, "camp rest restores fatigue");
+
+    const skillBefore = world.character.skills.animal_handling || 0;
+    const goldBefore = world.character.gold;
+    const train = world.town.service("wanderers_camp", "camp_train");
+    world.engine.flush();
+    assert.equal(train.ok, true, "camp training works");
+    assert.ok(world.character.gold < goldBefore, "camp training costs gold");
+    assert.ok((world.character.skills.animal_handling || 0) > skillBefore, "camp training raises Animal Handling");
+  }
+
+  // ----- healer restores HP, blood and lost parts -----------------------------------
+  {
+    const world = buildEngine(909);
+    await visit(world, "greywatch_temple");
+    assert.ok(world.town.venueView("greywatch_temple"), "the chapel is a venue");
+    assert.ok(world.town.venueView("greywatch_temple").npcs.some((npc) => npc.id === "sera"), "Sera the healer is present");
+    world.character.gold = 200;
+    CharacterBody.damagePart(world.character.body, "leftArm", 999, { permanent: true });
+    CharacterBody.applyBlood(world.character.body, 40);
+    world.character.stats.hpCurrent = 30;
+    const goldBefore = world.character.gold;
+    const healed = world.town.service("greywatch_temple", "heal_wounds");
+    world.engine.flush();
+    assert.equal(healed.ok, true, "the healer treats the character");
+    assert.equal(world.character.stats.hpCurrent, world.character.stats.hpMax, "HP is restored");
+    assert.equal(world.character.body.parts.leftArm.lost, false, "the lost arm is restored");
+    assert.equal(world.character.body.blood, 100, "blood is restored");
+    assert.ok(world.character.gold < goldBefore, "healing costs gold");
   }
 
   for (const file of ["../town/town.js", "../town/data.js"]) {

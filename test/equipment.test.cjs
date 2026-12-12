@@ -285,7 +285,7 @@ assert.equal(legacyEngine.state.modules.mainCharacter.character.stats.armor, 3);
   assert.equal(sword.armorPiercing, 6);
   assert.equal(wSlice().equippedWeaponId, sword.id, "a free weapon slot auto-equips");
   assert.equal(equipEvents[0].data.weaponType, "sword");
-  assert.deepEqual(w.equipment.weaponTypes, ["sword", "spear", "axe", "mace"]);
+  assert.deepEqual(w.equipment.weaponTypes, ["sword", "spear", "axe", "mace", "dagger", "polearm", "bow"]);
   assert.equal(w.equipment.weaponTypeFor("axe").label, "Axe");
   assert.equal(w.equipment.armorTypeFor("plate").label, "Plate");
   assert.equal(w.equipment.weaponTypeFor("trident"), null);
@@ -353,7 +353,7 @@ assert.equal(legacyEngine.state.modules.mainCharacter.character.stats.armor, 3);
   // Every catalogue entry has a type from the matching list, and the axe family spans all ranks.
   const weaponTypeKeys = EquipmentData.weaponTypes.map((type) => type.key);
   const armorTypeKeys = EquipmentData.armorTypes.map((type) => type.key);
-  assert.deepEqual(weaponTypeKeys, ["sword", "spear", "axe", "mace"]);
+  assert.deepEqual(weaponTypeKeys, ["sword", "spear", "axe", "mace", "dagger", "polearm", "bow"]);
   assert.deepEqual(armorTypeKeys, ["cloth", "leather", "mail", "plate", "scale"]);
   for (const item of EquipmentData.items) {
     if (item.kind === "weapon") assert.ok(weaponTypeKeys.includes(item.weaponType), `${item.key} has a weapon type`);

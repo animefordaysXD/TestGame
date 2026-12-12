@@ -15,6 +15,8 @@ require("../equipment/data.js");
 require("../equipment/equipment.js");
 require("../survival/data.js");
 require("../survival/survival.js");
+require("../items/data.js");
+require("../items/items.js");
 require("../trade/data.js");
 require("../trade/trade.js");
 
@@ -23,14 +25,16 @@ function buildEngine(seed = 20261206) {
   const main = createMainCharacterModule();
   const equipment = createEquipmentModule();
   const survival = createSurvivalModule();
+  const items = createItemsModule();
   const trade = createTradeModule();
   engine.register(main);
   engine.register(equipment);
   engine.register(survival);
+  engine.register(items);
   engine.register(trade);
   const character = main.save({ name: "Trader", gender: "female", age: 30 });
   engine.flush();
-  return { engine, main, equipment, survival, trade, character };
+  return { engine, main, equipment, survival, items, trade, character };
 }
 
 const world = buildEngine();
@@ -74,6 +78,23 @@ world.engine.flush();
 assert.equal(sold.ok, true);
 assert.ok(world.character.gold > goldAfterBuy, "selling pays gold");
 assert.equal(world.engine.state.modules.equipment.items[purchased.id], undefined, "the sold item leaves the inventory");
+
+// Materials can be sold from the stackable inventory.
+world.items.add("wolf_pelt", 3, "test");
+world.engine.flush();
+const materialGold = world.character.gold;
+const unit = world.trade.materialPriceFor("wolf_pelt");
+assert.ok(unit >= 1, "materials have a sell price");
+const materialSale = world.trade.sellMaterial("wolf_pelt", 2);
+world.engine.flush();
+assert.equal(materialSale.ok, true, "selling materials succeeds");
+assert.equal(world.items.count("wolf_pelt"), 1, "selling consumes the right amount");
+assert.ok(world.character.gold > materialGold, "selling materials pays gold");
+assert.equal(materialSale.price, unit * 2, "the sale pays the unit price times quantity");
+const tooMany = world.trade.sellMaterial("wolf_pelt", 99);
+world.engine.flush();
+assert.equal(tooMany.ok, true);
+assert.equal(world.items.count("wolf_pelt"), 0, "selling all clamps to the carried amount");
 
 // Insufficient funds are refused.
 world.character.gold = 0;

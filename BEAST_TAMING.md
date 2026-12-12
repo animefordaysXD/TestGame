@@ -1,7 +1,11 @@
 # Beast Taming — Design Plan
 
-**Status:** design only. The data groundwork is already in the game; the taming module is not.
-This document is the implementation brief for the future beast-taming system.
+**Status:** first playable slice implemented in `taming/`. The calm/tame action, companion
+bond/loyalty/morale, feeding, training, stable/active state, camp training and the companion
+panel are live. Mounts, full companion combat AI, tricks with mechanical effects and dragon
+quest-gating are still future work.
+
+This document is the implementation brief for the rest of the system.
 
 ---
 

@@ -15,6 +15,9 @@ require("../characters/characters.js");
 require("../characters/mainCharacterData.js");
 require("../characters/mainCharacter.js");
 require("../combat/data.js");
+CombatData.settings.randomEventChancePercent = 0;   // deterministic tests
+CombatData.settings.statusEffects = false;
+CombatData.settings.baseAccuracy = 1;          // deterministic tests
 require("../combat/combat.js");
 
 const snap = (character, weapon = null) => ({
@@ -31,9 +34,10 @@ const snap = (character, weapon = null) => ({
 });
 
 const ACTION_IDS = CombatData.actions.map((action) => action.id);
-assert.deepEqual(ACTION_IDS, ["attack", "skills", "dodge", "block", "items"], "five duel moves are defined");
+assert.deepEqual(ACTION_IDS, ["attack", "weapon", "advance", "retreat", "skills", "dodge", "block", "items"], "the duel moves include range, weapon arts and core actions");
 assert.ok(CombatData.dodge && CombatData.dodge.baseChance > 0, "the Dodge move has a chance table");
 assert.ok(Array.isArray(CombatData.skills) && CombatData.skills.length >= 2, "trained combat skills are defined");
+assert.ok(CombatData.range && CombatData.range.maxDistance >= 5, "the range system is defined");
 
 function makeWorld(seed) {
   const engine = new Engine({ seed, tickMinutes: 10 });
@@ -354,12 +358,48 @@ function state(world) { return world.engine.state.modules.combat; }
   assert.equal(loadedState.modules.combat.enemy.hp, 10);
   assert.equal(loadedNpc.stats.hpCurrent, 10);
 
+  // ----- range, movement and weapon arts --------------------------------------------
+  {
+    const sword = { key: "iron_shortsword", name: "Iron Shortsword", rarity: "common", weaponType: "sword", damage: 3, strength: 4, armorPiercing: 6 };
+    const rangeWorld = makeWorld(1100);
+    prepare(rangeWorld, { playerWeapon: sword, enemyWeapon: sword });
+    let info = rangeWorld.combat.rangeInfo();
+    assert.equal(info.distance, 2, "two swords start at their reach");
+    assert.equal(info.playerRange, 2);
+    assert.equal(info.canReach, true);
+    rangeWorld.engine.fire({ type: "combat:action", data: { action: "retreat" } });
+    rangeWorld.engine.flush();
+    assert.ok(state(rangeWorld).distance >= 2, "retreat opens distance");
+    rangeWorld.engine.fire({ type: "combat:action", data: { action: "weapon", attackId: "slash" } });
+    rangeWorld.engine.flush();
+    const art = rangeWorld.events.filter((event) => event.type === "combat:damage")
+      .find((event) => event.data.skill && event.data.skill.id === "slash");
+    assert.ok(art, "a weapon art deals damage and reports its id");
+  }
+
+  {
+    const sword = { key: "iron_shortsword", name: "Iron Shortsword", rarity: "common", weaponType: "sword", damage: 3, strength: 4, armorPiercing: 6 };
+    const outWorld = makeWorld(1101);
+    prepare(outWorld, { playerWeapon: sword, enemyWeapon: sword });
+    state(outWorld).distance = 5;
+    const hpBefore = outWorld.npc.stats.hpCurrent;
+    outWorld.engine.fire({ type: "combat:action", data: { action: "attack" } });
+    outWorld.engine.flush();
+    assert.equal(outWorld.npc.stats.hpCurrent, hpBefore, "an out-of-reach attack does not deal damage");
+    assert.ok(outWorld.events.some((event) => event.type === "combat:unavailable"), "the game explains the range problem");
+    outWorld.engine.fire({ type: "combat:action", data: { action: "advance" } });
+    outWorld.engine.flush();
+    assert.ok(state(outWorld).distance < 5, "advance closes the distance");
+  }
+
   // Reset clears combat and does not duplicate subscriptions.
   const beforeResetDamage = reloaded.events.filter((event) => event.type === "combat:damage").length;
   reloaded.engine.reset(777);
   assert.deepEqual(reloaded.engine.state.modules.combat, {
     active: false, round: 0, turn: null, player: null, enemy: null, defending: false, dodging: false, cooldowns: {},
-    winnerId: null, winnerName: "", loserId: null, loserName: "",
+    distance: 3, maxDistance: 6, retreatsLeft: 3, maxRetreats: 3, lastPlayerMoveRound: -1, targetPart: "torso",
+    modifiers: {}, lastEvent: null, outcome: "", captureChance: 0, killChance: 0,
+    winnerId: null, winnerName: "", loserId: null, loserName: "", subdued: false,
     startedAtTick: null, startedAt: "", endedAtTick: null, endedAt: "", log: []
   });
   assert.equal(reloaded.engine.state.modules.mainCharacter.character, null, "reset clears the main character");

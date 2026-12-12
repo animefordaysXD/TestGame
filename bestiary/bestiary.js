@@ -122,27 +122,47 @@
       };
     };
 
-    const loot = (mob, depth) => {
-      if (!mob) return;
+    const loot = (mob, depth, outcome = "kill") => {
+      if (!mob) return null;
       const def = MOBS.get(mob.mobKey);
-      if (!def) return;
+      if (!def) return null;
       const character = main();
-      const gold = Array.isArray(def.gold) ? int(def.gold[0], 0) + Math.floor(engine.rng.next() * (int(def.gold[1], 0) - int(def.gold[0], 0) + 1)) : 0;
-      if (gold > 0) {
+      const kill = outcome === "kill" || !outcome;
+      const gold = Array.isArray(def.gold)
+        ? int(def.gold[0], 0) + Math.floor(engine.rng.next() * (int(def.gold[1], 0) - int(def.gold[0], 0) + 1))
+        : 0;
+      if (kill && gold > 0) {
         if (character && typeof character.addGold === "function") character.addGold(gold, `loot from ${mob.name}`, depth);
         else engine.fire({ type: "mainCharacter:addGold", data: { amount: gold, reason: `loot from ${mob.name}` } }, depth);
       }
-      if (def.material && engine.rng.next() * 100 < (Number(def.materialChancePercent) || 0)) {
-        engine.fire({ type: "items:add", text: `${mob.name} drops ${def.material}.`, data: { key: def.material, amount: 1, reason: "loot" } }, depth);
+      const loot = { gold: kill ? 0 : gold, items: [], equipment: [] };
+      const table = Array.isArray(def.loot) ? def.loot : [];
+      for (const entry of table) {
+        const key = text(entry.key);
+        if (!key) continue;
+        const chance = clamp(Number(entry.chance) || 0, 0, 100);
+        if (engine.rng.next() * 100 >= chance) continue;
+        const min = Math.max(1, int(entry.min, 1));
+        const max = Math.max(min, int(entry.max, min));
+        const amount = min + Math.floor(engine.rng.next() * (max - min + 1));
+        loot.items.push({ key, amount });
+      }
+      if (!table.length && def.material && engine.rng.next() * 100 < (Number(def.materialChancePercent) || 0)) {
+        loot.items.push({ key: def.material, amount: 1 });
       }
       if (engine.rng.next() * 100 < (Number(def.gearChancePercent) || 0)) {
-        engine.fire({ type: "equipment:add", text: `${mob.name} drops gear.`, data: { kind: engine.rng.next() < 0.5 ? "weapon" : "armor", rarity: mob.level >= 3 ? "uncommon" : "common", source: "loot" } }, depth);
+        loot.equipment.push({ kind: engine.rng.next() < 0.5 ? "weapon" : "armor", rarity: mob.level >= 3 ? "uncommon" : "common" });
+      }
+      const chars = engine.modules.get("characters");
+      if (chars && typeof chars.attachRemains === "function") {
+        chars.attachRemains(mob.id, { loot, harvest: def.harvest || null, looted: false, harvested: false });
       }
       engine.fire({
         type: "bestiary:kill",
         text: `${mob.name} falls.`,
-        data: { id: mob.id, name: mob.name, mobKey: mob.mobKey, level: mob.level, gold }
+        data: { id: mob.id, name: mob.name, mobKey: mob.mobKey, level: mob.level, gold, outcome, loot }
       }, depth + 1);
+      return loot;
     };
 
     const mod = {
@@ -161,7 +181,7 @@
         });
         engine.on("event:character:spawned", (e) => {
           const data = e.data || {};
-          if (data.source === SOURCE && data.mobKey) remember(data);
+          if (["mob", "attraction", "corpse_event"].includes(data.source) && data.mobKey) remember(data);
         });
         engine.on("event:character:tempCleared", (e) => {
           const ids = Array.isArray(e.data && e.data.ids) ? e.data.ids : [];
@@ -170,11 +190,13 @@
         });
         engine.on("event:combat:ended", (e) => {
           const data = e.data || {};
-          if (data.winnerId !== "main" || !data.loserId) return;
+          if (data.winnerId !== "main" || !data.loserId || data.subdued) return;
+          const outcome = data.outcome || "kill";
+          if (!["kill", "knockout", "incapacitated", "capture"].includes(outcome)) return;
           const s = normalize();
           const mob = s.mobs[data.loserId];
           if (!mob) return;
-          loot(mob, e.depth + 1);
+          loot(mob, e.depth + 1, outcome);
           delete s.mobs[data.loserId];
         });
       },

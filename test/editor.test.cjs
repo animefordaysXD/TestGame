@@ -97,7 +97,7 @@ const ctx = S.buildContext(loaded, refs);
 assert.ok(ctx.statKeys.includes("str") && ctx.statKeys.includes("hpCurrent") && !ctx.statKeys.includes("armor"),
   "derived Armor is not a valid effect target");
 assert.equal(ctx.armorMultiplier, 2);
-assert.equal(ctx.bodyPartKeys.length, refs.body.parts.length, "the editor knows every body part");
+assert.equal(ctx.bodyPartKeys.length, (refs.body.parts || refs.body.anatomies.human.parts).length, "the editor knows every body part");
 assert.ok(ctx.bodyPartKeys.includes("torso") && ctx.bodyPartKeys.includes("leftHand"));
 assert.ok(ctx.equipmentKeys.includes("leather_cuirass"));
 assert.ok(ctx.equipmentKeys.includes("iron_shortsword"), "the editor knows weapon keys");
@@ -108,7 +108,7 @@ assert.deepEqual(S.optionsFor("mapSites", ctx)[0], { value: "broken_wheel", labe
   "map-site options use their keys");
 assert.deepEqual(S.optionsFor("interiors", ctx).find((o) => o.value === "castle"),
   { value: "castle", label: "castle" }, "interior options use their keys");
-assert.deepEqual(ctx.weaponTypes, ["sword", "spear", "axe", "mace"], "the editor knows the weapon types");
+assert.deepEqual(ctx.weaponTypes, ["sword", "spear", "axe", "mace", "dagger", "polearm", "bow"], "the editor knows the weapon types");
 assert.deepEqual(ctx.armorTypes, ["cloth", "leather", "mail", "plate", "scale"], "the editor knows the armor types");
 assert.deepEqual(S.optionsFor("rarities", ctx).find((o) => o.value === "common"),
   { value: "common", label: "Common" }, "rarity options use their labels");
@@ -129,13 +129,16 @@ const mobSection = sections.find((section) => section.id === "bestiary-mobs");
 assert.ok(mobSection && mobSection.fields.some((field) => field.key === "nature"), "the bestiary editor exposes nature");
 assert.ok(mobSection && mobSection.fields.some((field) => field.key === "tameDifficulty"), "the bestiary editor exposes taming difficulty");
 assert.ok(sections.some((section) => section.id === "town-factions"), "the faction editor exists");
+assert.ok(sections.some((section) => section.id === "event-list"), "the choice-event editor exists");
+const eventSection = sections.find((section) => section.id === "event-list");
+assert.ok(eventSection.fields.some((field) => field.key === "choices" && field.type === "json"), "event choices are editable");
 const fileIds = new Set(S.FILES.map((f) => f.id));
 assert.equal(new Set(sections.map((s) => s.id)).size, sections.length, "section ids are unique");
 for (const s of sections) {
   assert.ok(fileIds.has(s.file), `${s.id} points at a known file`);
   const root = C.getPath({ r: loaded[s.file] }, ["r", ...s.at].join("."));
   assert.ok(s.kind === "form" ? root && typeof root === "object" : Array.isArray(root), `${s.id}: its data path resolves`);
-  for (const f of s.fields) assert.ok(["text", "textarea", "number", "bool", "select", "multiselect", "effects", "list", "lines", "pairs", "map", "range", "group"].includes(f.type), `${s.id}.${f.key}: known field type`);
+  for (const f of s.fields) assert.ok(["text", "textarea", "number", "bool", "select", "multiselect", "effects", "list", "lines", "pairs", "map", "range", "group", "json"].includes(f.type), `${s.id}.${f.key}: known field type`);
   const items = s.kind === "list" ? root : [root];
   for (const item of items) {
     const p = s.preview ? s.preview(item, ctx, loaded) : { notes: [] };

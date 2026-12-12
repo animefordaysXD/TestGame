@@ -78,10 +78,12 @@ assert.ok(player.gold >= goldBefore, "a kill can award gold");
 assert.ok(player.xp >= xpBefore, "a kill awards XP through progression");
 assert.equal(progression.status().level, player.level);
 
-// Leaving the site clears the previous mobs.
+// Leaving the site keeps the defeated mob as a persistent corpse.
 engine.fire({ type: "location:visited", data: { id: engine.state.modules.map.sites.old_stone_road, name: "Old Stone Road", level: 1 } });
 engine.flush();
-assert.equal(Object.values(engine.state.modules.characters.temp).filter((c) => c.source === "mob" && c.locationId === woodId).length, 0);
+const remains = Object.values(engine.state.modules.characters.temp).filter((c) => c.source === "mob" && c.locationId === woodId);
+assert.equal(remains.length, 1, "the defeated mob remains at the old site");
+assert.equal(remains[0].state, "dead", "the defeated mob is a corpse");
 
 engine.rng.next = originalRandom;
 console.log("bestiary test passed");

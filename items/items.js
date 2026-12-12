@@ -17,6 +17,11 @@
       name: typeof item.name === "string" ? item.name : item.key,
       kind: typeof item.kind === "string" ? item.kind : "material",
       heal: Math.max(0, Math.round(Number(item.heal) || 0)),
+      partHeal: Math.max(0, Math.round(Number(item.partHeal) || 0)),
+      parts: Array.isArray(item.parts) ? item.parts.filter((part) => typeof part === "string" && part.trim()).map((part) => part.trim()) : ["*"],
+      stopsBleeding: item.stopsBleeding === true,
+      blood: Math.max(0, Math.round(Number(item.blood) || 0)),
+      restoreLost: item.restoreLost === true,
       damage: Math.max(0, Math.round(Number(item.damage) || 0)),
       price: Math.max(0, Math.round(Number(item.price) || 0)),
       battle: item.battle === true,
@@ -90,14 +95,54 @@
       return true;
     };
 
-    const use = (key, depth = 0) => {
+    const allowedParts = (item) => Array.isArray(item.parts) ? item.parts : ["*"];
+
+    const currentCharacter = () => {
+      const mod = main();
+      const slice = mod && engine && engine.state ? engine.state.modules.mainCharacter : null;
+      return (slice && slice.character) || (mod && mod.character) || null;
+    };
+
+    const partTargets = (item) => {
+      const character = currentCharacter();
+      const body = character && character.body;
+      const raw = body && (Array.isArray(body.parts) ? body.parts : Object.values(body.parts || {}));
+      const parts = Array.isArray(raw) ? raw : [];
+      const allowed = allowedParts(item);
+      const any = allowed.includes("*");
+      return parts
+        .filter((part) => part && (any || allowed.includes(part.key)))
+        .map((part) => ({ key: part.key, label: part.label || part.key, hp: part.hp, hpMax: part.hpMax, lost: !!part.lost, status: part.status }));
+    };
+
+    const defaultPart = (item) => {
+      const targets = partTargets(item).filter((part) => !part.lost);
+      if (!targets.length) return null;
+      return targets.slice().sort((a, b) => (a.hp / Math.max(1, a.hpMax)) - (b.hp / Math.max(1, b.hpMax)))[0];
+    };
+
+    const use = (key, options = {}, depth = 0) => {
       const item = BY_KEY.get(String(key || ""));
       if (!item || item.kind !== "heal") return false;
       if ((normalize().counts[item.key] || 0) <= 0) return false;
-      const character = main();
+      const character = currentCharacter();
       if (!character) return false;
+      if (character.state && !["alive", "injured"].includes(character.state)) return false;
+      const allowed = partTargets(item);
+      if (!allowed.length) return false;
+      const requested = typeof options === "string" ? options : options && options.part;
+      const target = (requested ? allowed.find((part) => part.key === requested) : null) || defaultPart(item);
+      if (!target) return false;
       consume(item.key, 1, depth);
-      character.heal(item.heal, item.name, depth);
+      const module = main();
+      if (module && typeof module.healPart === "function" && Number(item.partHeal) > 0) {
+        module.healPart(target.key, item.partHeal, {
+          stopBleeding: item.stopsBleeding === true,
+          blood: item.blood,
+          restoreLost: item.restoreLost === true
+        }, depth);
+      }
+      if (module && typeof module.heal === "function" && Number(item.heal) > 0) module.heal(item.heal, item.name, depth);
       return true;
     };
 
@@ -128,6 +173,8 @@
       add,
       consume,
       use,
+      partTargets,
+      defaultPart,
       count,
       list,
       battleItems,

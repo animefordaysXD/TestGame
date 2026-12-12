@@ -212,3 +212,180 @@ slice.
 3. Recency weighting for events.
 4. Populace roles for the newest sites.
 5. A real 60?90 minute play session and mobile pass.
+
+## Update — loop density, taming and combat overhaul
+
+### Loop density
+
+- Materials can be sold from the trade overlay, with site price modifiers.
+- Quests can use `item` objectives; turn-in consumes the required items.
+- Event selection down-weights recently seen events.
+- The content editor now covers choice events, including a JSON choices field.
+- Populace tables exist for every authored site.
+- Camp training spends gold to raise Animal Handling.
+
+### Beast taming (first playable slice)
+
+- Calm action appears for tameable beasts at or below 30% HP.
+- Taming uses Animal Handling, Cunning, difficulty and optional bait.
+- Companions have bond, loyalty, morale and hunger; feed, train, stable/active and release work.
+- Subdued beasts do not award kill loot, kill XP or journal victories.
+- Camp training and the Companion panel make the loop playable.
+
+### Combat overhaul
+
+- Added a shared distance track (1-6) and weapon reaches: dagger 1, sword/axe/mace 2,
+  spear/polearm 3, bow 5, unarmed 1.
+- Added Advance and Retreat actions. Attacking out of reach is refused without spending the
+  turn; retreating at the arena edge is refused.
+- Added weapon-specific arts and a Weapon arts submenu.
+- Added random combat events (dust, openings, loose stones, rain, binds, beast lunges).
+- Added a visual duel stage with two dolls, a distance readout and range hints.
+- Skills are usable and range-gated; the enemy AI closes, gives ground when outranging and
+  attacks.
+
+### Verification
+
+- 32 Node test files pass, including new taming, combat-event and range tests.
+- Browser QA: duel stage renders two dolls and the distance readout; Weapon arts, Advance,
+  Retreat, range hints and the Calm button render without console errors.
+
+## Update — body health, statuses and targeted combat
+
+- Added per-body-part HP for head, neck, torso, arms, hands, legs and feet, plus a blood pool.
+- Added body-part targeting with called-shot penalties and enemy target profiles: beasts and
+  outlaws aim at the neck/head; guards and knights aim at arms/legs.
+- Added missing-part penalties: arm miss chance and arm/two-handed gating, leg dodge and
+  movement penalties, instant death on head/neck loss, and permanent-injury rolls.
+- Added bleed (damage per turn), stun (skip turns) and poison (attack/dodge/healing penalty).
+- Added weapon damage types: lethal, blunt and training. Training never kills; blunt knocks out;
+  lethal can capture a broken-limbed race. `combat:ended` now reports outcome, capture chance and
+  kill chance for the future slaving module.
+- Added race-based base dodge (wolves and spiders dodge better than humans).
+- Added a finite retreat budget so players cannot kite forever.
+- Added Sera the healer at the Quiet Chapel; `heal_wounds` restores HP, blood, statuses and lost
+  body parts for a damage-scaled price.
+- Added `health.test.cjs`, `combat-health.test.cjs` and healer coverage; the full suite is 35
+  test files.
+
+## Update — anatomy, encumbrance, survival, mana and corpses
+
+- Added creature-specific anatomy data: humanoid, wolf, bear, boar, giant spider and dragon,
+  with per-part HP, hit weights, called-shot accuracy and natural armor.
+- Added per-part equipment armor and encumbrance. Heavy gear protects specific parts but
+  reduces dodge and burdens movement.
+- Enemy target selection now scores actual part hit chance squared times the creature's
+  preference, so wolves/outlaws prefer head/neck only when viable, while guards/knights prefer
+  limbs.
+- Survival hunger/thirst/fatigue now feed continuous combat attack/dodge modifiers; excellent
+  condition gives a small bonus.
+- Added player mana (`mana`, `manaMax`, `manaRegen`) with spend/restore and hourly regeneration
+  as the foundation for future spellcasting.
+- Dead, knocked-out and captured entities remain on the map. The Remains panel offers Loot,
+  Harvest, Inspect, Finish off, Rescue and Leave.
+- Bestiary mobs now define configurable loot tables and harvest tables. The survival knife
+  unlocks beast harvesting; skill and chance checks affect yields.
+- New tests: `anatomy`, `combat-expansion`, `remains`; full suite is 38 test files.
+
+## Update — world reactivity, defeat, crime and jail (2026-12-12)
+
+### Automated coverage
+
+- 48 Node test files pass (`npm.cmd test`).
+- New files: `loot.test.cjs`, `attraction.test.cjs`, `ambush.test.cjs`, `healing.test.cjs`,
+  `defeat.test.cjs`, `crime.test.cjs`.
+- Scenario coverage:
+  1. dead creatures attract compatible monsters;
+  2. wolves, boars, raiders and dragons respond differently to corpse types and territory;
+  3. attraction has per-corpse and per-location caps plus cooldowns;
+  4. a low-awareness player can be ambushed and lose the opening initiative;
+  5. a high-awareness player detects and counterattacks;
+  6-9. bandit, guard, knight, merchant and commoner loot differ by role/level, with
+  guaranteed military gear for knights;
+  10. healing items treat a selected body part, stop bleeding and restore blood;
+  11. 0 HP can resolve as incapacitation;
+  12. kind NPCs knock out rather than kill;
+  13. guards/knights capture;
+  14. beasts and cruel bandits kill;
+  15. death fires the death state and the UI Game Over;
+  16. incapacitation does not;
+  17-23. crimes classify, are not known without detection/authority, guards capture for
+  detected crimes, sentences scale, fines release when paid, and time/labour release.
+
+### Browser QA
+
+- Created a character and confirmed the inventory healing selector lists every body part and
+  defaults to the most damaged part.
+- Fought and defeated a townsperson; the chronicle recorded the murder and the corpse offered
+  Loot/Inspect/Leave.
+- Looted the corpse: bandage plus 5 gold moved from the body to the player.
+- Used a bandage on the selected right leg: part HP rose, blood was restored, bleeding stopped
+  and overall HP rose.
+- Travelled to Greywatch Castle, attacked a Guard and lost while blocking. The jail overlay
+  appeared with three assault charges, a 180-minute / 75-gold sentence and Pay fine / Serve
+  time / Perform labor. Serving 60 minutes three times released the player back to Greywatch
+  Village.
+- Travelled to Old Stone Road and saw a Direwolf marked `investigating Elspeth Langley` in the
+  Threats panel, confirming corpse attraction in the live UI.
+- Lost to the Direwolf: the Game Over overlay appeared with **You have died**, cause of death
+  **Direwolf**, and Load save / New game.
+- Console: no errors during any of the above.
+
+### Notes
+
+- The earlier 38-file count in this report was wrong; the actual suite was 37 files before this
+  pass and was 43 files; the living-world pass added five more for 48. The suite prints an extra "look around" line inside the locations
+  test, so line counts are not file counts.
+- New module data: `loot/data.js`, `attraction/data.js`, `ambush/data.js`, `crime/data.js`.
+
+## Update — living world, personalities, factions and schedules (2026-12-12)
+
+- Added weighted behavioral archetypes (friendly, aggressive, cautious, greedy, noble,
+  cowardly, charismatic, manipulative, stoic, curious, fanatical, compassionate) separate
+  from the stat archetype and the personality record.
+- Expanded dialogue with context/archetype topics (small talk, information, assistance,
+  negotiation, bribes, trust, reassurance, stories, persuasion, suspicious deals, honour,
+  politics, challenges, intimidation, discoveries, knowledge, probing loyalties) and
+  personality-adjusted relationship outcomes.
+- Added persistent schedules for named/saved NPCs, occupation routines, daily schedule
+  deviations and personality-weighted deviation odds. Temporary spawns are never scheduled.
+- Added periodic corpse-triggered encounters with per-corpse rolls, global cooldown,
+  per-corpse cooldown, cleanup status and exclusion of encounter-spawned corpses.
+- Added autonomous faction incidents (robbery, brawl, debt collection) with aggressor,
+  victim and responder participants and four player choices.
+- Added a general factions system with public/hidden memberships, multiple affiliations,
+  independent faction and location standing, hostile thresholds, on-arrival enforcers and
+  concealed hostile members.
+- New tests: `living-world`, `personality-dialogue`, `schedules`, `incidents`, `factions`.
+  Full suite: 48 test files.
+- Browser QA: fresh character, public faction labels in People, expanded dialogue options,
+  faction metadata in the dialogue header, no console errors.
+- Known limits: faction-vs-faction relationships and kingdom diplomacy are future work;
+  corpse distance is the site; incidents do not run a full off-screen war.
+
+## Update — interactions, party, tactical battle and travel (2026-12-12)
+
+- NPC speech is now wrapped in double quotation marks at the dialogue layer; action labels and
+  narration remain description text.
+- Added per-conversation social patience, daily meaningful-action limits, per-topic repeat
+  limits and diminishing relationship returns.
+- Intimidation now rolls against player strength/charisma/reputation and NPC personality, with
+  backs-down, intimidated, fearful, resistant and hostile outcomes.
+- Provocation can immediately start combat with enemy initiative and always applies individual,
+  reputation, faction and location consequences.
+- Travel now reports stages, progress, remaining time and conditions; choice events pause the
+  journey and apply the chosen effects on resolution.
+- Added a persistent NPC ledger with “Write down name in ledger”, data-driven Rival/Trading
+  Partner/Rescued recognition and save/load support.
+- Added companion recruitment, role restrictions, payment checks, dismissal, party roster and
+  persistent front/back formation.
+- Added a tactical battle layer with up to five combatants per side, front/back row distances,
+  DEX/race/equipment speed, weapon reach, AI turns, body-part damage, loot/capture/death
+  integration and a battle overlay.
+- Added a dormant pet/summon module with create/dismiss/combatants APIs; it is not used in
+  current combat or party flow.
+- New tests: `interaction`, `ledger-party`, `travel-summons`, `battle`. Full suite: 52 files.
+- Browser QA: quoted dialogue, ledger recording, public faction labels, party/ledger panels,
+  and no console errors.
+- Known limits: companion equipment is abstracted, battle positioning is row-based not grid,
+  and the summons module is architectural only.

@@ -20,6 +20,8 @@
   const STAT_BY_KEY = new Map(STAT_DEFS.map((def) => [def.key, def]));
   const GOLD_MAX = 1000000000;
   const DEFAULT_GOLD = Math.max(0, Math.round(Number(D.startingGold) || 0));
+  const DEFAULT_MANA = Math.max(1, Math.round(Number(D.startingMana) || 20));
+  const DEFAULT_MANA_REGEN = Math.max(0, Math.round(Number(D.manaRegenPerHour) || 1));
   const XP_MAX_LEVEL = Math.max(1, Math.round(Number(CS.settings && CS.settings.xpMaxLevel) || 100));
 
   // Build a complete stat block from partial or legacy data. characters/stats.js owns the
@@ -123,7 +125,13 @@
       if (!character) return null;
 
       character.stats = normaliseStats(character);
-      character.body = B.normalise(character.body);
+      character.body = B.normalise(character.body, character.race || "human");
+      character.state = ["alive", "injured", "incapacitated", "captured", "dead"].includes(character.state) ? character.state : "alive";
+      if (typeof character.defeatCause !== "string") character.defeatCause = "";
+      if (typeof character.defeatedAt !== "string") character.defeatedAt = "";
+      character.manaMax = Math.max(1, Math.round(Number(character.manaMax) || DEFAULT_MANA));
+      character.mana = clamp(character.mana === undefined ? character.manaMax : Math.round(Number(character.mana) || 0), 0, character.manaMax);
+      character.manaRegen = Math.max(0, Math.round(Number(character.manaRegen) || DEFAULT_MANA_REGEN));
       const gold = Number(character.gold);
       character.gold = Number.isFinite(gold) ? clamp(Math.round(gold), 0, GOLD_MAX) : DEFAULT_GOLD;
       const xp = Number(character.xp);
@@ -187,7 +195,19 @@
         engine.on("event:equipment:equipped", (e) => mod.applyEquipment(e.data || {}, e.depth + 1));
         engine.on("event:equipment:unequipped", (e) => mod.applyEquipment(e.data || {}, e.depth + 1));
         engine.on("event:combat:damage", (e) => mod.applyCombatDamage(e.data || {}));
-        engine.on("event:combat:heal", (e) => mod.heal(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
+        engine.on("event:combat:heal", (e) => {
+          const data = e.data || {};
+          if (data.part && typeof mod.healPart === "function") {
+            const result = mod.healPart(data.part, data.partAmount || data.amount, {
+              stopBleeding: data.stopBleeding === true,
+              blood: data.blood
+            }, e.depth + 1);
+            const extra = Math.max(0, Math.round(Number(data.amount) || 0) - Math.round(Number(result && result.healed) || 0));
+            if (extra > 0) mod.heal(extra, data.reason, e.depth + 1);
+            return;
+          }
+          mod.heal(data.amount, data.reason, e.depth + 1);
+        });
         engine.on("event:mainCharacter:create", (e) => mod.save(e.data || {}, e.depth + 1));
         engine.on("event:mainCharacter:addGold", (e) => mod.addGold(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:addXp", (e) => mod.addXp(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
@@ -196,6 +216,7 @@
         engine.on("event:mainCharacter:restore", (e) => mod.restoreHp(e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:trainSkill", (e) => mod.trainSkill(e.data && e.data.key, e.data && e.data.points, e.data && e.data.reason, e.depth + 1));
         engine.on("event:mainCharacter:adjustReputation", (e) => mod.adjustReputation(e.data && e.data.amount, e.data && e.data.reason, e.depth + 1));
+        engine.on("event:mainCharacter:applyEffects", (e) => mod.applyEffects(e.depth + 1, e.data && e.data.effects, e.data && e.data.eventId));
       },
 
       onLoad(eng) {
@@ -239,7 +260,7 @@
         const previousCustom = existing && existing.imageSource === "upload" ? existing.image : null;
         const image = clean.image || previousCustom || defaultAvatar(clean.name);
         const imageSource = (clean.image || previousCustom) ? "upload" : "default";
-        const body = B.normalise(existing ? existing.body : null);
+        const body = existing ? B.normalise(existing.body, existing.race || "human") : null;
         const creator = cleanCreator(
           data && Object.prototype.hasOwnProperty.call(data, "creator")
             ? data.creator
@@ -266,14 +287,23 @@
           ? data[field]
           : (existing ? existing[field] : undefined);
         character.race = pick("race");
+        character.body = B.normalise(body || character.body, character.race || "human");
         character.level = pick("level");
         character.statPointsSpent = pick("statPointsSpent");
         character.equippedArmor = pick("equippedArmor");
         character.gold = pick("gold");
         character.xp = pick("xp");
+        character.manaMax = Math.max(1, Math.round(Number(pick("manaMax")) || DEFAULT_MANA));
+        const pickedMana = pick("mana");
+        character.mana = clamp(pickedMana === undefined ? character.manaMax : Math.round(Number(pickedMana) || 0), 0, character.manaMax);
+        character.manaRegen = Math.max(0, Math.round(Number(pick("manaRegen")) || DEFAULT_MANA_REGEN));
         character.stats = pick("stats");
         character.skills = pick("skills");
         character.hiddenStats = pick("hiddenStats");
+        const savedState = pick("state");
+        character.state = ["alive", "injured", "incapacitated", "captured", "dead"].includes(savedState) ? savedState : "alive";
+        character.defeatCause = typeof pick("defeatCause") === "string" ? pick("defeatCause") : "";
+        character.defeatedAt = typeof pick("defeatedAt") === "string" ? pick("defeatedAt") : "";
         normaliseStats(character);
         const gold = Number(character.gold);
         character.gold = Number.isFinite(gold) ? clamp(Math.round(gold), 0, GOLD_MAX) : DEFAULT_GOLD;
@@ -301,7 +331,34 @@
 
         const max = Math.max(1, Math.round(Number(character.stats.hpMax) || 1));
         character.stats.hpCurrent = clamp(character.stats.hpCurrent - amount, 0, max);
+        if (B) {
+          const partDamage = Math.max(0, Math.round(Number(data.partAmount) || amount));
+          const result = B.damagePart(character.body, data.part, partDamage, { permanent: data.permanent === true });
+          if (data.bloodLoss) B.applyBlood(character.body, data.bloodLoss);
+          if (data.status && data.statusData) B.addStatus(character.body, data.status, data.statusData);
+          if (result && result.lostNow) {
+            engine.fire({
+              type: "mainCharacter:partLost",
+              text: `${character.name}'s ${result.label.toLowerCase()} is lost.`,
+              data: { part: result.key, label: result.label, permanent: result.permanent, vital: result.vital }
+            }, 0);
+          }
+          if (result && result.lostNow && result.vital) character.stats.hpCurrent = 0;
+        }
         return character.stats.hpCurrent;
+      },
+
+      healWounds(depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        if (B && typeof B.restoreAll === "function") B.restoreAll(character.body);
+        character.stats.hpCurrent = character.stats.hpMax;
+        engine.fire({
+          type: "mainCharacter:woundsHealed",
+          text: `${character.name}'s wounds are closed and lost parts restored.`,
+          data: { id: character.id, hp: character.stats.hpCurrent, hpMax: character.stats.hpMax }
+        }, depth);
+        return character;
       },
 
       // Shared by biome events and resolved area actions. Applies { stat, delta } pairs to
@@ -383,7 +440,106 @@
         return value;
       },
 
-      // ---- gold, healing, training and reputation -------------------------------------
+      // ---- gold, mana, healing, training and reputation -------------------------------
+      mana() {
+        const character = S().character;
+        return character ? Math.max(0, Math.round(Number(character.mana) || 0)) : 0;
+      },
+
+      state() {
+        const character = S().character;
+        return character && character.state ? character.state : "alive";
+      },
+
+      isAlive() {
+        return mod.state() === "alive" || mod.state() === "injured";
+      },
+
+      setDefeat(state, data = {}, depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const requested = state === "capture" ? "captured"
+          : state === "knockout" ? "incapacitated"
+            : state === "kill" ? "dead"
+              : state;
+        const next = ["injured", "incapacitated", "captured", "dead"].includes(requested) ? requested : "incapacitated";
+        character.state = next;
+        character.defeatCause = typeof data.cause === "string" ? data.cause : "";
+        character.defeatedAt = engine.now.text;
+        if (next === "dead" || next === "incapacitated" || next === "captured") character.stats.hpCurrent = 0;
+        engine.fire({
+          type: "mainCharacter:defeated",
+          text: next === "dead" ? `${character.name} has died (${character.defeatCause || "unknown cause"}).`
+            : next === "captured" ? `${character.name} is captured.`
+              : `${character.name} is incapacitated.`,
+          data: { id: character.id, name: character.name, state: next, cause: character.defeatCause, at: character.defeatedAt, ...data }
+        }, depth);
+        if (next === "dead") {
+          engine.fire({ type: "mainCharacter:death", text: `${character.name} is dead.`, data: { id: character.id, name: character.name, cause: character.defeatCause } }, depth + 1);
+        }
+        if (next === "captured") {
+          engine.fire({ type: "player:captured", text: `${character.name} is taken prisoner.`, data: { id: character.id, name: character.name, captor: data.captor || "" } }, depth + 1);
+        }
+        return character.state;
+      },
+
+      revive(depth = 0, ratio = 0.25) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        if (character.state === "dead") return null;
+        character.state = "alive";
+        character.defeatCause = "";
+        character.defeatedAt = "";
+        character.stats.hpCurrent = Math.max(1, Math.round(character.stats.hpMax * clamp(Number(ratio) || 0.25, 0.05, 1)));
+        engine.fire({ type: "mainCharacter:revived", text: `${character.name} comes back to their feet.`, data: { id: character.id, hp: character.stats.hpCurrent } }, depth);
+        return character.state;
+      },
+
+      manaMax() {
+        const character = S().character;
+        return character ? Math.max(1, Math.round(Number(character.manaMax) || DEFAULT_MANA)) : DEFAULT_MANA;
+      },
+
+      spendMana(amount, reason = "", depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return false;
+        const cost = Math.max(0, Math.round(Number(amount) || 0));
+        const before = Math.max(0, Math.round(Number(character.mana) || 0));
+        if (before < cost) return false;
+        character.mana = before - cost;
+        engine.fire({
+          type: "mainCharacter:manaChanged",
+          text: `${character.name} spends ${cost} mana${reason ? ` (${reason})` : ""} · ${character.mana}/${character.manaMax}.`,
+          data: { id: character.id, before, value: character.mana, amount: -cost, reason }
+        }, depth);
+        return true;
+      },
+
+      restoreMana(amount, reason = "", depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const delta = Math.round(Number(amount) || 0);
+        if (!Number.isFinite(delta) || delta === 0) return character.mana;
+        const before = Math.max(0, Math.round(Number(character.mana) || 0));
+        character.mana = clamp(before + delta, 0, character.manaMax);
+        const applied = character.mana - before;
+        if (!applied) return character.mana;
+        engine.fire({
+          type: "mainCharacter:manaChanged",
+          text: `${character.name} ${applied > 0 ? "restores" : "loses"} ${Math.abs(applied)} mana${reason ? ` (${reason})` : ""} · ${character.mana}/${character.manaMax}.`,
+          data: { id: character.id, before, value: character.mana, amount: applied, reason }
+        }, depth);
+        return character.mana;
+      },
+
+      onTick() {
+        if (engine.now.tick % 60 !== 0) return;
+        const character = normalizeCharacter();
+        if (!character || !character.manaRegen) return;
+        if (character.mana >= character.manaMax) return;
+        character.mana = clamp(character.mana + character.manaRegen, 0, character.manaMax);
+      },
+
       gold() {
         const character = S().character;
         return character ? Math.max(0, Math.round(Number(character.gold) || 0)) : 0;
@@ -558,6 +714,62 @@
           data: { id: character.id, before, value: character.stats.hpCurrent, max: character.stats.hpMax, amount: actual, reason }
         }, depth);
         return character.stats.hpCurrent;
+      },
+
+      // Localized treatment: restore one body part, optionally close bleeding or restore
+      // blood. Overall HP rises by the same amount so the two health tracks stay in step.
+      healPart(partKey, amount, options = {}, depth = 0) {
+        const character = normalizeCharacter();
+        if (!character || character.state === "dead") return null;
+        if (!B || typeof B.healPart !== "function") return null;
+        const part = B.partOf(character.body, partKey);
+        if (!part) return null;
+        const heal = Math.max(0, Math.round(Number(amount) || 0));
+        const before = Math.round(Number(part.hp) || 0);
+        const result = B.healPart(character.body, partKey, heal, { restoreLost: options.restoreLost === true });
+        if (!result) return null;
+        const restored = Math.max(0, Math.round(Number(result.part.hp) || 0) - before);
+        const blood = Math.max(0, Math.round(Number(options.blood) || 0));
+        if (blood) B.restoreBlood(character.body, blood);
+        if (options.stopBleeding === true && typeof B.clearStatus === "function") B.clearStatus(character.body, "bleed");
+        if (restored > 0) mod.heal(restored, `treating the ${result.part.label.toLowerCase()}`, depth + 1);
+        engine.fire({
+          type: "mainCharacter:partHealed",
+          text: `${character.name}'s ${result.part.label.toLowerCase()} is treated${restored ? ` (+${restored} HP)` : ""}${blood ? ` and ${blood} blood is restored` : ""}${options.stopBleeding === true ? "; bleeding stops" : ""}.`,
+          data: {
+            id: character.id, part: result.part.key, label: result.part.label,
+            hp: result.part.hp, hpMax: result.part.hpMax, amount: restored,
+            blood: character.body ? character.body.blood : null,
+            stopBleeding: options.stopBleeding === true
+          }
+        }, depth);
+        return { part: result.part.key, hp: result.part.hp, healed: restored, blood: character.body ? character.body.blood : null };
+      },
+
+      restoreBlood(amount, reason = "", depth = 0) {
+        const character = normalizeCharacter();
+        if (!character || !B) return null;
+        const before = Number(character.body && character.body.blood) || 0;
+        const value = B.restoreBlood(character.body, amount);
+        const gained = Math.max(0, Math.round((Number(value) || 0) - before));
+        if (gained > 0) engine.fire({
+          type: "mainCharacter:healed",
+          text: `${character.name} restores ${gained} blood${reason ? ` (${reason})` : ""}.`,
+          data: { id: character.id, blood: value, amount: gained, reason }
+        }, depth);
+        return value;
+      },
+
+      clearStatus(key, depth = 0) {
+        const character = normalizeCharacter();
+        if (!character || !B || typeof B.clearStatus !== "function") return null;
+        const statuses = B.clearStatus(character.body, key);
+        engine.fire({
+          type: "mainCharacter:statusCleared",
+          text: `${character.name} is no longer affected by ${key}.`,
+          data: { id: character.id, status: key, statuses: { ...statuses } }
+        }, depth);
+        return statuses;
       },
 
       toJSON() {

@@ -85,6 +85,17 @@ window.TownData = {
       "label": "Tend wounds",
       "description": "Clean and bind injuries. Restores 25 HP over an hour.",
       "requiresRoom": false
+    },
+    "camp_train": {
+      "label": "Train animal handling",
+      "description": "Spend an hour with the camp's beasts and handlers. Costs 15 gold and trains Animal Handling.",
+      "priceGold": 15,
+      "requiresRoom": false
+    },
+    "heal_wounds": {
+      "label": "Heal wounds",
+      "description": "Sera restores HP, blood and lost body parts. The price scales with the damage.",
+      "requiresRoom": false
     }
   },
   "venues": [
@@ -150,6 +161,7 @@ window.TownData = {
       ],
       "quests": [
         "forge_iron",
+        "forge_ore",
         "mine_survey"
       ]
     },
@@ -165,9 +177,25 @@ window.TownData = {
       ],
       "quests": [
         "market_wolves",
+        "market_pelts",
+        "market_silk",
         "docks_cargo",
         "ford_reeds"
       ]
+    },
+    {
+      "key": "greywatch_temple",
+      "site": "greywatch_temple",
+      "name": "The Quiet Chapel",
+      "tagline": "Candlelight, clean linen and a steady hand.",
+      "description": "The chapel smells of wax and herbs. Sera tends the wounded on a plain cot and does not ask how the injury happened.",
+      "services": [
+        "heal_wounds"
+      ],
+      "npcs": [
+        "sera"
+      ],
+      "quests": []
     },
     {
       "key": "old_stone_road",
@@ -192,13 +220,38 @@ window.TownData = {
       "services": [
         "camp_rest",
         "camp_cook",
-        "camp_tend"
+        "camp_tend",
+        "camp_train"
       ],
       "npcs": [],
       "quests": []
     }
   ],
   "npcs": [
+    {
+      "id": "sera",
+      "name": "Sera Holt",
+      "title": "Healer",
+      "voice": "warm",
+      "site": "greywatch_temple",
+      "greeting": "Sera wipes her hands on a clean cloth. 'Sit. Let me see the damage before you bleed on my floor.'",
+      "schedule": [
+        { "from": 0, "to": 6, "activity": "sleeping in the chapel loft", "phase": "night" },
+        { "from": 6, "to": 22, "activity": "tending the wounded", "phase": "day" }
+      ],
+      "topics": [
+        {
+          "key": "wounds",
+          "label": "Ask about your wounds",
+          "text": "'Broken bones, lost limbs and blood loss are all treatable. The price depends on how much of you needs putting back together.'"
+        },
+        {
+          "key": "chapel",
+          "label": "Ask about the chapel",
+          "text": "'We keep the door open for anyone who needs it. The candle fund is always short, but that is not your problem today.'"
+        }
+      ]
+    },
     {
       "id": "mara",
       "name": "Mara Vell",
@@ -509,6 +562,31 @@ window.TownData = {
       "readyText": "Kaldra turns the ears over, then nods. 'Good iron. Better than the thieves deserved.'"
     },
     {
+      "id": "forge_ore",
+      "site": "greywatch_blacksmith",
+      "giver": "kaldra",
+      "name": "Bar Stock for the Forge",
+      "summary": "Kaldra needs iron ore to keep the forge working.",
+      "objectives": [
+        {
+          "key": "ore",
+          "type": "item",
+          "item": "iron_ore",
+          "count": 2,
+          "label": "Bring Kaldra 2 iron ore"
+        }
+      ],
+      "rewards": {
+        "gold": 26,
+        "reputation": 1,
+        "skill": {
+          "key": "smithing",
+          "points": 6
+        }
+      },
+      "readyText": "Kaldra tests the ore against the anvil. 'This will do. Bring more when you find it.'"
+    },
+    {
       "id": "market_wolves",
       "site": "greywatch_market",
       "giver": "mira",
@@ -532,6 +610,56 @@ window.TownData = {
         }
       },
       "readyText": "Mira weighs the pelts with a practised hand. 'The road will be quieter. Here is your coin.'"
+    },
+    {
+      "id": "market_pelts",
+      "site": "greywatch_market",
+      "giver": "mira",
+      "name": "A Bundle of Pelts",
+      "summary": "Mira needs clean pelts for the winter cloak trade.",
+      "objectives": [
+        {
+          "key": "pelts",
+          "type": "item",
+          "item": "wolf_pelt",
+          "count": 2,
+          "label": "Bring Mira 2 wolf pelts"
+        }
+      ],
+      "rewards": {
+        "gold": 22,
+        "reputation": 1,
+        "skill": {
+          "key": "stewardship",
+          "points": 4
+        }
+      },
+      "readyText": "Mira runs a thumb over the pelts. 'Clean work. The cloak-makers will pay well for these.'"
+    },
+    {
+      "id": "market_silk",
+      "site": "greywatch_market",
+      "giver": "mira",
+      "name": "Spider Silk for the Looms",
+      "summary": "Mira has a buyer for marsh spider silk and no one willing to fetch it.",
+      "objectives": [
+        {
+          "key": "silk",
+          "type": "item",
+          "item": "spider_silk",
+          "count": 1,
+          "label": "Bring Mira 1 bundle of spider silk"
+        }
+      ],
+      "rewards": {
+        "gold": 18,
+        "reputation": 1,
+        "skill": {
+          "key": "stewardship",
+          "points": 3
+        }
+      },
+      "readyText": "Mira holds the silk up to the light. 'Strong as rope and light as a breath. Good.'"
     },
     {
       "id": "caravan_road",

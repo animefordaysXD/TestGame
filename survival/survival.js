@@ -252,6 +252,28 @@
         return s.fatigue;
       },
 
+      combatModifiers() {
+        const s = normalize();
+        const hungerPenalty = s.hunger < 30 ? ((30 - s.hunger) / 30) * 0.12 : 0;
+        const thirstPenalty = s.thirst < 30 ? ((30 - s.thirst) / 30) * 0.15 : 0;
+        const fatiguePenalty = s.fatigue < 40 ? ((40 - s.fatigue) / 40) * 0.18 : 0;
+        const healthy = s.hunger >= 80 && s.thirst >= 80 && s.fatigue >= 80;
+        const excellent = s.hunger >= 90 && s.thirst >= 90 && s.fatigue >= 90;
+        const attackMultiplier = clamp(1 - hungerPenalty - thirstPenalty - fatiguePenalty + (healthy ? 0.02 : 0), 0.55, 1.08);
+        const dodgeBonus = clamp((healthy ? 0.02 : 0) + (excellent ? 0.01 : 0) - thirstPenalty * 0.5 - fatiguePenalty * 0.8, -0.25, 0.04);
+        const movePenalty = clamp(fatiguePenalty * 0.8 + thirstPenalty * 0.4, 0, 0.5);
+        const label = s.fatigue < 20 ? "Exhausted"
+          : s.thirst < 20 ? "Parched"
+            : s.hunger < 20 ? "Starving"
+              : healthy ? "Well fed" : "Steady";
+        return {
+          attackMultiplier: Math.round(attackMultiplier * 1000) / 1000,
+          dodgeBonus: Math.round(dodgeBonus * 1000) / 1000,
+          movePenalty: Math.round(movePenalty * 1000) / 1000,
+          hungerPenalty, thirstPenalty, fatiguePenalty, healthy, excellent, label
+        };
+      },
+
       values() {
         const s = normalize();
         return {

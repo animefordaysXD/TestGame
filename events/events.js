@@ -110,6 +110,15 @@
       return true;
     };
 
+    const eventWeight = (event, s) => {
+      const base = Math.max(0, num(event.weight, 1));
+      if (!base) return 0;
+      const recent = new Set(s.history.slice(-10));
+      if (recent.has(event.id)) return base * 0.25;
+      if (s.history.includes(event.id)) return base * 0.6;
+      return base;
+    };
+
     const locationContext = () => {
       const state = engine.state.modules.locations || {};
       const loc = state.currentId && state.locations ? state.locations[state.currentId] : null;
@@ -211,6 +220,8 @@
     const trigger = (options = {}) => {
       const s = normalise();
       if (s.active) return false;
+      const combatState = engine.state.modules.combat;
+      if (combatState && combatState.active === true) return false;
       s.source = text(options.source) || "location";
       const context = options.context && typeof options.context === "object" ? options.context : {};
       let candidates;
@@ -223,11 +234,13 @@
         candidates = EVENTS.filter((event) => conditionOk(event, context, s));
       }
       if (!candidates.length) return false;
-      const total = candidates.reduce((sum, event) => sum + Math.max(0, num(event.weight, 1)), 0);
+      // Recent repeats are possible but much less likely, so common events do not crowd out
+      // the rest of the pool. `history` is newest-last.
+      const total = candidates.reduce((sum, event) => sum + eventWeight(event, s), 0);
       let roll = engine.rng.next() * total;
       let picked = candidates[candidates.length - 1];
       for (const event of candidates) {
-        roll -= Math.max(0, num(event.weight, 1));
+        roll -= eventWeight(event, s);
         if (roll < 0) { picked = event; break; }
       }
       return open(picked, context);
@@ -426,6 +439,10 @@
 
       trigger, choose, close, status,
       current: status,
+      weightFor: (eventId) => {
+        const event = EVENT_BY_ID.get(text(eventId));
+        return event ? eventWeight(event, normalise()) : 0;
+      },
       events: () => EVENTS.map((event) => ({ ...event })),
       flags: () => ({ ...normalise().flags }),
       clear() {

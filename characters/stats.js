@@ -261,6 +261,11 @@
     return Math.max(0, Math.round(Number(race.baseXp) || 0));
   }
 
+  function baseDodgeFor(raceKey) {
+    const race = raceFor(raceKey);
+    return Math.max(0, Math.round(Number(race.baseDodge) || 5));
+  }
+
   const DEFAULT_WEIGHTS = SPENDABLE.filter((def) => def.key !== "hp").map((def) => ({ key: def.key, weight: 1 }));
 
   function archetypeWeights(archetypeKey) {
@@ -484,6 +489,7 @@
     xpToNext,
     xpForKill,
     baseXpFor,
+    baseDodgeFor,
     archetypeWeights,
     allocatePoints,
     allocateLevelPoints,

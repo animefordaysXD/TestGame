@@ -35,11 +35,34 @@
 
     const S = () => engine.state.modules.trade;   // never cache: load() replaces state
     const main = () => engine.modules.get("mainCharacter");
+    const itemsModule = () => engine.modules.get("items");
     const catalogue = () => global.EquipmentData && Array.isArray(global.EquipmentData.items) ? global.EquipmentData.items : [];
   const itemCatalogue = () => global.ItemsData && Array.isArray(global.ItemsData.items) ? global.ItemsData.items : [];
     const rarities = () => global.EquipmentData && Array.isArray(global.EquipmentData.rarities)
       ? global.EquipmentData.rarities.map((entry) => entry.key)
       : Object.keys(PRICES);
+
+    const siteKey = () => {
+      const locState = engine.state.modules.locations || {};
+      const map = engine.modules.get("map");
+      const site = map && typeof map.siteForLocation === "function" ? map.siteForLocation(locState.currentId) : null;
+      return site ? text(site.key) : "";
+    };
+
+    const siteMultiplier = () => {
+      const table = D.siteSellMultipliers && typeof D.siteSellMultipliers === "object" ? D.siteSellMultipliers : {};
+      const fallback = Number(SETTINGS.defaultSiteSellMultiplier);
+      return Math.max(0.25, Math.min(2, Number(table[siteKey()]) || (Number.isFinite(fallback) ? fallback : 1)));
+    };
+
+    const itemDef = (key) => itemCatalogue().find((item) => item && item.key === key) || null;
+
+    const materialPriceFor = (key, level = 1) => {
+      const def = itemDef(text(key));
+      if (!def) return 0;
+      const base = Math.max(1, int(def.price, 1));
+      return Math.max(1, Math.round(base * SELL_MULTIPLIER * (0.8 + Math.max(1, level) * LEVEL_BONUS) * siteMultiplier()));
+    };
 
     const defaults = () => ({
       active: false,
@@ -136,6 +159,20 @@
           description: item.description || ""
         });
       }
+      const tameGoods = itemCatalogue().filter((item) => item && ["bait", "meat", "survival_knife"].includes(item.key));
+      for (const item of tameGoods) {
+        chosen.push({
+          id: `consumable_${item.key}`,
+          kind: "consumable",
+          key: item.key,
+          itemKind: item.kind,
+          name: item.name,
+          price: Math.max(1, int(item.price, 3)),
+          heal: 0,
+          damage: 0,
+          description: item.description || ""
+        });
+      }
       return chosen;
     };
 
@@ -217,6 +254,32 @@
       return { ok: true, price };
     };
 
+    const sellMaterial = (key, amount = 1, depth = 0) => {
+      const s = normalize();
+      if (!s.active || !s.npc) return { ok: false, reason: "closed" };
+      const itemKey = text(key);
+      const def = itemDef(itemKey);
+      const bag = itemsModule();
+      if (!def || !bag || typeof bag.count !== "function" || typeof bag.consume !== "function")
+        return { ok: false, reason: "missing" };
+      const have = bag.count(itemKey);
+      const quantity = Math.min(Math.max(1, int(amount, 1)), have);
+      if (quantity <= 0) return { ok: false, reason: "none", key: itemKey };
+      const unit = materialPriceFor(itemKey, s.npc.level);
+      const price = Math.max(1, unit * quantity);
+      const character = main();
+      bag.consume(itemKey, quantity, depth);
+      if (character) character.addGold(price, `sold ${quantity} ${def.name} to ${s.npc.name}`, depth);
+      s.lastResult = { action: "sell", name: `${quantity} ${def.name}`, price, npcId: s.npc.id, material: itemKey, quantity };
+      s.updatedAtTick = engine.now.tick;
+      engine.fire({
+        type: "trade:sold",
+        text: `${s.npc.name} buys ${quantity} ${def.name} for ${price} gold.`,
+        data: { ...s.lastResult, gold: character && character.gold ? character.gold() : null }
+      }, depth);
+      return { ok: true, price, quantity, key: itemKey };
+    };
+
     const close = (depth = 0) => {
       const s = normalize();
       if (!s.active) return null;
@@ -251,6 +314,7 @@
       open,
       buy,
       sell,
+      sellMaterial,
       close,
       active: () => normalize().active === true,
       current: () => {
@@ -258,6 +322,9 @@
         return s.active ? { npc: { ...s.npc }, offers: s.offers.map((offer) => ({ ...offer })), lastResult: s.lastResult } : null;
       },
       sellPriceFor: (rarity) => sellPriceFor(text(rarity) || "common", 1),
+      materialPriceFor: (key) => materialPriceFor(text(key), 1),
+      materialPriceForLevel: (key, level) => materialPriceFor(text(key), level),
+      siteMultiplier,
       status() {
         const s = normalize();
         return {

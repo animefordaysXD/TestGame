@@ -6,6 +6,7 @@
 (function (global) {
   "use strict";
   const D = global.TownData;
+  const B = global.CharacterBody;
 
   if (!D || !Array.isArray(D.venues) || !D.venues.length)
     throw new Error("town/data.js must define TownData.venues");
@@ -35,7 +36,7 @@
 
   const SERVICES = D.services && typeof D.services === "object" ? D.services : {};
   const SERVICE_ORDER = ["rent_room", "sleep", "look_for_trouble", "camp_rest", "camp_cook", "camp_tend"];
-  const QUEST_TYPES = new Set(["kill", "visit", "talk"]);
+  const QUEST_TYPES = new Set(["kill", "visit", "talk", "item"]);
 
   const VENUES = D.venues
     .filter((venue) => venue && text(venue.site))
@@ -90,6 +91,7 @@
         site: text(objective.site),
         npc: text(objective.npc),
         topic: text(objective.topic),
+        item: text(objective.item),
         race: text(objective.race),
         count: Math.max(1, int(objective.count, 1)),
         label: text(objective.label) || text(objective.key)
@@ -143,6 +145,7 @@
     const S = () => engine.state.modules.town;   // never cache: load() replaces the state
     const main = () => engine.modules.get("mainCharacter");
     const survivalModule = () => engine.modules.get("survival");
+    const itemsModule = () => engine.modules.get("items");
     const characters = () => engine.state.modules.characters || { temp: {}, named: {} };
     const mapModule = () => engine.modules.get("map");
     const locationState = () => engine.state.modules.locations || {};
@@ -242,6 +245,8 @@
     };
 
     const factionValue = (key) => {
+      const factions = engine.modules.get("factions");
+      if (factions && typeof factions.value === "function") return factions.value(key);
       const s = normalize();
       const value = Number(s.factions[text(key)]);
       return Number.isFinite(value) ? clamp(Math.round(value), -100, 100) : 0;
@@ -249,12 +254,26 @@
 
     const factionForSite = (siteKey) => SITE_FACTION[text(siteKey)] || "town";
 
-    const factionView = () => FACTIONS.map((faction) => {
-      const value = factionValue(faction.key);
-      return { ...faction, value, band: factionLabel(value) };
-    });
+    const factionView = () => {
+      const factions = engine.modules.get("factions");
+      if (factions && typeof factions.view === "function") {
+        const view = factions.view();
+        if (Array.isArray(view) && view.length) return view.map((faction) => ({
+          ...faction,
+          band: faction.band && typeof faction.band === "object" ? faction.band.label : faction.band
+        }));
+      }
+      return FACTIONS.map((faction) => {
+        const value = factionValue(faction.key);
+        return { ...faction, value, band: factionLabel(value) };
+      });
+    };
 
     const adjustFaction = (key, amount, reason = "", depth = 0) => {
+      const factions = engine.modules.get("factions");
+      if (factions && typeof factions.adjust === "function") {
+        return factions.adjust(key, amount, reason, depth);
+      }
       const faction = FACTION_BY_KEY.get(text(key));
       if (!faction) return null;
       const s = normalize();
@@ -346,7 +365,7 @@
     const publicService = (id) => {
       const service = SERVICES[id];
       if (!service) return null;
-      const price = id === "rent_room" ? Math.max(0, int(service.priceGold, ROOM_PRICE)) : 0;
+      const price = id === "rent_room" ? Math.max(0, int(service.priceGold, ROOM_PRICE)) : Math.max(0, int(service.priceGold, 0));
       return {
         id,
         label: text(service.label) || id,
@@ -385,8 +404,15 @@
       const state = s.quests[quest.id];
       const status = state ? state.status : "available";
       const progress = state && state.progress ? state.progress : {};
+      const bag = itemsModule();
       const objectives = quest.objectives.map((objective) => {
-        const count = clamp(int(progress[objective.key], 0), 0, objective.count);
+        let count;
+        if (objective.type === "item") {
+          const have = bag && typeof bag.count === "function" ? bag.count(objective.item) : 0;
+          count = clamp(int(have, 0), 0, objective.count);
+        } else {
+          count = clamp(int(progress[objective.key], 0), 0, objective.count);
+        }
         return { ...objective, value: count, done: count >= objective.count };
       });
       return {
@@ -466,6 +492,33 @@
             ? `${quest.name} is ready to turn in at ${venueFor(quest.site) ? venueFor(quest.site).name : quest.site}.`
             : `${quest.name}: ${view.progressText}`,
           data: { questId: quest.id, name: quest.name, site: quest.site, ready, objectives: view.objectives, progressText: view.progressText }
+        }, depth);
+      }
+      return changed;
+    };
+
+    // Item objectives are checked against the live inventory, so picking up the last pelt
+    // can make a quest ready without a separate turn-in event.
+    const evaluateItemQuests = (depth = 0) => {
+      const s = normalize();
+      const bag = itemsModule();
+      if (!bag || typeof bag.count !== "function") return [];
+      const changed = [];
+      for (const [id, state] of Object.entries(s.quests)) {
+        if (state.status !== "active") continue;
+        const quest = QUEST_BY_ID.get(id);
+        if (!quest || !quest.objectives.some((objective) => objective.type === "item")) continue;
+        const view = questView(quest, s);
+        if (!view.objectives.every((objective) => objective.done)) continue;
+        state.status = "ready";
+        state.readyAtTick = engine.now.tick;
+        state.readyAt = engine.now.text;
+        s.updatedAtTick = engine.now.tick;
+        changed.push({ quest, view, ready: true });
+        engine.fire({
+          type: "quest:ready",
+          text: `${quest.name} is ready to turn in at ${venueFor(quest.site) ? venueFor(quest.site).name : quest.site}.`,
+          data: { questId: quest.id, name: quest.name, site: quest.site, ready: true, objectives: view.objectives, progressText: view.progressText }
         }, depth);
       }
       return changed;
@@ -563,6 +616,7 @@
         text: `Quest accepted: ${quest.name}.`,
         data: { questId: quest.id, name: quest.name, site: quest.site, summary: quest.summary, objectives: view.objectives }
       }, depth);
+      evaluateItemQuests(depth + 1);
       return view;
     };
 
@@ -581,6 +635,10 @@
       const factionAmount = rewards.faction && Number.isFinite(Number(rewards.faction.amount))
         ? int(rewards.faction.amount, 1) : 1;
       adjustFaction(factionKey, factionAmount, `quest: ${quest.name}`, depth);
+      const factionModule = engine.modules.get("factions");
+      if (factionModule && typeof factionModule.adjustLocation === "function") {
+        factionModule.adjustLocation(quest.site, 2, `quest: ${quest.name}`, depth);
+      }
       if (quest.giver) adjustNpcRelation(quest.giver, 2, `quest: ${quest.name}`, depth);
     };
 
@@ -590,7 +648,21 @@
       if (currentSiteKey() !== quest.site) return null;
       const s = normalize();
       const state = s.quests[quest.id];
-      if (!state || state.status !== "ready") return state ? questView(quest, s) : null;
+      if (!state) return null;
+      if (state.status === "active") evaluateItemQuests(depth + 1);
+      if (state.status !== "ready") return questView(quest, s);
+      const bag = itemsModule();
+      const itemObjectives = quest.objectives.filter((objective) => objective.type === "item");
+      for (const objective of itemObjectives) {
+        const have = bag && typeof bag.count === "function" ? bag.count(objective.item) : 0;
+        if (have < objective.count) {
+          emitMessage(`You need ${objective.count} ${objective.item} to finish this job.`, depth, "warn");
+          return questView(quest, s);
+        }
+      }
+      for (const objective of itemObjectives) {
+        if (bag && typeof bag.consume === "function") bag.consume(objective.item, objective.count, depth);
+      }
       state.status = "done";
       state.completedAtTick = engine.now.tick;
       state.completedAt = engine.now.text;
@@ -693,6 +765,32 @@
         return { ok: true, before, after: engine.now.text };
       }
 
+      if (id === "heal_wounds") {
+        const state = (engine.state.modules.mainCharacter || {}).character;
+        if (!state) return { ok: false, reason: "no_character" };
+        const body = B && B.summary ? B.summary(state.body) : null;
+        const missingHp = Math.max(0, state.stats.hpMax - state.stats.hpCurrent);
+        const missingParts = body ? body.missing.length : 0;
+        const bloodLoss = body ? body.bloodLoss : 0;
+        const price = Math.max(0, Math.ceil(missingHp / 4) + missingParts * 15 + Math.ceil(bloodLoss / 2));
+        if (!missingHp && !missingParts && !bloodLoss) {
+          emitMessage("Sera looks you over. 'You are already whole. Keep it that way.'", depth);
+          return { ok: false, reason: "healthy" };
+        }
+        if (!character || !character.spendGold(price, `healing at ${venue.name}`, depth)) {
+          emitMessage(`You need ${price} gold for treatment.`, depth, "warn");
+          return { ok: false, reason: "gold", price };
+        }
+        character.healWounds(depth + 1);
+        s.updatedAtTick = engine.now.tick;
+        engine.fire({
+          type: "town:healed",
+          text: `Sera cleans, stitches and restores what she can. You pay ${price} gold.`,
+          data: { site: venue.site, price, missingHp, missingParts, bloodLoss }
+        }, depth);
+        return { ok: true, price };
+      }
+
       if (id === "camp_rest") {
         const tick = Math.max(1, int(engine.now.tickMinutes, 10));
         engine.step(Math.max(1, Math.ceil(60 / tick)));
@@ -723,6 +821,19 @@
         engine.step(Math.max(1, Math.ceil(60 / tick)));
         engine.fire({ type: "town:camp", text: "You clean and bind your wounds by the fire.", data: { site: venue.site, kind: "tend" } }, depth);
         return { ok: true, kind: "tend" };
+      }
+
+      if (id === "camp_train") {
+        const price = Math.max(0, int(SERVICES.camp_train.priceGold, 15));
+        if (!character || !character.spendGold(price, `animal handling training at ${venue.name}`, depth)) {
+          emitMessage(`You need ${price} gold for training.`, depth, "warn");
+          return { ok: false, reason: "gold", price };
+        }
+        character.trainSkill("animal_handling", 2, `training at ${venue.name}`, depth);
+        const tick = Math.max(1, int(engine.now.tickMinutes, 10));
+        engine.step(Math.max(1, Math.ceil(60 / tick)));
+        engine.fire({ type: "town:camp", text: "You spend an hour learning how beasts move and when they yield.", data: { site: venue.site, kind: "train" } }, depth);
+        return { ok: true, kind: "train", price };
       }
 
       if (id === "look_for_trouble") {
@@ -757,6 +868,7 @@
           adjustNpcRelation(npcId, int(data.delta, 0), "conversation", e.depth + 1);
         });
         engine.on("event:character:tempCleared", (e) => clearSpawns((e.data && e.data.ids) || []));
+        engine.on("event:items:changed", (e) => evaluateItemQuests(e.depth + 1));
         engine.on("event:combat:ended", (e) => {
           const data = e.data || {};
           if (data.winnerId !== "main" || !data.loserId) return;
@@ -775,6 +887,7 @@
             s.lastDialogue = null;
           }
           if (site) advance({ type: "visit", site }, e.depth + 1);
+          evaluateItemQuests(e.depth + 1);
         });
       },
 
@@ -789,17 +902,30 @@
         const npc = NPC_BY_ID.get(text(npcId));
         if (!npc) return null;
         const venue = venueFor(npc.site);
+        const activity = npcActivity(npc.id);
+        const behavior = global.CharacterBehavior;
+        const weights = behavior && typeof behavior.weightsFor === "function"
+          ? behavior.weightsFor({ role: npc.title, occupation: npc.title, traits: [], behavior: {} }, null)
+          : {};
+        const factionModule = engine.modules.get("factions");
         return {
           id: npc.id,
           name: npc.name,
           title: npc.title,
           role: npc.title,
+          occupation: npc.title,
           level: 1,
           voice: npc.voice,
           greeting: npc.greeting,
           customTopics: npc.topics.map((topic) => ({ ...topic })),
+          behaviorWeights: weights,
+          factions: factionModule && typeof factionModule.publicView === "function" ? factionModule.publicView(npc.id) : [],
           relation: { value: npcRelationValue(npc.id), type: "neutral" },
-          activity: npcActivity(npc.id),
+          activity,
+          siteKey: npc.site,
+          busy: !!activity && (activity.phase === "night" || /sleep|rest|asleep|closed/.test(text(activity.activity).toLowerCase())),
+          injured: false,
+          hostile: npcRelationValue(npc.id) <= -31,
           townId: npc.id,
           allowAttack: false,
           place: venue ? venue.name : ""

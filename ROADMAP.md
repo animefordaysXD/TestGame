@@ -7,11 +7,13 @@ order. Dates are intentionally relative: phases are gated by exit criteria, not 
 
 **Current state (Dec 2026):** a working engine, a playable Greywatch loop, character creation,
 levels/ranks, items, bestiary farming, NPC memory, a content editor, and a standalone squad
-battle module. The latest pass added faction standing, NPC schedules/relations, recruitable
-town companions, camp services, a working town quest editor, and a bestiary split into beasts
-and intelligent races. The missing piece is **density**: enough events, items, contracts and
-consequences that the existing systems form a loop a player wants to repeat. Beast taming is
-designed but not implemented; see `BEAST_TAMING.md`.
+battle module. The recent passes added creature anatomy and body-part health, corpse loot and
+harvesting, profession loot, localized healing, defeat/capture/death states, a crime-and-jail
+loop, weighted NPC personalities, persistent schedules, corpse-triggered encounters, faction
+incidents, public/hidden faction standing, staged travel choices, an NPC ledger with Rival
+recognition, recruitable companions with front/back formation, and five-per-side tactical
+battles. Beast taming has a playable first slice; see `BEAST_TAMING.md`. The current focus is
+density, companion equipment, battle UI polish and deeper faction/world simulation.
 
 ---
 
@@ -34,12 +36,12 @@ A single-player, text-first medieval sandbox RPG:
 | Phase | Name | Goal | Status |
 |---|---|---|---|
 | 0 | Foundation | Engine, modules, save, editor, tests | Done |
-| 1 | War Playable | Click units, issue orders, command UI | **Now** |
+| 1 | War Playable | Click units, issue orders, command UI | Prototype |
 | 2 | The Loop | Events, items, contracts, economy, camp | In progress |
-| 3 | Character Depth | Skills, training, injuries, companions | Later |
-| 4 | Greywatch & Region | Districts, schedules, factions, regional sites | Later |
+| 3 | Character Depth | Skills, training, injuries, companions | In progress |
+| 4 | Greywatch & Region | Districts, schedules, factions, regional sites | In progress |
 | 5 | Campaign Layer | Recruit, march, supply, fight, siege | Later |
-| 6 | Living World | Off-screen simulation, faction AI, rumours | Later |
+| 6 | Living World | Off-screen simulation, faction AI, rumours | In progress (first slice) |
 | 7 | Narrative & Endgame | Main arc, choices, endings, legacy | Later |
 | 8 | Polish & 1.0 | Performance, accessibility, modding, content | Later |
 
@@ -52,22 +54,29 @@ A single-player, text-first medieval sandbox RPG:
 Delivered:
 
 - Engine v0.2 with seeded RNG, event bus, tick stepping, save/load.
-- Character stats, races, levels, ranks, XP, skills, body parts.
+- Character stats, races, levels, ranks, XP, skills, body parts and species anatomy.
 - Equipment, duels, actions, travel, locations, map, encounters.
 - Town, dialogue, trade, survival, populace, items, bestiary, progression.
 - NPC memory and per-NPC memory JSON mirrors.
 - Static map, ASCII Greywatch map, landmark interiors.
 - Content editor with strict-JSON round trips.
 - Standalone squad war module and ASCII demo.
-- 29 Node test files.
+- Corpse loot/harvesting, profession loot, localized healing, crime and jail.
+- Weighted personalities, persistent schedules, corpse encounters, faction incidents.
+- NPC ledger, companion parties, formation and five-per-side tactical battles.
+- 52 Node test files.
 
 Exit criteria: **met.** Save/load, deterministic tests and editor round trips are green.
 
 ---
 
-## Phase 1 — War Playable (now)
+## Phase 1 — War Playable (prototype)
 
 **Purpose:** make the squad battle module feel like a command game instead of a demo.
+
+**Current state:** the standalone war module supports deterministic squad battles, formations,
+morale, volleys, charges and army abilities in `war.html`, but it is not yet connected to the
+main game or the click/order command layer described below.
 
 ### Required
 
@@ -101,11 +110,19 @@ Exit criteria: **met.** Save/load, deterministic tests and editor round trips ar
 
 **Purpose:** turn the systems into a repeatable 60–90 minute loop.
 
-**Delivered so far:** 125 choice events; 22 items with materials and consumables; 11 town
-quests; camp rest/cook/tend services; faction standing; NPC schedules and relations;
-recruitable town companions; a working town quest editor; autosave/export; and a bestiary split
-into `beast` and `race` for the future taming module. Remaining Phase 2 work is density:
-more contract chains, item objectives/turn-ins, event recency, and economy tuning.
+**Delivered so far:** 125 choice events; 27 items with materials, consumables and specialist
+healing; 11 town quests plus item-turn-in quests; material selling at merchants; camp
+rest/cook/tend/train; faction standing; NPC schedules and relations; recruitable town
+companions; a working town quest editor; a choice-event editor with recency weighting;
+autosave/export; and a bestiary split into `beast` and `race`. Combat uses distance/reach,
+weapon-specific arts, movement, random combat events, per-body-part HP, blood loss,
+bleed/stun/poison, targeted shots, weapon damage types and a finite retreat budget.
+Creature-specific anatomy, per-part armor, encumbrance, survival-driven combat modifiers, mana,
+persistent corpse looting/harvesting and profession loot are in. Travel has stages and choice
+events. The party supports recruitable companions, front/back formation and five-per-side
+tactical battles. The NPC ledger records important characters and recognises Rivals. Beast
+taming has a playable first slice. Remaining Phase 2 work is density: more contract chains,
+more item sinks, economy tuning and companion equipment.
 
 **Loop shape**
 
@@ -199,17 +216,23 @@ First content pass:
 
 - Skill trees for weapons, command, survival, trade and social play.
 - Trainers in Greywatch, the guild and the war camp.
-- Injuries and treatment; scars and permanent consequences.
-- Companions with roles, morale, equipment and opinions.
+- Injuries and treatment; scars and permanent consequences. (Body-part HP, blood loss,
+  permanent injury rolls, capture/kill estimates and the chapel healer are the first slice.)
+- Companions with roles, morale, equipment and opinions. (Recruitment, party roster,
+  front/back formation, dismissal and persistence are the first slice; per-companion equipment
+  and tactical orders remain.)
 - Party inventory and encumbrance (soft limits, not spreadsheet pain).
-- Titles, reputation and faction standing with real access changes.
+- Titles, reputation and faction standing with real access changes. (Individual, faction and
+  location standing are tracked separately; faction access benefits remain.)
 - Respec/retraining at a cost, not free.
 
-**Beast taming (designed in `BEAST_TAMING.md`):** only `nature: "beast"` mobs are tameable;
-orcs, goblins and werewolves are races and use recruitment/faction play instead. The first
-slice is a calm/nonlethal combat action, an `animal_handling` skill, bait, a stable at the
-Wanderer's Camp and a companion panel. Mounts, active companion combat and dragon taming come
-later.
+**Beast taming (playable first slice in `taming/`):** only `nature: "beast"` mobs are tameable;
+orcs, goblins and werewolves are races and use recruitment/faction play instead. The slice has
+the calm action, Animal Handling, bait, bond/loyalty/morale/hunger, feeding, training, stable
+and active companions, camp training and a companion panel. The current tactical battle party
+uses recruited humanoid companions; beasts remain a separate taming roster until active beast
+combat is connected. Mounts and dragon quest-gating come later. Full design in
+`BEAST_TAMING.md`.
 
 Exit criteria: two characters of the same level can feel materially different.
 
@@ -218,8 +241,11 @@ Exit criteria: two characters of the same level can feel materially different.
 ## Phase 4 — Greywatch & Region
 
 - Greywatch districts: market square, forge row, temple, gates, docks, hovels, castle road.
-- NPC schedules: day/night, market hours, patrols, tavern crowds.
-- Factions: town council, guild, forge, market, church, outlaws, goblin warband.
+  (All authored sites exist; deeper district simulation is future.)
+- NPC schedules: day/night, market hours, patrols, tavern crowds. (Town venue schedules and
+  generated named-NPC schedules with deviations are implemented.)
+- Factions: town council, guild, forge, market, church, outlaws, goblin warband. (Player-facing
+  faction and location standing, hidden affiliations and hostile thresholds are implemented.)
 - Regional sites: Greywatch Castle, Ashen Ridge, Blackfen Marsh, Mistfall Bay, the Abandoned
   Shack, the Old Stone Road, the Whispering Wood.
 - Each region gets: identity, 2–3 local problems, 1 faction, 1 resource, 1 danger, 1 secret.
@@ -244,6 +270,10 @@ Exit criteria: a campaign can be lost or won on logistics and morale, not only d
 ---
 
 ## Phase 6 — Living World
+
+**Current first slice:** event-driven corpse encounters, named/saved NPC schedules and
+deviations, autonomous robbery/brawl/debt incidents, public/hidden faction memberships,
+independent faction and location standing, hostile arrivals and concealed hostile members.
 
 - Off-screen faction AI: patrols, raids, expansion, diplomacy.
 - NPC memory drives prices, dialogue, help, betrayal and rumours.
@@ -332,10 +362,60 @@ Every new content type must be strict JSON, loadable by the editor, validated, a
 
 ## Immediate order of work
 
-1. **War click/order controls** — selection, multi-select, orders, feedback, hotkeys, tests.
-2. **War army abilities** — battle magic, war cry, shield wall and rally, with cooldowns and buffs.
-3. **War skill-gate fields** — command/drill/logistics, locked with clear reasons.
-4. **Phase 2A events** — travel, town, camp, biome; choice/cost/consequence.
-5. **Phase 2B items** — consumables, materials, trade goods, quest items, supply sinks.
-6. **Phase 2C contracts** — three local chains, one caravan escort chain.
-7. **The 60–90 minute loop test** — play it, measure boredom and confusion, fix.
+1. **Companion equipment and battle loadouts** — give companions real carried gear instead of
+   role-default weapons; keep NPC identities and combat snapshots in sync.
+2. **Tactical battle polish** — target/range previews, clearer out-of-reach feedback, companion
+   orders and a browser playtest of a full party battle.
+3. **Travel depth** — multi-stage choice events, party participation in travel events and
+   faction-aware road encounters.
+4. **Faction/world depth** — faction-versus-faction relations, off-screen patrol/raid ticks and
+   news propagation, while keeping current player-facing standing intact.
+5. **Phase 2 density** — more contract chains, item sinks, economy tuning and faction rewards.
+6. **Editor coverage** — add sections for loot, attraction, ambush, crime, factions, world,
+   ledger, party and battle data files.
+7. **The 60–90 minute loop test** — play it, measure boredom/confusion and fix the highest-cost
+   friction.
+
+---
+
+## Recent delivery log
+
+### December 2026 — world, consequences and tactical RPG layer
+
+- Creature-specific anatomy, per-part armor, encumbrance, survival combat modifiers and mana.
+- Persistent remains, corpse loot, tool-gated harvesting and profession/named-NPC loot tables.
+- Localized body-part healing and specialist medical items.
+- Incapacitation, capture, death, Game Over, crime classification, witnesses, fines and jail.
+- Corpse attraction and periodic corpse-triggered encounters with global cooldowns.
+- Per-creature ambush, awareness and counter-ambush.
+- Weighted behavioral archetypes, context dialogue, intimidation and provocation.
+- Persistent schedules and deviations for named/saved NPCs.
+- Autonomous robbery/brawl/debt incidents.
+- Public/hidden faction memberships, faction and location standing, hostile arrivals.
+- Staged travel with choice events and quiet journeys.
+- NPC ledger with Rival/Trading Partner/Rescued recognition.
+- Recruitable companions, party roster, dismissal and front/back formation.
+- Five-per-side tactical battles with row distances, speed order, AI and body-part damage.
+- Dormant pet/summon architecture.
+- 52 Node test files, all green.
+
+---
+
+## Deferred features (documented, not implemented)
+
+- **Scamming NPCs.** The player should eventually deceive NPCs through dialogue,
+  transactions or social interactions for money or goods. It should use a fraud/theft
+  criminal classification, the crime module's separate witnessed/reported/known stages, and
+  awareness/perception.
+- **Pickpocketing NPCs.** Stealing from an NPC inventory without starting combat. Future work
+  must account for NPC awareness, player skill, detection probability, NPC reactions,
+  witnesses and criminal consequences.
+- Neither feature is in the current build. NPC loot profiles and `crime.commit("theft")` are
+  the intended hooks.
+
+## Recommended future extensions
+
+- Faction-versus-faction relationships (rival guilds, competing orders, internal political
+  conflict) and kingdom/empire diplomacy, kept separate from player-facing faction standing.
+- A named-NPC identity inspector showing discovered factions, schedule and memories.
+- More incident templates driven by occupation, faction and weighted personality.

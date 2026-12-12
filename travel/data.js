@@ -15,6 +15,13 @@
    trailing commas); put notes in this header instead. */
 window.TravelData = {
   "minutesPerCheck": 5,
+  "stages": [
+    { "key": "departure", "maxProgress": 20, "text": "You leave the last roofs behind and the road opens ahead." },
+    { "key": "countryside", "maxProgress": 45, "text": "Fields and hedgerows give way to rougher country. The party settles into the march." },
+    { "key": "midway", "maxProgress": 70, "text": "The journey is half done. The light shifts and the road narrows between taller ground." },
+    { "key": "weary", "maxProgress": 90, "text": "Hours on the road are telling. Boots are heavier and the destination is close." },
+    { "key": "approach", "maxProgress": 100, "text": "The destination comes into view. The last stretch is quiet." }
+  ],
   "chancePercent": 8,
   "chanceByBiome": {
     "grassland": 6,
@@ -76,6 +83,56 @@ window.TravelData = {
       "enabled": true,
       "text": "A trader heading the other way shares water and news before moving on.",
       "effects": [{ "stat": "hpCurrent", "delta": 5 }, { "stat": "int", "delta": 2 }]
+    },
+    {
+      "id": "abandoned_camp",
+      "name": "An abandoned camp",
+      "weight": 2,
+      "enabled": true,
+      "text": "A cold firepit and a half-collapsed tent sit just off the road.",
+      "effects": [],
+      "choices": [
+        { "key": "search", "label": "Search the camp", "text": "You find a little coin and useful scraps.", "effects": [{ "stat": "hpCurrent", "delta": 3 }] },
+        { "key": "leave", "label": "Leave it alone", "text": "You keep to the road.", "effects": [] }
+      ]
+    },
+    {
+      "id": "injured_traveler",
+      "name": "An injured traveler",
+      "weight": 2,
+      "enabled": true,
+      "text": "A traveler sits against a milestone, holding a bloodied leg.",
+      "effects": [],
+      "choices": [
+        { "key": "help", "label": "Help them", "text": "You bind the wound. They thank you and share what they know.", "effects": [{ "stat": "hpCurrent", "delta": 2 }, { "stat": "int", "delta": 2 }] },
+        { "key": "question", "label": "Question them", "text": "They tell you what they saw before you move on.", "effects": [{ "stat": "int", "delta": 3 }] },
+        { "key": "pass", "label": "Pass by", "text": "You leave them to the road.", "effects": [] }
+      ]
+    },
+    {
+      "id": "suspicious_group",
+      "name": "A suspicious group",
+      "weight": 2,
+      "enabled": true,
+      "text": "Three armed figures watch from the treeline, making no effort to hide.",
+      "effects": [],
+      "choices": [
+        { "key": "avoid", "label": "Take the long way around", "text": "You lose time but avoid a fight.", "effects": [{ "stat": "hpCurrent", "delta": -2 }] },
+        { "key": "ready", "label": "Prepare for an ambush", "text": "You make it clear you are ready. They fade back into the trees.", "effects": [] },
+        { "key": "approach", "label": "Approach them", "text": "They demand a toll. You pay and move on.", "effects": [{ "stat": "hpCurrent", "delta": -1 }] }
+      ]
+    },
+    {
+      "id": "merchant_caravan",
+      "name": "A merchant caravan",
+      "weight": 1,
+      "enabled": true,
+      "text": "A small caravan has stopped to water its animals.",
+      "effects": [],
+      "choices": [
+        { "key": "talk", "label": "Talk with the merchants", "text": "They share news and a little food.", "effects": [{ "stat": "hpCurrent", "delta": 3 }, { "stat": "int", "delta": 1 }] },
+        { "key": "continue", "label": "Keep moving", "text": "You nod and continue.", "effects": [] }
+      ]
     }
   ]
 };

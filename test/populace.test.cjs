@@ -55,6 +55,10 @@ async function visit(key) {
   assert.ok(PopulaceData.sites.greywatch_village, "the village has a populace table");
   assert.ok(PopulaceData.sites.old_stone_road, "the old road has a populace table");
   assert.ok(PopulaceData.sites.whispering_wood, "the wood has a populace table");
+for (const key of ["greywatch_docks", "wanderers_camp", "old_watchtower", "reedwater_ford", "salt_mine", "greywatch_temple", "greywatch_backstreets", "greywatch_market", "greywatch_blacksmith", "greywatch_castle"]) {
+  assert.ok(PopulaceData.sites[key], `${key} has a populace table`);
+  assert.ok(PopulaceData.sites[key].roles.length >= 2, `${key} has local roles`);
+}
 
   const villageId = await visit("greywatch_village");
   const villagers = peopleAt(villageId);

@@ -1,7 +1,7 @@
 /* Event content. Each event has one or more choices, optional requirements and checks,
    and outcomes that apply through the normal character/item/gold/reputation APIs.
    125 events ship in this batch across travel, forest, road, town, marsh, camp and aftermath.
-   Keep this file strict JSON inside window.EventData. */
+   Keep this file strict JSON inside window.EventData.    Edited by editor.html. */
 window.EventData = {
   "settings": {
     "locationChancePercent": 26,

@@ -12,19 +12,26 @@ window.ItemsData = {
       "key": "bandage",
       "name": "Linen Bandage",
       "kind": "heal",
-      "heal": 25,
+      "heal": 10,
+      "partHeal": 25,
+      "parts": ["*"],
+      "stopsBleeding": true,
+      "blood": 8,
       "price": 8,
       "battle": true,
-      "description": "Stops the bleeding and restores 25 HP."
+      "description": "Wraps one wound, restoring 25 HP to a chosen body part and stopping bleeding."
     },
     {
       "key": "healing_draught",
       "name": "Healing Draught",
       "kind": "heal",
-      "heal": 60,
+      "heal": 15,
+      "partHeal": 60,
+      "parts": ["*"],
+      "stopsBleeding": false,
       "price": 22,
       "battle": true,
-      "description": "A bitter green tonic. Restores 60 HP."
+      "description": "A bitter green tonic. Restores 60 HP to one chosen body part."
     },
     {
       "key": "fire_bomb",
@@ -55,19 +62,51 @@ window.ItemsData = {
       "key": "herb_poultice",
       "name": "Herb Poultice",
       "kind": "heal",
-      "heal": 15,
+      "heal": 5,
+      "partHeal": 15,
+      "parts": ["*"],
+      "stopsBleeding": true,
+      "blood": 4,
       "price": 5,
       "battle": true,
-      "description": "Crushed silverleaf and clean cloth. Restores 15 HP."
+      "description": "Crushed silverleaf and clean cloth. Restores 15 HP to a chosen part and stops bleeding."
     },
     {
       "key": "moonwater",
       "name": "Moonwater",
       "kind": "heal",
-      "heal": 35,
+      "heal": 10,
+      "partHeal": 35,
+      "parts": ["*"],
+      "stopsBleeding": false,
       "price": 15,
       "battle": true,
-      "description": "Cold water caught under a full moon. Restores 35 HP."
+      "description": "Cold water caught under a full moon. Restores 35 HP to one chosen body part."
+    },
+    {
+      "key": "splint",
+      "name": "Wooden Splint",
+      "kind": "heal",
+      "heal": 0,
+      "partHeal": 20,
+      "parts": ["leftLeg", "rightLeg", "leftArm", "rightArm"],
+      "stopsBleeding": false,
+      "price": 10,
+      "battle": true,
+      "description": "Straight wood and linen strips. Restores 20 HP to an arm or leg."
+    },
+    {
+      "key": "medicine_kit",
+      "name": "Field Medicine Kit",
+      "kind": "heal",
+      "heal": 20,
+      "partHeal": 45,
+      "parts": ["*"],
+      "stopsBleeding": true,
+      "blood": 15,
+      "price": 35,
+      "battle": false,
+      "description": "Needles, thread, splints and clean dressings. Restores 45 HP to a chosen part, closes bleeding and restores blood."
     },
     {
       "key": "throwing_knife",
@@ -144,12 +183,36 @@ window.ItemsData = {
       "description": "A sack of grey salt. Useful for preserving food and worth a few coins."
     },
     {
+      "key": "survival_knife",
+      "name": "Survival Knife",
+      "kind": "tool",
+      "price": 8,
+      "battle": false,
+      "description": "A short, sturdy knife for skinning, gutting and cutting snares."
+    },
+    {
       "key": "bear_pelt",
       "name": "Bear Pelt",
       "kind": "material",
       "price": 18,
       "battle": false,
       "description": "A heavy brown pelt, thick enough for winter cloaks."
+    },
+    {
+      "key": "bait",
+      "name": "Bait",
+      "kind": "material",
+      "price": 3,
+      "battle": false,
+      "description": "Strips of dried meat and strong-smelling fat. Beasts notice it."
+    },
+    {
+      "key": "meat",
+      "name": "Raw Meat",
+      "kind": "material",
+      "price": 4,
+      "battle": false,
+      "description": "Fresh meat wrapped in a leaf. A tamed beast will eat it."
     },
     {
       "key": "boar_tusk",

@@ -206,6 +206,42 @@
   .duel-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px; }
   .duel-head h2 { margin: 0; font: 600 1.25rem/1.2 Georgia, serif; color: #eadcc4; }
   .duel-head p { margin: 0; color: var(--muted); font-size: .78rem; }
+  .duel-stage { display: flex; align-items: flex-end; justify-content: center; gap: 22px; min-height: 118px; padding: 8px 0 2px; border-bottom: 1px solid var(--line-soft); margin-bottom: 10px; transition: gap .2s ease; }
+  .duel-doll { width: 74px; height: 104px; color: #7fa8c9; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .duel-doll.enemy { color: #c49090; transform: scaleX(-1); }
+  .duel-doll.beast { color: #c9a06a; width: 96px; }
+  .duel-doll svg { width: 100%; height: 100%; display: block; }
+  .duel-distance { align-self: center; text-align: center; color: var(--bronze); min-width: 46px; }
+  .duel-distance span { display: block; font: 600 1.3rem/1 Georgia, serif; }
+  .duel-distance small { display: block; color: var(--dim); font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; }
+  .duel-range-hint { margin: 0 0 8px; color: var(--dim); font-size: .74rem; text-align: center; }
+  .duel-range-track { display: flex; gap: 4px; justify-content: center; align-items: flex-end; margin: 2px 0 2px; }
+  .duel-range-track .cell { flex: 0 0 auto; text-align: center; color: var(--dim); font: 600 .72rem/1 "Consolas", monospace; letter-spacing: -.06em; }
+  .duel-range-track .cell .u { display: block; color: #4c4031; font-size: .9rem; letter-spacing: -.08em; }
+  .duel-range-track .cell.reach .u { color: #7fa8c9; }
+  .duel-range-track .cell.current .u { color: var(--gold); text-shadow: 0 0 8px rgba(200, 160, 70, .7); }
+  .duel-range-track .cell.current .n { color: var(--gold); }
+  .duel-range-track .cell .n { display: block; color: var(--dim); font-size: .64rem; margin-bottom: 1px; }
+  .duel-retreats { display: flex; justify-content: center; gap: 6px; margin: 0 0 6px; color: var(--dim); font-size: .68rem; }
+  .duel-retreats .pip { color: #4c4031; font: 700 .9rem/1 "Consolas", monospace; letter-spacing: -.08em; }
+  .duel-retreats .pip.on { color: #c9a06a; }
+  .duel-body-targets { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 0 0 10px; }
+  .duel-body-targets button { border: 1px solid var(--line); background: #1a1510; color: var(--muted); padding: 4px 6px; font-size: .66rem; border-radius: 3px; cursor: pointer; }
+  .duel-body-targets button .hp { display: block; color: var(--dim); font-size: .6rem; }
+  .duel-body-targets button.on { border-color: var(--gold); color: #f0e3ca; }
+  .duel-body-targets button.lost { opacity: .45; text-decoration: line-through; }
+  .duel-blood { height: 6px; border-radius: 4px; background: #211a13; border: 1px solid var(--line-soft); margin-top: 6px; overflow: hidden; }
+  .duel-blood i { display: block; height: 100%; background: linear-gradient(90deg, #7a2f2f, #c96b6b); transition: width .2s ease; }
+  .duel-blood-text { margin: 3px 0 0; color: #b48d8d; font-size: .66rem; }
+  .duel-statuses { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .duel-statuses .chip { border: 1px solid var(--line); border-radius: 9px; padding: 1px 6px; font-size: .6rem; color: var(--muted); }
+  .duel-statuses .chip.bleed { border-color: #7a3d3d; color: #d9a0a0; }
+  .duel-statuses .chip.stun { border-color: #7a6a3d; color: #e0c98a; }
+  .duel-statuses .chip.poison { border-color: #4f6b3d; color: #b7d19a; }
+  .duel-part-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+  .duel-part-chips span { font-size: .58rem; color: var(--dim); border: 1px solid var(--line-soft); border-radius: 2px; padding: 1px 4px; }
+  .duel-part-chips span.lost { color: #d9a0a0; border-color: #61302e; text-decoration: line-through; }
+  .duel-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 14px 0 8px; }
   .duel-arena { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
   .duel-fighter { border: 1px solid var(--line); border-radius: 4px; padding: 10px; background: rgba(23, 19, 15, .8); }
   .duel-fighter h3 { margin: 0; font-size: .92rem; color: #eadcc4; }
@@ -219,6 +255,7 @@
   .duel-moves button { border: 1px solid var(--line); border-radius: 4px; background: #1d1711; color: #eadcc4; padding: 10px 5px; font: 600 .76rem/1.2 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
   .duel-moves button:hover:not(:disabled) { border-color: var(--bronze); background: #241c14; }
   .duel-moves button:disabled { opacity: .38; cursor: default; }
+  .duel-moves button.calm { border-color: #4f6b3d; color: #cfe3b4; }
   .duel-status { min-height: 1.3em; margin: 4px 0 8px; color: var(--bronze); font-size: .8rem; }
   .duel-log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); max-height: 190px; overflow: auto; }
   .duel-log li { padding: 5px 0; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: .8rem; }
@@ -306,6 +343,12 @@
   .need { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); }
   .need-bar { height: 6px; border-radius: 3px; background: #211a13; border: 1px solid var(--line-soft); overflow: hidden; }
   .need-bar i { display: block; height: 100%; width: 100%; background: #b08a4f; transition: width .2s ease; }
+  .blood-line { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: .74rem; color: var(--muted); }
+  .blood-line .need-bar i { background: linear-gradient(90deg, #7a2f2f, #c96b6b); }
+  .body-parts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .body-parts span { font-size: .62rem; color: var(--dim); border: 1px solid var(--line-soft); border-radius: 2px; padding: 2px 5px; }
+  .body-parts span.lost { color: #d9a0a0; border-color: #61302e; text-decoration: line-through; }
+  .body-parts span.wounded { color: #e0c98a; }
   #needThirstBar { background: #6f95b0; }
   #needFatigueBar { background: #8f7aa8; }
   .need b { text-align: right; color: var(--parchment); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -324,16 +367,28 @@
   .faction-list .standing { font-size: .72rem; color: var(--bronze); white-space: nowrap; }
   .faction-list .standing.negative { color: #d9a0a0; }
   .companion-list .empty { color: var(--dim); font-size: .74rem; }
-  .people-list { list-style: none; margin: 8px 0 0; padding: 0; }
-  .people-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 9px 0; }
+  .people-list { list-style: none; margin: 8px 0 0; padding: 0; }  .people-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border-top: 1px solid var(--line-soft); padding: 9px 0; }
   .people-list li:first-child { border-top: 0; }
   .person-name { color: #eadcc4; font-weight: 500; font-size: .88rem; }
   .person-sub { color: var(--dim); font-size: .7rem; margin-top: 2px; }
   .person-hostile .person-name { color: #d9a0a0; }
   .people-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
   .people-actions button { font-size: .7rem; padding: 5px 8px; }
+  .remains-panel .state-dead { color: #d9a0a0; }
+  .remains-panel .state-incapacitated { color: #e0c98a; }
+  .remains-panel .state-captured { color: #b7d19a; }
 
   .story-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow: auto; background: rgba(5, 4, 3, .8); backdrop-filter: blur(2px); }
+  #jailOverlay { z-index: 70; }
+  #incidentOverlay { z-index: 65; }
+  #gameOverOverlay { z-index: 80; }
+  .battle-field { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: start; margin: 10px 0; }
+  .battle-side { display: flex; flex-direction: column; gap: 6px; }
+  .battle-side .fighter { border: 1px solid var(--line-soft); border-radius: 5px; padding: 6px 8px; background: rgba(255,255,255,.03); }
+  .battle-side .fighter.down { opacity: .45; text-decoration: line-through; }
+  .battle-side .fighter.active { border-color: #b08a4f; box-shadow: 0 0 0 1px rgba(176,138,79,.35) inset; }
+  .battle-side .fighter small { display: block; color: var(--muted, #9b8b74); }
+  .battle-vs { align-self: center; font: 600 1.1rem Georgia, serif; color: #b08a4f; }
   body.modal-open { overflow: hidden; }
   .story-modal { width: min(640px, 100%); border: 1px solid #5a4428; border-radius: 6px; background: radial-gradient(600px 220px at 50% -10%, rgba(176, 138, 79, .16), transparent), #14100c; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); padding: 18px; }
   .story-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px; }
@@ -356,6 +411,7 @@
   .trade-list small { display: block; color: var(--dim); font-size: .68rem; margin-top: 1px; }
   .price { color: var(--bronze); font-size: .74rem; white-space: nowrap; }
   .trade-list button { font-size: .68rem; padding: 4px 7px; }
+  #tradeMaterials li { grid-template-columns: 1fr auto auto auto; }
   @media (max-width: 640px) { .trade-grid { grid-template-columns: 1fr; } }
 
   /* ---------- choice events ---------- */
@@ -935,7 +991,8 @@
       <span>HP <strong id="hudHp">—</strong></span>
       <span>STR <strong id="hudStr">—</strong></span>
       <span>DEX <strong id="hudDex">—</strong></span>
-      <span>Armor <strong id="hudArmor">—</strong></span>
+      <span>Armor <strong id="hudArmor">-</strong></span>
+      <span>Mana <strong id="hudMana">-</strong></span>
       <span>Gold <strong id="hudGold">—</strong></span>
     </div>
     <div class="hud-actions">
@@ -984,6 +1041,14 @@
         <button id="eatButton">Eat <small id="rationCount"></small></button>
         <button id="drinkButton">Drink <small id="waterCount"></small></button>
       </div>
+
+      <div class="section-rule"><span>Body</span></div>
+      <div class="blood-line">
+        <span>Blood</span>
+        <div class="need-bar"><i id="bloodBar"></i></div>
+        <b id="bloodVal">100</b>
+      </div>
+      <div class="body-parts" id="charBodyParts"></div>
 
       <div class="section-rule"><span>Companions</span></div>
       <ul class="companion-list" id="companionList"></ul>
@@ -1038,10 +1103,18 @@
         <ul class="enemy-list" id="enemyList"></ul>
       </div>
 
+      <div id="remainsPanel" class="people-panel remains-panel hidden">
+        <div class="people-head"><h3>Remains</h3><span id="remainsCount"></span></div>
+        <ul class="people-list" id="remainsList"></ul>
+        <p class="muted small" id="remainsHint"></p>
+      </div>
+
       <div id="travelPanel" class="travel-panel hidden">
         <div class="route-main"><strong id="travelLabel">Travel</strong><span id="travelNumbers"></span></div>
         <div class="travel-bar"><i id="travelFill"></i></div>
         <p class="muted small" id="travelText"></p>
+        <p class="small" id="travelStage"></p>
+        <div class="bar" id="travelOptions"></div>
         <div class="bar"><button id="travelContinue">Continue</button><button id="travelCancel" class="danger">Turn back</button></div>
       </div>
 
@@ -1066,6 +1139,12 @@
 
       <div class="section-rule"><span>Known places</span></div>
       <ul class="known-list" id="knownPlaces"></ul>
+      <div class="section-rule"><span>Party</span></div>
+      <ul class="known-list" id="partyList"></ul>
+      <p class="muted small" id="partyHint"></p>
+      <div class="section-rule"><span>Ledger</span></div>
+      <ul class="known-list" id="ledgerList"></ul>
+      <p class="muted small" id="ledgerHint"></p>
       </div>
     </aside>
 
@@ -1083,14 +1162,27 @@
   <div class="duel-modal">
     <div class="duel-head">
       <div><h2 id="duelTitle">Duel</h2><p id="duelSub"></p></div>
-      <p>Moves 1-5</p>
+      <p>Choose a move</p>
     </div>
+    <div class="duel-stage" id="duelStage">
+      <div class="duel-doll player" id="duelPlayerDoll" aria-hidden="true"></div>
+      <div class="duel-distance"><span id="duelDistanceLabel">3</span><small>paces</small></div>
+      <div class="duel-doll enemy" id="duelEnemyDoll" aria-hidden="true"></div>
+    </div>
+    <div class="duel-range-track" id="duelRangeTrack"></div>
+    <div class="duel-retreats" id="duelRetreats"></div>
+    <p class="duel-range-hint" id="duelRangeHint"></p>
+    <div class="duel-body-targets" id="duelBodyTargets"></div>
     <div class="duel-arena">
       <div class="duel-fighter">
         <h3 id="duelPlayerName">You</h3>
         <p class="duel-meta" id="duelPlayerMeta"></p>
         <div class="duel-hp"><i id="duelPlayerBar"></i></div>
         <p class="duel-hp-text" id="duelPlayerHp">—</p>
+        <div class="duel-blood"><i id="duelPlayerBlood"></i></div>
+        <p class="duel-blood-text" id="duelPlayerBloodText"></p>
+        <div class="duel-statuses" id="duelPlayerStatuses"></div>
+        <div class="duel-part-chips" id="duelPlayerParts"></div>
       </div>
       <div class="duel-vs">vs</div>
       <div class="duel-fighter enemy">
@@ -1098,6 +1190,10 @@
         <p class="duel-meta" id="duelEnemyMeta"></p>
         <div class="duel-hp"><i id="duelEnemyBar"></i></div>
         <p class="duel-hp-text" id="duelEnemyHp">—</p>
+        <div class="duel-blood"><i id="duelEnemyBlood"></i></div>
+        <p class="duel-blood-text" id="duelEnemyBloodText"></p>
+        <div class="duel-statuses" id="duelEnemyStatuses"></div>
+        <div class="duel-part-chips" id="duelEnemyParts"></div>
       </div>
     </div>
     <div class="duel-moves" id="duelMoves"></div>
@@ -1141,10 +1237,67 @@
     <div class="trade-grid">
       <section><h3>For sale</h3><ul class="trade-list" id="tradeOffers"></ul></section>
       <section><h3>Your goods</h3><ul class="trade-list" id="tradeInventory"></ul></section>
+      <section><h3>Materials</h3><ul class="trade-list" id="tradeMaterials"></ul></section>
     </div>
     <p class="muted small" id="tradeHint"></p>
   </div>
 </div>
+
+  <div id="gameOverOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="story-modal">
+      <p class="eyebrow">The Greyreach</p>
+      <h2 id="gameOverTitle">You have died</h2>
+      <p id="gameOverCause"></p>
+      <div class="bar">
+        <button id="gameOverLoad">Load save</button>
+        <button id="gameOverNew" class="danger">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="jailOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="jailTitle">
+    <div class="story-modal">
+      <p class="eyebrow">Greywatch Cells</p>
+      <h2 id="jailTitle">Imprisoned</h2>
+      <p id="jailReason"></p>
+      <ul class="quest-list" id="jailCrimes"></ul>
+      <p class="muted small" id="jailSentence"></p>
+      <div class="bar">
+        <button id="jailPay">Pay fine</button>
+        <button id="jailServe">Serve time</button>
+        <button id="jailLabor">Perform labor</button>
+      </div>
+      <p class="muted small" id="jailHint"></p>
+    </div>
+  </div>
+
+  <div id="battleOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="battleTitle">
+    <div class="story-modal">
+      <p class="eyebrow">Tactical Battle</p>
+      <h2 id="battleTitle">Battle</h2>
+      <p class="muted small" id="battleMeta"></p>
+      <div class="battle-field">
+        <div class="battle-side" id="battleAllies"></div>
+        <div class="battle-vs">vs</div>
+        <div class="battle-side" id="battleEnemies"></div>
+      </div>
+      <p class="muted small" id="battleOrder"></p>
+      <div class="bar" id="battleActions"></div>
+      <ul class="quest-list" id="battleLog"></ul>
+      <div class="bar"><button id="battleClose">Close</button></div>
+    </div>
+  </div>
+
+  <div id="incidentOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incidentTitle">
+    <div class="story-modal">
+      <p class="eyebrow">A Living World</p>
+      <h2 id="incidentTitle"></h2>
+      <p id="incidentText"></p>
+      <ul class="quest-list" id="incidentPeople"></ul>
+      <div class="bar" id="incidentOptions"></div>
+      <p class="muted small" id="incidentHint">Your answer changes how factions and the locals remember you.</p>
+    </div>
+  </div>
 
 <div id="eventOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
   <div class="story-modal event-modal">
@@ -1172,6 +1325,8 @@
 <script src="characters/data.js"></script>
 <script src="characters/bodyData.js"></script>
 <script src="characters/body.js"></script>
+<script src="characters/behaviorData.js"></script>
+<script src="characters/behavior.js"></script>
 <script src="characters/characters.js"></script>
 <script src="characters/mainCharacterData.js"></script>
 <script src="characters/creatorData.js"></script>
@@ -1186,6 +1341,10 @@
 <script src="map/map.js"></script>
 <script src="town/data.js"></script>
 <script src="town/town.js"></script>
+<script src="factions/data.js"></script>
+<script src="factions/factions.js"></script>
+<script src="crime/data.js"></script>
+<script src="crime/crime.js"></script>
 <script src="survival/data.js"></script>
 <script src="survival/survival.js"></script>
 <script src="items/data.js"></script>
@@ -1200,6 +1359,8 @@
 <script src="populace/populace.js"></script>
 <script src="bestiary/data.js"></script>
 <script src="bestiary/bestiary.js"></script>
+<script src="taming/data.js"></script>
+<script src="taming/taming.js"></script>
 <script src="progression/data.js"></script>
 <script src="progression/progression.js"></script>
 <script src="tutorial/data.js"></script>
@@ -1212,8 +1373,24 @@
 <script src="travel/travel.js"></script>
 <script src="combat/data.js"></script>
 <script src="combat/combat.js"></script>
+<script src="loot/data.js"></script>
+<script src="loot/loot.js"></script>
+<script src="attraction/data.js"></script>
+<script src="attraction/attraction.js"></script>
+<script src="ambush/data.js"></script>
+<script src="ambush/ambush.js"></script>
 <script src="encounters/data.js"></script>
 <script src="encounters/encounters.js"></script>
+<script src="world/data.js"></script>
+<script src="world/world.js"></script>
+<script src="ledger/data.js"></script>
+<script src="ledger/ledger.js"></script>
+<script src="party/data.js"></script>
+<script src="party/party.js"></script>
+<script src="summons/data.js"></script>
+<script src="summons/summons.js"></script>
+<script src="battle/data.js"></script>
+<script src="battle/battle.js"></script>
 <script src="save/gameSave.js"></script>
 <script>
 (function () {
@@ -1230,6 +1407,8 @@
     e.register(createLocationsModule());
     e.register(createMapModule());
     e.register(createTownModule());
+    e.register(createFactionsModule());
+    e.register(createCrimeModule());
     e.register(createSurvivalModule());
     e.register(createItemsModule());
     e.register(createEventsModule());
@@ -1237,13 +1416,22 @@
     e.register(createTradeModule());
     e.register(createPopulaceModule());
     e.register(createBestiaryModule());
+    e.register(createTamingModule());
     e.register(createProgressionModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
     e.register(createTravelModule());
     e.register(createCombatModule());
+    e.register(createLootModule());
+    e.register(createAttractionModule());
+    e.register(createAmbushModule());
     e.register(createEncountersModule());
+    e.register(createWorldModule());
+    e.register(createLedgerModule());
+    e.register(createPartyModule());
+    e.register(createSummonsModule());
+    e.register(createBattleModule());
     return e;
   }
 
@@ -1255,6 +1443,9 @@
   const locations = engine.modules.get("locations");
   const map = engine.modules.get("map");
   const town = engine.modules.get("town");
+  const factions = engine.modules.get("factions");
+  const crime = engine.modules.get("crime");
+  const ambush = engine.modules.get("ambush");
   const survival = engine.modules.get("survival");
   const items = engine.modules.get("items");
   const dialogue = engine.modules.get("dialogue");
@@ -1262,12 +1453,20 @@
   const events = engine.modules.get("events");
   const populace = engine.modules.get("populace");
   const bestiary = engine.modules.get("bestiary");
+  const taming = engine.modules.get("taming");
   const progression = engine.modules.get("progression");
   const gameModule = engine.modules.get("game");
   const actions = engine.modules.get("actions");
   const travelModule = engine.modules.get("travel");
   const combat = engine.modules.get("combat");
+  const loot = engine.modules.get("loot");
+  const attraction = engine.modules.get("attraction");
   const encounters = engine.modules.get("encounters");
+  const world = engine.modules.get("world");
+  const ledger = engine.modules.get("ledger");
+  const party = engine.modules.get("party");
+  const summons = engine.modules.get("summons");
+  const battle = engine.modules.get("battle");
 
   const statDefs = CharacterStats.statDefs;
   const spendableDefs = CharacterStats.spendableDefs;
@@ -1320,7 +1519,17 @@
   }
   function isDead() {
     const c = character();
-    return !!c && Number(c.stats && c.stats.hpCurrent) <= 0;
+    if (!c) return false;
+    const state = c.state || "alive";
+    if (state === "dead" || state === "incapacitated" || state === "captured") return true;
+    return Number(c.stats && c.stats.hpCurrent) <= 0;
+  }
+  function isGameOver() {
+    const c = character();
+    return !!c && c.state === "dead";
+  }
+  function isJailed() {
+    return !!(crime && typeof crime.jailed === "function" && crime.jailed());
   }
   function startSite() { return map.startSite(); }
   function startingKey() { return map.startKey(); }
@@ -1485,7 +1694,8 @@
     $("hudHp").textContent = c ? `${c.stats.hpCurrent}/${c.stats.hpMax}` : "—";
     $("hudStr").textContent = c ? `${c.stats.str}` : "—";
     $("hudDex").textContent = c ? `${c.stats.dex}` : "—";
-    $("hudArmor").textContent = c ? `${c.stats.armor ?? 0}` : "—";
+    $("hudArmor").textContent = c ? `${c.stats.armor ?? 0}` : "-";
+    $("hudMana").textContent = c ? `${Math.round(Number(c.mana) || 0)}/${Math.round(Number(c.manaMax) || 0)}` : "-";
     $("hudGold").textContent = c ? `${c.gold ?? 0}` : "—";
     const objective = gameModule.currentObjective();
     $("hudObjective").textContent = objective ? `Journal: ${objective.label}` : (gameModule.progress().complete ? "Journal complete" : "Journal");
@@ -1515,6 +1725,21 @@
       grid.append(cell);
     }
     $("charSkills").textContent = `Skills — ${skillLine(c.skills)}`;
+    if (window.CharacterBody && CharacterBody.summary) {
+      const body = CharacterBody.summary(c.body);
+      $("bloodBar").style.width = `${body.blood}%`;
+      $("bloodVal").textContent = String(body.blood);
+      const parts = $("charBodyParts");
+      parts.innerHTML = "";
+      for (const part of body.parts) {
+        const span = document.createElement("span");
+        if (part.lost) span.className = "lost";
+        else if (part.hp < part.hpMax) span.className = "wounded";
+        span.textContent = `${part.label} ${part.hp}/${part.hpMax}${part.permanent ? " (permanent)" : ""}`;
+        span.title = part.status || "";
+        parts.append(span);
+      }
+    }
     renderProgression();
   }
 
@@ -1677,6 +1902,7 @@
     if (encounters) {
       for (const enemy of encounters.enemiesFor(loc.id)) {
         const npc = engine.state.modules.characters.temp[enemy.id] || null;
+        if (npc && npc.state && npc.state !== "alive") continue;
         found.push({ enemy, npc });
       }
     }
@@ -1686,8 +1912,30 @@
         if (seen.has(enemy.id)) continue;
         const npc = engine.state.modules.characters.temp[enemy.id] || null;
         const relation = npc && npc.relation ? Number(npc.relation.value) : 0;
-        if (!npc || relation >= 0) continue;
+        if (!npc || relation >= 0 || (npc.state && npc.state !== "alive")) continue;
         found.push({ enemy, npc });
+      }
+    }
+    // Bestiary mobs are ordinary temporary spawns with source "mob". They are not
+    // encounters or town trouble, so list them explicitly or they never appear in the UI.
+    {
+      const seen = new Set(found.map((entry) => entry.enemy.id));
+      const temp = engine.state.modules.characters && engine.state.modules.characters.temp
+        ? engine.state.modules.characters.temp : {};
+      for (const npc of Object.values(temp)) {
+        if (!npc || !["mob", "attraction", "corpse_event", "faction_hostile"].includes(npc.source) || npc.locationId !== loc.id || seen.has(npc.id)) continue;
+        if (!npc.stats || npc.stats.hpCurrent <= 0) continue;
+        if (npc.state && npc.state !== "alive") continue;
+        const relation = npc.relation ? Number(npc.relation.value) : 0;
+        if (relation >= 0) continue;
+        found.push({
+          enemy: {
+            id: npc.id, name: npc.name,
+            relationType: (npc.relation && npc.relation.type) || "beast",
+            level: npc.level || 1
+          },
+          npc
+        });
       }
     }
     return found;
@@ -1705,7 +1953,8 @@
       const title = document.createElement("strong"); title.textContent = enemy.name;
       const sub = document.createElement("small");
       const hp = npc && npc.stats ? `${npc.stats.hpCurrent}/${npc.stats.hpMax} HP` : "?";
-      sub.textContent = `${enemy.relationType} · level ${enemy.level} · ${hp}`;
+      const attention = npc && npc.investigating ? ` · investigating ${npc.investigating.corpseName || "a corpse"}` : "";
+      sub.textContent = `${enemy.relationType} · level ${enemy.level} · ${hp}${attention}`;
       info.append(title, sub);
       const fight = document.createElement("button");
       fight.textContent = "Fight";
@@ -1837,7 +2086,8 @@
     const characters = engine.state.modules.characters || { temp: {} };
     for (const c of Object.values(characters.temp || {})) {
       if (c.locationId !== loc.id) continue;
-      if (c.source !== "populace") continue; // encounters and town trouble stay under Threats
+      if (c.source !== "populace") continue;
+      if (c.state && c.state !== "alive") continue; // encounters and town trouble stay under Threats
       if (!c.stats || c.stats.hpCurrent <= 0) continue;
       people.push({
         kind: "wild", id: c.id, name: c.name,
@@ -1871,6 +2121,8 @@
       const bits = [person.title];
       if (person.personality && person.personality.name) bits.push(person.personality.name);
       if (person.activity && person.activity.activity) bits.push(person.activity.activity);
+      const publicFactions = factions && typeof factions.publicView === "function" ? factions.publicView(person.id) : [];
+      if (publicFactions.length) bits.push(publicFactions.map((entry) => entry.label).join(", "));
       bits.push(`level ${person.level}`);
       bits.push(`${relationLabelFor(person.relation.value)} (${person.relation.value})`);
       sub.textContent = bits.filter(Boolean).join(" · ");
@@ -1927,37 +2179,202 @@
     const list = $("companionList");
     if (!list) return;
     list.innerHTML = "";
-    const companions = town ? town.companions() : [];
-    if (!companions.length) {
+    const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    const townCompanions = town ? town.companions() : [];
+    const beasts = taming ? taming.companions() : [];
+    const activeBeast = taming && taming.active ? taming.active() : null;
+    if (!townCompanions.length && !beasts.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "No one travels with you yet. Build trust with a local, then recruit them.";
+      li.textContent = "No one travels with you yet. Build trust with a local, or calm a wounded beast.";
       list.append(li);
       return;
     }
-    for (const companion of companions) {
+    for (const companion of townCompanions) {
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong"); name.textContent = companion.name;
       const sub = document.createElement("small");
-      sub.textContent = `${companion.role || "Companion"} · morale ${companion.morale}`;
+      sub.textContent = `${companion.role || "Companion"} ? morale ${companion.morale}`;
       info.append(name, sub);
       const leave = document.createElement("button");
       leave.textContent = "Dismiss";
-      leave.disabled = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+      leave.disabled = busy;
       leave.onclick = () => townAction(() => town.dismissCompanion(companion.id));
       li.append(info, leave);
       list.append(li);
+    }
+    for (const beast of beasts) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = `${beast.name}${activeBeast && activeBeast.id === beast.id ? " (active)" : ""}`;
+      const sub = document.createElement("small");
+      sub.textContent = `${beast.role} ? bond ${beast.bond} ? loyalty ${beast.loyalty} ? hunger ${beast.hunger}${beast.tricks.length ? ` ? ${beast.tricks.join(", ")}` : ""}`;
+      info.append(name, sub);
+      const actions = document.createElement("div");
+      actions.className = "people-actions";
+      const feed = document.createElement("button");
+      feed.textContent = "Feed";
+      feed.disabled = busy;
+      feed.onclick = () => townAction(() => taming.feed(beast.id));
+      actions.append(feed);
+      const nextTrick = (taming.tricks ? taming.tricks() : []).find((trick) => !beast.tricks.includes(trick));
+      if (nextTrick) {
+        const train = document.createElement("button");
+        train.textContent = `Train ${nextTrick}`;
+        train.disabled = busy || beast.bond < 30;
+        train.title = beast.bond < 30 ? "Bond 30+ is needed to train." : `Teach ${nextTrick}.`;
+        train.onclick = () => townAction(() => taming.train(beast.id, nextTrick));
+        actions.append(train);
+      }
+      if (activeBeast && activeBeast.id === beast.id) {
+        const stable = document.createElement("button");
+        stable.textContent = "Stable";
+        stable.disabled = busy;
+        stable.onclick = () => townAction(() => taming.stable(beast.id));
+        actions.append(stable);
+      } else {
+        const setActive = document.createElement("button");
+        setActive.textContent = "Set active";
+        setActive.disabled = busy;
+        setActive.onclick = () => townAction(() => taming.setActive(beast.id));
+        actions.append(setActive);
+      }
+      const release = document.createElement("button");
+      release.textContent = "Release";
+      release.className = "danger";
+      release.disabled = busy;
+      release.onclick = () => {
+        if (confirm(`Release ${beast.name} back into the wild?`)) townAction(() => taming.release(beast.id));
+      };
+      actions.append(release);
+      li.append(info, actions);
+      list.append(li);
+    }
+  }
+
+  function renderRemains() {
+    const panel = $("remainsPanel");
+    const loc = currentLocation();
+    if (!panel || !loc || !chars || typeof chars.remainsAt !== "function") return;
+    const list = chars.remainsAt(loc.id);
+    panel.classList.toggle("hidden", !list.length || !!engine.state.modules.combat.active);
+    if (!list.length) return;
+    $("remainsCount").textContent = String(list.length);
+    const ul = $("remainsList");
+    ul.innerHTML = "";
+    const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    for (const remains of list) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = remains.name;
+      const sub = document.createElement("small");
+      const stateLabel = remains.state === "dead" ? "Dead" : remains.state === "captured" ? "Captured" : "Incapacitated";
+      const missing = remains.body && remains.body.missing ? remains.body.missing.length : 0;
+      sub.textContent = `${stateLabel} | level ${remains.level || 1}${missing ? ` | ${missing} missing part${missing === 1 ? "" : "s"}` : ""}`;
+      info.append(name, sub);
+      const actions = document.createElement("div");
+      actions.className = "people-actions";
+      const loot = remains.remains && remains.remains.loot;
+      if (loot && (loot.gold || (loot.items && loot.items.length) || (loot.equipment && loot.equipment.length))) {
+        const button = document.createElement("button");
+        button.textContent = "Loot";
+        button.disabled = busy;
+        button.onclick = () => remainsAction(() => chars.lootRemains(remains.id));
+        actions.append(button);
+      }
+      const harvest = remains.remains && remains.remains.harvest;
+      if (remains.state === "dead" && harvest && !remains.remains.harvested) {
+        const button = document.createElement("button");
+        button.textContent = "Harvest";
+        button.disabled = busy;
+        button.onclick = () => remainsAction(() => chars.harvestRemains(remains.id));
+        actions.append(button);
+      }
+      const inspect = document.createElement("button");
+      inspect.textContent = "Inspect";
+      inspect.disabled = busy;
+      inspect.onclick = () => {
+        const body = remains.body;
+        const missingText = body && body.missing && body.missing.length ? body.missing.join(", ") : "no missing parts";
+        addChronicle({ when: engine.now.text, type: "game:hint", text: `${remains.name}: ${stateLabel.toLowerCase()}; ${missingText}; blood ${body ? body.blood : "?"}/100.` });
+        renderAll();
+      };
+      actions.append(inspect);
+      if (remains.state !== "dead") {
+        const finish = document.createElement("button");
+        finish.textContent = "Finish off";
+        finish.className = "danger";
+        finish.disabled = busy;
+        finish.onclick = () => {
+          if (confirm(`Finish off ${remains.name}?`)) remainsAction(() => chars.finishRemains(remains.id));
+        };
+        actions.append(finish);
+        if (!remains.relation || remains.relation.value >= 0) {
+          const rescue = document.createElement("button");
+          rescue.textContent = "Rescue";
+          rescue.disabled = busy;
+          rescue.onclick = () => remainsAction(() => chars.rescueRemains(remains.id));
+          actions.append(rescue);
+        }
+      }
+      const leave = document.createElement("button");
+      leave.textContent = "Leave";
+      leave.disabled = busy;
+      leave.onclick = () => remainsAction(() => { chars.removeRemains(remains.id); return { ok: true }; });
+      actions.append(leave);
+      li.append(info, actions);
+      ul.append(li);
+    }
+    $("remainsHint").textContent = "Loot the dead, harvest beasts with a survival knife, or deal with the incapacitated.";
+  }
+
+  function remainsAction(fn) {
+    try {
+      const result = fn();
+      engine.flush();
+      if (result && result.ok === false) {
+        const reason = result.reason === "tool" ? `You need a ${result.tool || "tool"} to harvest this.`
+          : result.reason === "empty" ? "There is nothing left to loot."
+            : result.reason === "harvested" ? "This corpse has already been harvested."
+              : result.reason === "no_harvest" ? "There is nothing useful to harvest."
+                : "That cannot be done right now.";
+        addChronicle({ when: engine.now.text, type: "game:hint", text: reason });
+      }
+      renderAll();
+    } catch (error) {
+      console.warn("[remains]", error);
     }
   }
 
   function openDialogue(person) {
     if (!dialogue || !person) return;
     if (trade.active()) trade.close();
+    const loc = currentLocation();
     const profile = person.kind === "town"
       ? town.npcProfile(person.id)
-      : { ...person.character, place: currentLocation() ? currentLocation().name : "", allowAttack: true };
+      : {
+          ...person.character,
+          place: loc ? loc.name : "",
+          siteKey: loc ? loc.key : "",
+          allowAttack: true,
+          factions: factions && person.character ? factions.publicView(person.character.id) : [],
+          activity: person.character && person.character.activity
+            ? person.character.activity
+            : (world && person.character ? world.scheduleFor(person.character.id) : null),
+          busy: !!(person.character && person.character.activity && /sleep|rest|asleep|closed/.test(String(person.character.activity.activity || "").toLowerCase())),
+          injured: !!(person.character && person.character.body && person.character.body.blood < 60),
+          hostile: !!(person.character && person.character.relation && Number(person.character.relation.value) <= -31)
+        };
     if (!profile) return;
+    if (person.character) {
+      profile.ledgerEligible = !!(ledger && ledger.eligible(person.character.id));
+      profile.ledgerRecorded = !!(ledger && ledger.isRecorded(person.character.id));
+      const eligibility = party && typeof party.eligibility === "function" ? party.eligibility(person.character.id) : null;
+      profile.recruitEligible = !!(eligibility && eligibility.eligible);
+      profile.recruitReason = eligibility ? eligibility.reason : "";
+    }
     dialogue.start(profile);
     engine.flush();
     renderAll();
@@ -1971,7 +2388,9 @@
     if (!view) return;
     $("dialogueRole").textContent = view.npc.title || view.npc.role || "Local";
     $("dialogueNpcName").textContent = view.npc.name;
-    $("dialogueMeta").textContent = `${view.voiceLabel} voice · ${view.relation.label} · level ${view.npc.level}`;
+    const factionText = (view.factions || []).map((faction) => faction.label).join(", ");
+    const activityText = view.activity && view.activity.activity ? ` · ${view.activity.activity}` : "";
+    $("dialogueMeta").textContent = `${view.voiceLabel} voice · ${view.relation.label}${factionText ? ` · ${factionText}` : ""}${activityText} · level ${view.npc.level}`;
     $("dialogueLine").textContent = view.line;
     const options = $("dialogueOptions");
     options.innerHTML = "";
@@ -1994,8 +2413,45 @@
           dialogue.end();
           engine.flush();
           const target = engine.state.modules.characters.temp[npc.id] || engine.state.modules.characters.named[npc.id];
-          if (target) startCombat(target);
+          if (target) startCombat(target, { initiative: result.provoked ? "enemy" : "", provoked: result.provoked === true });
           else renderAll();
+          return;
+        }
+        if (result && result.action === "ledger") {
+          const record = ledger && ledger.record(result.npc.id);
+          engine.flush();
+          if (record && record.ok) {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${result.npc.name} is written into your ledger.` });
+            result.npc.ledgerRecorded = true;
+            dialogue.start(result.npc);
+            engine.flush();
+            renderAll();
+          } else {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: "They cannot be recorded in the ledger." });
+            renderAll();
+          }
+          return;
+        }
+        if (result && result.action === "recruit") {
+          const attempt = party && party.recruit(result.npc.id);
+          engine.flush();
+          if (attempt && attempt.ok) {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${result.npc.name} joins the party.` });
+            result.npc.recruitEligible = false;
+            dialogue.start(result.npc);
+            engine.flush();
+            renderAll();
+          } else {
+            const reason = attempt && attempt.reason === "payment"
+              ? `They want ${attempt.price} gold before they leave.`
+              : attempt && attempt.reason === "relation" ? "They do not trust you enough yet."
+                : attempt && attempt.reason === "restricted" ? (attempt.message || "They cannot leave their post.")
+                  : "They decline to join.";
+            addChronicle({ when: engine.now.text, type: "game:hint", text: reason });
+            dialogue.start(result.npc);
+            engine.flush();
+            renderAll();
+          }
           return;
         }
         renderAll();
@@ -2039,10 +2495,12 @@
       const sub = document.createElement("small");
       if (offer.kind === "supply") sub.textContent = "Trail supply";
       else if (offer.kind === "consumable") {
-        sub.textContent = [
-          offer.heal ? `heal ${offer.heal}` : "",
-          offer.damage ? `damage ${offer.damage}` : ""
-        ].filter(Boolean).join(" · ") || "Consumable";
+        sub.textContent = offer.itemKind === "material"
+          ? "Taming supply"
+          : ([
+            offer.heal ? `heal ${offer.heal}` : "",
+            offer.damage ? `damage ${offer.damage}` : ""
+          ].filter(Boolean).join(" · ") || "Consumable");
       } else sub.textContent = `${offer.rarity} ${offer.itemKind}${offer.damage ? ` · damage ${offer.damage}` : ""}${offer.armor ? ` · armor ${offer.armor}` : ""}`;
       info.append(name, sub);
       const price = document.createElement("span"); price.className = "price"; price.textContent = `${offer.price}g`;
@@ -2059,8 +2517,8 @@
 
     const inventory = $("tradeInventory");
     inventory.innerHTML = "";
-    const items = Object.values((engine.state.modules.equipment || {}).items || {});
-    for (const item of items) {
+    const gearItems = Object.values((engine.state.modules.equipment || {}).items || {});
+    for (const item of gearItems) {
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong"); name.textContent = item.name;
@@ -2079,8 +2537,36 @@
       li.append(info, price, button);
       inventory.append(li);
     }
-    if (!items.length) {
+    if (!gearItems.length) {
       const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Nothing to sell."; inventory.append(li);
+    }
+
+    const materials = $("tradeMaterials");
+    materials.innerHTML = "";
+    const carriedMaterials = items && typeof items.list === "function"
+      ? items.list().filter((item) => item.kind === "material" && item.count > 0)
+      : [];
+    for (const material of carriedMaterials) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = material.name;
+      const sub = document.createElement("small"); sub.textContent = `${material.count} carried${material.description ? ` - ${material.description}` : ""}`;
+      info.append(name, sub);
+      const unit = trade.materialPriceFor(material.key);
+      const price = document.createElement("span"); price.className = "price"; price.textContent = `${unit}g each`;
+      const button = document.createElement("button");
+      button.textContent = "Sell 1";
+      button.disabled = !character();
+      button.onclick = () => tradeAction(() => trade.sellMaterial(material.key, 1));
+      const all = document.createElement("button");
+      all.textContent = "Sell all";
+      all.disabled = !character();
+      all.onclick = () => tradeAction(() => trade.sellMaterial(material.key, material.count));
+      li.append(info, price, button, all);
+      materials.append(li);
+    }
+    if (!carriedMaterials.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No materials to sell. Hunt, mine or gather first."; materials.append(li);
     }
     $("tradeHint").textContent = state.lastResult
       ? `${state.lastResult.action === "buy" ? "Bought" : "Sold"} ${state.lastResult.name} for ${state.lastResult.price} gold.`
@@ -2101,8 +2587,9 @@
     if (!events) return;
     const view = events.status();
     const overlay = $("eventOverlay");
-    overlay.classList.toggle("hidden", !view.active);
-    if (!view.active) return;
+    const combatActive = !!engine.state.modules.combat.active;
+    overlay.classList.toggle("hidden", !view.active || combatActive);
+    if (!view.active || combatActive) return;
 
     $("eventSource").textContent = view.source === "location"
       ? (view.context.biome || "The road")
@@ -2209,26 +2696,44 @@
 
   function combatSnapshot(c) {
     const weapon = c && c.id === "main" ? equipment.weaponFor(c.id) : null;
-    let str = c.stats.str;
-    let dex = c.stats.dex;
-    if (c && c.id === "main" && survival) {
-      const fatigue = Number((survival.values() || {}).fatigue) || 0;
-      const penalty = fatigue < 40 ? Math.min(4, Math.ceil((40 - fatigue) / 10)) : 0;
-      dex = Math.max(1, dex - penalty);
-      if (fatigue < 20) str = Math.max(1, str - 1);
-    }
     const companionGuard = c && c.id === "main" && town && typeof town.companionBonus === "function" ? town.companionBonus() : 0;
+    const weaponType = weapon ? weapon.weaponType : "";
+    const damageType = weapon && weapon.damageType
+      ? weapon.damageType
+      : (weaponType === "mace" ? "blunt" : weaponType === "training" ? "training" : "lethal");
+    const survivalMods = c && c.id === "main" && survival && typeof survival.combatModifiers === "function"
+      ? survival.combatModifiers() : null;
+    const armorByPart = c && c.id === "main" && equipment && typeof equipment.armorByPart === "function"
+      ? equipment.armorByPart() : {};
+    const encumbrance = c && c.id === "main" && equipment && typeof equipment.encumbrance === "function"
+      ? equipment.encumbrance() : { total: 0, capacity: 1, ratio: 0, dodgePenalty: 0, movePenalty: 0 };
     return {
       id: c.id, name: c.name,
       hp: c.stats.hpCurrent, hpMax: c.stats.hpMax,
-      str,
-      dex,
-      armor: (c.stats.armor ?? 0) + companionGuard,
+      str: c.stats.str,
+      dex: c.stats.dex,
+      armor: (c.stats.armor ?? 0) + companionGuard + (c.id === "main" && taming ? taming.companionBonus() : 0),
+      armorByPart,
+      encumbrance,
+      survival: survivalMods,
+      baseDodge: typeof CharacterStats !== "undefined" && CharacterStats.baseDodgeFor ? CharacterStats.baseDodgeFor(c.race) : 5,
+      race: c.race || "",
+      species: c.species || c.race || "",
+      nature: c.nature || "",
+      archetype: c.archetype && c.archetype.key ? c.archetype.key : "",
+      role: c.role || "",
+      traits: Array.isArray(c.traits) ? c.traits.slice() : [],
+      behavior: c.behavior && typeof c.behavior === "object" ? { ...c.behavior } : null,
+      tameable: c.tameable === true,
+      tameDifficulty: c.tameDifficulty || 0,
+      venom: (c.species || c.race) === "giant_spider",
+      body: c.body ? JSON.parse(JSON.stringify(c.body)) : null,
       skills: c.skills ? { ...c.skills } : {},
       items: c.id === "main" && items ? items.status().counts : {},
       weapon: weapon ? {
         key: weapon.key, name: weapon.name, rarity: weapon.rarity, weaponType: weapon.weaponType,
-        damage: weapon.damage, strength: weapon.strength, armorPiercing: weapon.armorPiercing
+        damage: weapon.damage, strength: weapon.strength, armorPiercing: weapon.armorPiercing,
+        damageType
       } : null
     };
   }
@@ -2236,13 +2741,98 @@
   let duelOverlayOpen = false;
   let duelSubmenu = null;
 
-  function startCombat(npc) {
+  function startPartyBattle(target) {
+    if (!battle || !party || !target) return false;
+    const c = character();
+    const allies = [combatSnapshot(c, "front")];
+    const chars = engine.state.modules.characters || { temp: {}, named: {} };
+    for (const member of party.members()) {
+      const npc = (chars.temp || {})[member.id] || (chars.named || {})[member.id];
+      if (npc && npc.state === "alive" && npc.stats && npc.stats.hpCurrent > 0) {
+        allies.push(combatSnapshot(npc, member.formation));
+      }
+    }
+    const enemies = [];
+    const seen = new Set();
+    const here = enemiesHere();
+    const formationFor = (npc) => /hunter|scout|archer|bow|mage|scholar|cult/.test(String((npc && (npc.role || npc.occupation)) || "").toLowerCase()) ? "back" : "front";
+    for (const entry of here) {
+      if (!entry.npc || entry.npc.id === target.id || seen.has(entry.npc.id)) continue;
+      const relation = entry.npc.relation ? Number(entry.npc.relation.value) : 0;
+      if (relation >= 0) continue;
+      enemies.push(combatSnapshot(entry.npc, formationFor(entry.npc)));
+      seen.add(entry.npc.id);
+      if (enemies.length >= 5) break;
+    }
+    if (!seen.has(target.id)) enemies.unshift(combatSnapshot(target, formationFor(target)));
+    else enemies.unshift(enemies.shift());
+    battleOverlayOpen = true;
+    act("battle:start", { allies: allies.slice(0, 5), enemies: enemies.slice(0, 5) });
+    if (!engine.state.modules.battle.active) {
+      battleOverlayOpen = false;
+      return false;
+    }
+    renderAll();
+    return true;
+  }
+
+  function startCombat(npc, options = {}) {
     const c = character();
     if (!c || !npc || isDead()) return;
     if (engine.state.modules.combat.active) return;
     if (engine.state.modules.travel.active) return;
     duelOverlayOpen = true;
     duelSubmenu = null;
+    const relation = npc.relation ? Number(npc.relation.value) : 0;
+    const hostile = relation <= -31;
+    let initiative = "";
+    let ambushResult = null;
+    if (ambush && hostile) {
+      ambushResult = ambush.resolve(npc, c);
+      if (ambushResult && ambushResult.outcome === "ambush") {
+        const raw = Math.max(0, Math.round(Number(ambushResult.damage) || 0));
+        const current = Math.max(0, Math.round(Number(c.stats && c.stats.hpCurrent) || 0));
+        const amount = Math.min(raw, Math.max(0, current - 1));
+        if (amount > 0 && mainCharacter && typeof mainCharacter.applyCombatDamage === "function") {
+          mainCharacter.applyCombatDamage({ targetId: c.id, targetName: c.name, amount, part: "torso", partAmount: amount });
+          engine.fire({
+            type: "ambush:opening",
+            text: `${npc.name} strikes before you can react. You take ${amount} damage.`,
+            data: { id: npc.id, name: npc.name, targetId: c.id, amount, initiative: "enemy" }
+          });
+        }
+        initiative = "enemy";
+      } else if (ambushResult && ambushResult.outcome === "counter") {
+        const amount = Math.max(1, Math.round(Number(ambushResult.damage) || 1));
+        act("combat:damage", {
+          targetId: npc.id, targetName: npc.name, amount, part: "torso", partAmount: amount,
+          sourceId: c.id, sourceName: c.name
+        });
+        initiative = "player";
+      }
+    }
+    if (crime && !hostile && npc.id !== "main" && !options.provoked && !initiative && !(ambushResult && ambushResult.outcome === "ambush")) {
+      const loc = currentLocation();
+      crime.commit("assault", { victimId: npc.id, locationId: loc ? loc.id : "", siteKey: loc ? loc.key : "" });
+    }
+    if (!options.legacy && party && party.members().length && battle) {
+      duelOverlayOpen = false;
+      if (startPartyBattle(npc)) return;
+    }
+    if (npc.stats && Number(npc.stats.hpCurrent) <= 0) {
+      duelOverlayOpen = false;
+      engine.fire({
+        type: "combat:ended",
+        text: `${npc.name} falls before the duel begins.`,
+        data: {
+          winnerId: "main", winnerName: c.name, loserId: npc.id, loserName: npc.name,
+          rounds: 0, outcome: "kill", damageType: "lethal", initiative
+        }
+      });
+      engine.flush();
+      renderAll();
+      return;
+    }
     if (c.id === "main" && survival) {
       const fatigue = Number((survival.values() || {}).fatigue) || 0;
       if (fatigue < 40) addChronicle({
@@ -2250,7 +2840,7 @@
         text: `You are weary (fatigue ${Math.round(fatigue)}/100). Your reflexes suffer until you rest.`
       });
     }
-    act("combat:start", { player: combatSnapshot(c), enemy: combatSnapshot(npc) });
+    act("combat:start", { player: combatSnapshot(c), enemy: combatSnapshot(npc), initiative });
     if (!engine.state.modules.combat.active) {
       duelOverlayOpen = false;
       return;
@@ -2261,12 +2851,18 @@
   function duelMove(actionId) {
     const s = engine.state.modules.combat || {};
     if (!duelOverlayOpen || !s.active || s.turn !== "player") return;
-    if (actionId === "skills" || actionId === "items") {
+    if (actionId === "skills" || actionId === "items" || actionId === "weapon") {
       duelSubmenu = actionId;
       renderAll();
       return;
     }
     act("combat:action", { action: actionId });
+    renderAll();
+  }
+
+  function duelWeaponAttack(attackId) {
+    duelSubmenu = null;
+    act("combat:action", { action: "weapon", attackId });
     renderAll();
   }
 
@@ -2283,10 +2879,39 @@
     act("combat:action", {
       action: "items",
       itemId,
-      effect: { kind: def.kind, heal: def.heal, damage: def.damage, name: def.name }
+      effect: {
+        kind: def.kind, heal: def.heal, healPart: def.partHeal, parts: def.parts,
+        stopsBleeding: def.stopsBleeding, blood: def.blood, damage: def.damage, name: def.name
+      }
     });
     renderAll();
   }
+
+  const DUEL_PLAYER_SVG = `<svg viewBox="0 0 80 110" aria-hidden="true">
+    <circle cx="40" cy="15" r="11" fill="currentColor" opacity=".9"/>
+    <path d="M30 27 h20 v33 h-20 z" fill="currentColor" opacity=".8"/>
+    <path d="M30 31 L13 48" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M50 31 L66 25" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M66 25 L76 4" stroke="#e8dcc4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M35 60 L27 100" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M45 60 L53 100" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+  </svg>`;
+  const DUEL_HUMAN_SVG = `<svg viewBox="0 0 80 110" aria-hidden="true">
+    <circle cx="40" cy="15" r="11" fill="currentColor" opacity=".9"/>
+    <path d="M30 27 h20 v33 h-20 z" fill="currentColor" opacity=".8"/>
+    <path d="M30 31 L13 48" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M50 31 L66 25" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M66 25 L76 4" stroke="#e8dcc4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M35 60 L27 100" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M45 60 L53 100" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+  </svg>`;
+  const DUEL_BEAST_SVG = `<svg viewBox="0 0 110 80" aria-hidden="true">
+    <path d="M18 50 Q10 30 30 28 Q45 18 68 26 Q92 28 96 46 Q98 58 84 58 L74 58 L70 72 L62 72 L60 58 L42 58 L38 72 L30 72 L28 56 Q20 56 18 50 Z" fill="currentColor" opacity=".85"/>
+    <path d="M28 30 L18 12 L34 22" fill="currentColor" opacity=".9"/>
+    <path d="M68 26 L78 8 L82 28" fill="currentColor" opacity=".9"/>
+    <circle cx="76" cy="38" r="3" fill="#140f0c"/>
+    <path d="M96 46 Q108 34 104 22" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg>`;
 
   function renderDuel() {
     const s = engine.state.modules.combat || {};
@@ -2296,33 +2921,119 @@
     document.body.classList.toggle("dueling", visible);
     if (!visible) return;
 
+    const range = combat && typeof combat.rangeInfo === "function" ? combat.rangeInfo() : null;
+    const stage = $("duelStage");
+    if (stage && range) stage.style.gap = `${20 + range.distance * 10}px`;
+    $("duelDistanceLabel").textContent = range ? String(range.distance) : "?";
+    $("duelPlayerDoll").innerHTML = DUEL_PLAYER_SVG;
+    const enemyDoll = $("duelEnemyDoll");
+    const beastEnemy = s.enemy.nature === "beast";
+    enemyDoll.classList.toggle("beast", beastEnemy);
+    enemyDoll.innerHTML = beastEnemy ? DUEL_BEAST_SVG : DUEL_HUMAN_SVG;
+
+    const setBar = (id, value, max, color) => {
+      const el = $(id);
+      if (!el) return;
+      el.style.width = `${Math.max(0, Math.min(100, Math.round((Number(value) || 0) / Math.max(1, Number(max) || 1) * 100)))}%`;
+      if (color) el.style.background = color;
+    };
+    const setStatusChips = (id, body) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = "";
+      const statuses = body && body.statuses ? body.statuses : {};
+      if (statuses.bleed) { const s = document.createElement("span"); s.className = "chip bleed"; s.textContent = `Bleed ${statuses.bleed.damage}/turn ${statuses.bleed.turns}t`; el.append(s); }
+      if (statuses.stun) { const s = document.createElement("span"); s.className = "chip stun"; s.textContent = `Stun ${statuses.stun.turns}t`; el.append(s); }
+      if (statuses.poison) { const s = document.createElement("span"); s.className = "chip poison"; s.textContent = `Poison ${statuses.poison.turns}t`; el.append(s); }
+    };
+    const setPartChips = (id, body) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = "";
+      for (const part of (body && body.parts) || []) {
+        const span = document.createElement("span");
+        if (part.lost) span.className = "lost";
+        span.textContent = `${part.label} ${part.hp}/${part.hpMax}`;
+        el.append(span);
+      }
+    };
+
+    if (range) {
+      const track = $("duelRangeTrack");
+      track.innerHTML = "";
+      for (let d = 1; d <= range.maxDistance; d++) {
+        const cell = document.createElement("div");
+        cell.className = "cell" + (d <= range.playerRange ? " reach" : "") + (d === range.distance ? " current" : "");
+        const n = document.createElement("span"); n.className = "n"; n.textContent = d;
+        const u = document.createElement("span"); u.className = "u"; u.textContent = "___";
+        cell.append(n, u);
+        track.append(cell);
+      }
+      const retreats = $("duelRetreats");
+      retreats.innerHTML = "";
+      const label = document.createElement("span"); label.textContent = "Retreats"; retreats.append(label);
+      for (let i = 0; i < range.maxRetreats; i++) {
+        const pip = document.createElement("span");
+        pip.className = "pip" + (i < range.retreatsLeft ? " on" : "");
+        pip.textContent = "___";
+        retreats.append(pip);
+      }
+      $("duelRangeHint").textContent = `Distance ${range.distance}/${range.maxDistance} | your reach ${range.playerRange} (${range.playerWeaponType}) | enemy reach ${range.enemyRange} (${range.enemyWeaponType})${range.canReach ? "" : " | advance to attack"}`;
+      const targets = $("duelBodyTargets");
+      targets.innerHTML = "";
+      for (const part of (range.enemyBody && range.enemyBody.parts) || []) {
+        const button = document.createElement("button");
+        button.className = (part.key === range.targetPart ? "on" : "") + (part.lost ? " lost" : "");
+        button.innerHTML = `${part.label}<span class="hp">${part.hp}/${part.hpMax}${part.permanent ? " ? permanent" : ""}</span>`;
+        button.title = "Target the " + part.label.toLowerCase();
+        button.onclick = () => { combat.setTarget(part.key); engine.flush(); renderAll(); };
+        targets.append(button);
+      }
+      setBar("duelPlayerBlood", range.playerBody ? range.playerBody.blood : 100, 100);
+      setBar("duelEnemyBlood", range.enemyBody ? range.enemyBody.blood : 100, 100);
+      if (range.playerBody) {
+        $("duelPlayerBloodText").textContent = `Blood ${range.playerBody.blood}/100 | capture ${Math.round(range.playerBody.captureChance * 100)}% | kill ${Math.round(range.playerBody.killChance * 100)}%`;
+        setStatusChips("duelPlayerStatuses", range.playerBody);
+        setPartChips("duelPlayerParts", range.playerBody);
+      }
+      if (range.enemyBody) {
+        $("duelEnemyBloodText").textContent = `Blood ${range.enemyBody.blood}/100 | capture ${Math.round(range.enemyBody.captureChance * 100)}% | kill ${Math.round(range.enemyBody.killChance * 100)}%`;
+        setStatusChips("duelEnemyStatuses", range.enemyBody);
+        setPartChips("duelEnemyParts", range.enemyBody);
+      }
+    } else {
+      $("duelRangeHint").textContent = "";
+    }
+
     $("duelTitle").textContent = `${s.player.name} vs ${s.enemy.name}`;
     $("duelSub").textContent = s.active
       ? `Round ${s.round} · ${s.turn === "player" ? "your move" : "enemy turn"}`
       : `Duel over after ${s.round} round${s.round === 1 ? "" : "s"}`;
 
     $("duelPlayerName").textContent = s.player.name;
-    $("duelPlayerMeta").textContent = `STR ${s.player.str} · DEX ${s.player.dex} · Armor ${s.player.armor}`;
+    $("duelPlayerMeta").textContent = `STR ${s.player.str} | DEX ${s.player.dex} | Armor ${s.player.armor} | Base dodge ${s.player.baseDodge || 0}%`;
     $("duelPlayerHp").textContent = `${s.player.hp}/${s.player.hpMax} HP`;
     $("duelPlayerBar").style.width = `${Math.max(0, Math.min(100, Math.round((s.player.hp / s.player.hpMax) * 100)))}%`;
     $("duelEnemyName").textContent = s.enemy.name;
-    $("duelEnemyMeta").textContent = `STR ${s.enemy.str} · DEX ${s.enemy.dex} · Armor ${s.enemy.armor}`;
+    $("duelEnemyMeta").textContent = `STR ${s.enemy.str} | DEX ${s.enemy.dex} | Armor ${s.enemy.armor} | Base dodge ${s.enemy.baseDodge || 0}%`;
     $("duelEnemyHp").textContent = `${s.enemy.hp}/${s.enemy.hpMax} HP`;
     $("duelEnemyBar").style.width = `${Math.max(0, Math.min(100, Math.round((s.enemy.hp / s.enemy.hpMax) * 100)))}%`;
 
     const yourTurn = s.active && s.turn === "player";
     const moves = $("duelMoves");
     moves.innerHTML = "";
-    if (duelSubmenu === "skills" || duelSubmenu === "items") {
+    if (duelSubmenu === "skills" || duelSubmenu === "items" || duelSubmenu === "weapon") {
       const list = duelSubmenu === "skills"
         ? (combat && combat.availableSkills ? combat.availableSkills() : [])
-        : (window.ItemsData && Array.isArray(ItemsData.items)
-          ? ItemsData.items.filter((item) => item.battle && s.player.items && s.player.items[item.key] > 0)
-          : []);
+        : duelSubmenu === "weapon"
+          ? (combat && combat.availableAttacks ? combat.availableAttacks() : [])
+          : (window.ItemsData && Array.isArray(ItemsData.items)
+            ? ItemsData.items.filter((item) => item.battle && s.player.items && s.player.items[item.key] > 0)
+            : []);
       if (!list.length) {
         const note = document.createElement("span");
         note.className = "muted small";
-        note.textContent = duelSubmenu === "skills" ? "No trained skills ready." : "No battle items left.";
+        note.textContent = duelSubmenu === "skills" ? "No trained skills ready." : duelSubmenu === "weapon" ? "No weapon arts ready." : "No battle items left.";
         moves.append(note);
       }
       for (const entry of list) {
@@ -2332,9 +3043,14 @@
           button.title = `${entry.description || ""} (${entry.skill} ${entry.minSkill}+, cooldown ${entry.cooldown})`;
           button.disabled = !yourTurn;
           button.onclick = () => duelSkill(entry.id);
+        } else if (duelSubmenu === "weapon") {
+          button.textContent = entry.name;
+          button.title = `${entry.description || ""} (x${entry.multiplier}, armor pierce ${entry.armorPiercing}%, cooldown ${entry.cooldown || 0})`;
+          button.disabled = !yourTurn || (range && !range.canReach);
+          button.onclick = () => duelWeaponAttack(entry.id);
         } else {
           const count = (s.player.items && s.player.items[entry.key]) || 0;
-          button.textContent = `${entry.name} ×${count}`;
+          button.textContent = `${entry.name} ?${count}`;
           button.title = entry.description || "";
           button.disabled = !yourTurn;
           button.onclick = () => duelItem(entry.key);
@@ -2347,20 +3063,50 @@
         back.onclick = () => { duelSubmenu = null; renderAll(); };
         moves.append(back);
       }
-      $("duelStatus").textContent = yourTurn ? `Choose a ${duelSubmenu === "skills" ? "skill" : "battle item"}.` : "";
+      $("duelStatus").textContent = yourTurn ? `Choose a ${duelSubmenu === "skills" ? "skill" : duelSubmenu === "weapon" ? "weapon art" : "battle item"}.` : "";
     } else {
       const actionDefs = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
+      const outOfRange = !!(range && !range.canReach);
       for (let i = 0; i < actionDefs.length; i++) {
         const action = actionDefs[i];
         const button = document.createElement("button");
         button.textContent = `${i + 1}. ${action.name}`;
         button.title = action.description || "";
-        button.disabled = !yourTurn;
+        button.disabled = !yourTurn
+          || ((action.id === "attack" || action.id === "weapon") && outOfRange)
+          || (action.id === "advance" && range && range.distance <= 1)
+          || (action.id === "retreat" && range && (range.distance >= range.maxDistance || range.retreatsLeft <= 0));
+        if ((action.id === "attack" || action.id === "weapon") && outOfRange) button.title = "Out of reach. Advance first.";
+        if (action.id === "advance" && range && range.distance <= 1) button.title = "Already at close quarters.";
+        if (action.id === "retreat" && range && range.retreatsLeft <= 0) button.title = "No retreats left.";
+        if (action.id === "retreat" && range && range.distance >= range.maxDistance) button.title = "The arena edge is behind you.";
         button.onclick = () => duelMove(action.id);
         moves.append(button);
       }
+      if (taming && s.enemy && s.active) {
+        const calm = taming.canTame(s.enemy.id);
+        if (calm.ok) {
+          const button = document.createElement("button");
+          button.textContent = `Calm (${calm.chance}%)`;
+          button.className = "calm";
+          button.title = `${s.enemy.name} is below ${calm.threshold}% HP. ${calm.hasBait ? "Bait ready (+bonus)." : "No bait."}`;
+          button.disabled = !yourTurn;
+          button.onclick = () => {
+            const result = taming.tame(s.enemy.id);
+            engine.flush();
+            if (result && result.success) {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: `${s.enemy.name} is calmed and joins you.` });
+            } else if (result && result.ok === false) {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: `You cannot calm ${s.enemy.name} yet.` });
+            }
+            renderAll();
+          };
+          moves.append(button);
+        }
+      }
+      const eventText = s.lastEvent ? ` · ${s.lastEvent.name}` : "";
       $("duelStatus").textContent = s.active
-        ? (s.turn === "player" ? "Choose a move." : `${s.enemy.name} is acting…`)
+        ? (s.turn === "player" ? `Distance ${range ? range.distance : s.distance}. Choose a move.${eventText}` : `${s.enemy.name} is acting…`)
         : "";
     }
 
@@ -2377,13 +3123,26 @@
     result.classList.toggle("hidden", s.active);
     if (!s.active) {
       const won = s.winnerId === "main";
-      $("duelResultTitle").textContent = won ? "Victory" : "Defeat";
-      $("duelResultText").textContent = `${s.player.name} ${s.player.hp}/${s.player.hpMax} HP · ${s.enemy.name} ${s.enemy.hp}/${s.enemy.hpMax} HP.`;
+      const outcome = s.outcome || (s.subdued ? "subdued" : "kill");
+      $("duelResultTitle").textContent = outcome === "subdued" ? "Calmed"
+        : outcome === "knockout" ? "Knocked Out"
+          : outcome === "capture" ? "Captured"
+            : outcome === "incapacitated" ? "Incapacitated"
+              : (won ? "Victory" : "Defeat");
+      const chances = range && range.enemyBody
+        ? ` Capture ${Math.round(range.enemyBody.captureChance * 100)}%, kill ${Math.round(range.enemyBody.killChance * 100)}%.`
+        : "";
+      $("duelResultText").textContent = s.subdued
+        ? `${s.enemy.name} yields and follows you. ${s.player.name} ${s.player.hp}/${s.player.hpMax} HP.`
+        : `${s.player.name} ${s.player.hp}/${s.player.hpMax} HP | ${s.enemy.name} ${s.enemy.hp}/${s.enemy.hpMax} HP.${chances}`;
     }
   }
 
   $("duelClose").onclick = () => {
     duelOverlayOpen = false;
+    const main = engine.modules.get("mainCharacter");
+    if (main && typeof main.state === "function" && main.state() === "incapacitated") main.revive(0, 0.25);
+    engine.flush();
     renderAll();
   };
 
@@ -2497,13 +3256,29 @@
     panel.classList.toggle("hidden", !s.active);
     if (!s.active) return;
     const pct = s.durationMinutes ? Math.round((s.elapsedMinutes / s.durationMinutes) * 100) : 0;
-    $("travelLabel").textContent = `${s.originName || "Here"} → ${s.destinationName || "the road"}`;
-    $("travelNumbers").textContent = `${s.elapsedMinutes}/${s.durationMinutes} min`;
+    $("travelLabel").textContent = `${s.originName || "Here"} -> ${s.destinationName || "the road"}`;
+    const remaining = Math.max(0, (s.durationMinutes || 0) - (s.elapsedMinutes || 0));
+    $("travelNumbers").textContent = `${s.elapsedMinutes}/${s.durationMinutes} min · ${remaining} min left`;
     $("travelFill").style.width = `${clamp(pct, 0, 100)}%`;
     $("travelText").textContent = s.paused
-      ? `${s.lastEvent ? s.lastEvent.name + ": " : "The road interrupts you. "}${s.lastEvent ? s.lastEvent.text : ""} Continue when ready.`
-      : `${s.distance || 0} league${s.distance === 1 ? "" : "s"} · travelling`;
-    $("travelContinue").disabled = !s.paused;
+      ? `${s.lastEvent ? s.lastEvent.name + ": " : "The road interrupts you. "}${s.lastEvent ? s.lastEvent.text : ""}`
+      : `${s.distance || 0} league${s.distance === 1 ? "" : "s"} · ${s.progressPercent || pct}% complete`;
+    $("travelStage").textContent = s.stageText || "";
+    const options = $("travelOptions");
+    options.innerHTML = "";
+    const pendingChoices = s.paused && s.lastEvent && Array.isArray(s.lastEvent.choices) && s.lastEvent.choices.length && s.lastEvent.resolved !== true;
+    if (pendingChoices) {
+      for (const choice of s.lastEvent.choices) {
+        const button = document.createElement("button");
+        button.textContent = choice.label;
+        button.onclick = async () => {
+          act("travel:resolve", { option: choice.key });
+          await driveTravel();
+        };
+        options.append(button);
+      }
+    }
+    $("travelContinue").disabled = !s.paused || pendingChoices;
     $("travelCancel").disabled = !s.active;
   }
 
@@ -2566,11 +3341,27 @@
       info.append(name, sub);
       li.append(info);
       if (item.kind === "heal") {
+        const targets = items && typeof items.partTargets === "function" ? items.partTargets(item) : [];
+        let select = null;
+        if (targets.length > 1) {
+          select = document.createElement("select");
+          select.title = "Body part to treat";
+          const preferred = items && typeof items.defaultPart === "function" ? items.defaultPart(item) : null;
+          for (const part of targets) {
+            const option = document.createElement("option");
+            option.value = part.key;
+            option.textContent = `${part.label} ${part.hp}/${part.hpMax}${part.lost ? " (lost)" : ""}`;
+            if (preferred && preferred.key === part.key) option.selected = true;
+            select.append(option);
+          }
+          select.disabled = isDead();
+          li.append(select);
+        }
         const button = document.createElement("button");
         button.textContent = "Use";
         button.disabled = isDead();
         button.onclick = () => {
-          items.use(item.key);
+          items.use(item.key, select ? { part: select.value } : {});
           engine.flush();
           renderAll();
         };
@@ -2623,6 +3414,224 @@
     for (const event of engine.state.eventLog.slice(-90)) addChronicle(event);
   }
 
+  function renderGameOver() {
+    const overlay = $("gameOverOverlay");
+    if (!overlay) return;
+    const dead = isGameOver();
+    overlay.classList.toggle("hidden", !dead);
+    if (!dead) return;
+    const c = character();
+    $("gameOverCause").textContent = c && c.defeatCause
+      ? `Cause of death: ${c.defeatCause}.`
+      : "Your story ends here.";
+  }
+
+  function renderJail() {
+    const overlay = $("jailOverlay");
+    if (!overlay) return;
+    const active = isJailed();
+    overlay.classList.toggle("hidden", !active);
+    if (!active) return;
+    const jail = crime.jail();
+    $("jailReason").textContent = jail.reason || "You are held by the watch.";
+    $("jailSentence").textContent = `Sentence: ${jail.sentenceMinutes} minutes or ${jail.fine} gold. Served: ${jail.servedMinutes} minutes.`;
+    const list = $("jailCrimes");
+    list.innerHTML = "";
+    for (const entry of jail.crimes || []) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = entry.label;
+      const sub = document.createElement("small"); sub.textContent = `Severity ${entry.severity} · ${entry.fine} gold · ${entry.minutes} minutes`;
+      info.append(name, sub);
+      li.append(info);
+      list.append(li);
+    }
+    if (!jail.crimes || !jail.crimes.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No formal charges recorded."; list.append(li);
+    }
+    const gold = character() ? (character().gold || 0) : 0;
+    $("jailHint").textContent = `You carry ${gold} gold. Pay the fine, serve your sentence, or work it off.`;
+    $("jailPay").disabled = gold < jail.fine;
+  }
+
+  let battleOverlayOpen = false;
+
+  function renderBattle() {
+    const overlay = $("battleOverlay");
+    if (!overlay) return;
+    const state = engine.state.modules.battle || {};
+    const active = !!state.active;
+    const result = state.result;
+    const show = battleOverlayOpen && (active || result);
+    overlay.classList.toggle("hidden", !show);
+    if (!show) return;
+    const info = battle ? battle.turnInfo() : null;
+    $("battleTitle").textContent = result ? (result.winnerSide === "allies" ? "Victory" : result.winnerSide === "enemies" ? "Defeat" : "Draw") : "Battle";
+    $("battleMeta").textContent = result
+      ? "Round " + result.round + " · allies " + result.alliesAlive + " · enemies " + result.enemiesAlive
+      : "Round " + (info ? info.round : 0) + " · " + (info && info.actor ? info.actor.name + "'s turn" : "resolving");
+    const allies = $("battleAllies");
+    const enemies = $("battleEnemies");
+    allies.innerHTML = "";
+    enemies.innerHTML = "";
+    const activeId = info && info.actor ? info.actor.id : "";
+    const card = (fighter, list) => {
+      const div = document.createElement("div");
+      div.className = "fighter" + (fighter.state !== "active" || fighter.hp <= 0 ? " down" : "") + (fighter.id === activeId ? " active" : "");
+      const name = document.createElement("strong"); name.textContent = fighter.name;
+      const sub = document.createElement("small");
+      sub.textContent = fighter.formation + " row · " + Math.max(0, fighter.hp) + "/" + fighter.hpMax + " HP";
+      div.append(name, sub);
+      list.append(div);
+    };
+    for (const fighter of (info ? info.allies : [])) card(fighter, allies);
+    for (const fighter of (info ? info.enemies : [])) card(fighter, enemies);
+    $("battleOrder").textContent = info && info.order && info.order.length
+      ? "Order: " + info.order.map((entry) => entry.id === "main" ? "You" : (info.allies.concat(info.enemies).find((f) => f.id === entry.id) || {}).name || entry.id).join(" → ")
+      : "";
+    const actions = $("battleActions");
+    actions.innerHTML = "";
+    if (active && info && info.turn === "player") {
+      const targets = (info.enemies || []).filter((fighter) => fighter.state === "active" && fighter.hp > 0);
+      const select = document.createElement("select");
+      select.id = "battleTarget";
+      for (const target of targets) {
+        const option = document.createElement("option");
+        option.value = target.id;
+        option.textContent = target.name + " (" + target.hp + " HP, " + target.formation + ")";
+        select.append(option);
+      }
+      actions.append(select);
+      const partSelect = document.createElement("select");
+      partSelect.id = "battlePart";
+      for (const part of ["torso", "head", "neck", "leftArm", "rightArm", "leftLeg", "rightLeg"]) {
+        const option = document.createElement("option");
+        option.value = part; option.textContent = part;
+        partSelect.append(option);
+      }
+      actions.append(partSelect);
+      const attack = document.createElement("button");
+      attack.textContent = "Attack";
+      attack.disabled = !targets.length;
+      attack.onclick = () => { act("battle:action", { action: "attack", targetId: select.value, part: partSelect.value }); renderAll(); };
+      const block = document.createElement("button");
+      block.textContent = "Block";
+      block.onclick = () => { act("battle:action", { action: "block" }); renderAll(); };
+      const dodge = document.createElement("button");
+      dodge.textContent = "Dodge";
+      dodge.onclick = () => { act("battle:action", { action: "dodge" }); renderAll(); };
+      const move = document.createElement("button");
+      move.textContent = "Change row";
+      move.onclick = () => { act("battle:action", { action: "move" }); renderAll(); };
+      actions.append(attack, block, dodge, move);
+    } else {
+      const span = document.createElement("span");
+      span.className = "muted small";
+      span.textContent = active ? "The battle is resolving..." : "The battle is over.";
+      actions.append(span);
+    }
+    $("battleClose").disabled = active;
+    const log = $("battleLog");
+    log.innerHTML = "";
+    for (const line of (state.log || []).slice(-10).reverse()) {
+      const li = document.createElement("li");
+      const small = document.createElement("small"); small.textContent = line;
+      li.append(small);
+      log.append(li);
+    }
+  }
+
+  function renderIncident() {
+    const overlay = $("incidentOverlay");
+    if (!overlay) return;
+    const incident = world ? world.incident() : null;
+    const active = !!(incident && incident.active);
+    overlay.classList.toggle("hidden", !active);
+    if (!active) return;
+    $("incidentTitle").textContent = incident.title || "An Incident";
+    $("incidentText").textContent = incident.text || "";
+    const people = $("incidentPeople");
+    people.innerHTML = "";
+    for (const person of incident.participants || []) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = person.name;
+      const sub = document.createElement("small"); sub.textContent = `${person.role} · ${person.side}${person.faction ? ` · ${factions ? (factions.definitions().find((entry) => entry.key === person.faction) || {}).label || person.faction : person.faction}` : ""}`;
+      info.append(name, sub);
+      li.append(info);
+      people.append(li);
+    }
+    const options = $("incidentOptions");
+    options.innerHTML = "";
+    for (const option of incident.options || []) {
+      const button = document.createElement("button");
+      button.textContent = option.label;
+      button.onclick = () => {
+        const result = world.resolveIncident(option.key);
+        engine.flush();
+        if (result && result.targetId) {
+          const npc = engine.state.modules.characters.temp[result.targetId]
+            || engine.state.modules.characters.named[result.targetId];
+          if (npc) { startCombat(npc); return; }
+        }
+        renderAll();
+      };
+      options.append(button);
+    }
+  }
+
+  function renderParty() {
+    const ul = $("partyList");
+    if (!ul) return;
+    ul.innerHTML = "";
+    const members = party ? party.members() : [];
+    if (!members.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No one travels with you yet."; ul.append(li);
+    }
+    for (const member of members) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = member.name;
+      const relation = member.relation ? member.relation.value : 0;
+      const sub = document.createElement("small"); sub.textContent = (member.occupation || "Companion") + " · " + member.formation + " row · " + relation;
+      info.append(name, sub);
+      const row = document.createElement("button");
+      row.textContent = member.formation === "front" ? "Back row" : "Front row";
+      row.onclick = () => { if (party) party.setFormation(member.id, member.formation === "front" ? "back" : "front"); engine.flush(); renderAll(); };
+      const leave = document.createElement("button");
+      leave.textContent = "Dismiss";
+      leave.className = "danger";
+      leave.onclick = () => { if (party) party.dismiss(member.id); engine.flush(); renderAll(); };
+      li.append(info, row, leave);
+      ul.append(li);
+    }
+    $("partyHint").textContent = party ? (members.length + 1) + "/" + party.maxCombatants + " combatants · formation is saved until changed." : "";
+  }
+
+  function renderLedger() {
+    const ul = $("ledgerList");
+    if (!ul) return;
+    ul.innerHTML = "";
+    const entries = ledger ? ledger.view() : [];
+    if (!entries.length) {
+      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No names recorded yet."; ul.append(li);
+    }
+    for (const entry of entries) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = entry.name;
+      const bits = [entry.occupation || "Known figure", "relation " + (entry.relation ? entry.relation.value : 0)];
+      if (entry.classifications && entry.classifications.length) bits.push(entry.classifications.map((item) => item.label).join(", "));
+      if (entry.companion) bits.push("companion");
+      if (entry.factions && entry.factions.length) bits.push(entry.factions.map((item) => item.label).join(", "));
+      const sub = document.createElement("small"); sub.textContent = bits.join(" · ");
+      info.append(name, sub);
+      li.append(info);
+      ul.append(li);
+    }
+    $("ledgerHint").textContent = entries.length + " recorded name" + (entries.length === 1 ? "" : "s") + ".";
+  }
+
   function renderAll() {
     if (!character()) { setScreen(false); return; }
     setScreen(true);
@@ -2636,6 +3645,7 @@
     renderCompanions();
     renderQuestLog();
     renderEnemies();
+    renderRemains();
     renderDuel();
     renderSurvival();
     renderActions();
@@ -2644,13 +3654,28 @@
     renderInventory();
     renderItems();
     renderKnownPlaces();
+    renderParty();
+    renderLedger();
     renderDialogue();
     renderTrade();
     renderEvent();
+    renderGameOver();
+    renderJail();
+    renderIncident();
+    renderBattle();
     const modalOpen = !$("dialogueOverlay").classList.contains("hidden") ||
       !$("tradeOverlay").classList.contains("hidden") ||
-      !$("eventOverlay").classList.contains("hidden");
+      !$("eventOverlay").classList.contains("hidden") ||
+      !$("incidentOverlay").classList.contains("hidden") ||
+      !$("battleOverlay").classList.contains("hidden") ||
+      !$("gameOverOverlay").classList.contains("hidden") ||
+      !$("jailOverlay").classList.contains("hidden");
     document.body.classList.toggle("modal-open", modalOpen);
+    if (!modalOpen && world && !engine.state.modules.combat.active && !isDead()) {
+      const pending = world.consumePendingAttack()
+        || (factions && typeof factions.consumePendingAttack === "function" ? factions.consumePendingAttack() : null);
+      if (pending) { startCombat(pending); return; }
+    }
   }
 
   // ---------- action loop ----------
@@ -2770,6 +3795,7 @@
   }
   function autosave(reason) {
     if (!hasCharacter()) return;
+    if (isGameOver()) return;
     if (engine.now.tick === lastAutosaveTick) return;
     try {
       localStorage.setItem(AUTOSAVE_KEY, engine.serialize());
@@ -2822,10 +3848,44 @@
   $("newGame").onclick = () => {
     if (!confirm("Abandon this character and start a new game?")) return;
     engine.reset(Date.now());
+    hideStoryOverlays();
     pendingImage = null;
     setScreen(false);
     refreshAvatar();
     updatePreview();
+  };
+
+  // ---------- death / jail ----------
+  function hideStoryOverlays() {
+    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay"]) {
+      const el = $(id);
+      if (el) el.classList.add("hidden");
+    }
+    document.body.classList.remove("modal-open");
+  }
+  $("battleClose").onclick = () => { battleOverlayOpen = false; renderAll(); };
+  $("gameOverLoad").onclick = () => $("loadGame").click();
+  $("gameOverNew").onclick = () => $("newGame").click();
+  $("jailPay").onclick = () => {
+    if (!crime) return;
+    const result = crime.payFine();
+    engine.flush();
+    if (result && result.ok === false) {
+      addChronicle({ when: engine.now.text, type: "game:hint", text: `You cannot pay the ${result.fine || ""} gold fine.` });
+    }
+    renderAll();
+  };
+  $("jailServe").onclick = () => {
+    if (!crime) return;
+    crime.serveTime(60);
+    engine.flush();
+    renderAll();
+  };
+  $("jailLabor").onclick = () => {
+    if (!crime) return;
+    crime.labor();
+    engine.flush();
+    renderAll();
   };
 
   // ---------- engine events ----------
@@ -2837,10 +3897,11 @@
     renderHud(); renderCharacter(); renderScene(); renderSurvival();
     if (engine.now.tick > 0 && engine.now.tick % 30 === 0) autosave("tick");
   });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
     engine.on(`event:${name}`, renderAll);
   }
   ["reset", "load"].forEach((name) => engine.on(name, () => {
+    hideStoryOverlays();
     rebuildChronicle();
     pendingImage = null;
     ensureWorld().catch((error) => console.warn("[game] could not prepare the world", error));

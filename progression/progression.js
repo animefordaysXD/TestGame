@@ -30,7 +30,7 @@
 
         engine.on("event:combat:ended", (e) => {
           const data = e.data || {};
-          if (data.winnerId !== "main" || !data.loserId) return;
+          if (data.winnerId !== "main" || !data.loserId || data.subdued || (data.outcome && data.outcome !== "kill")) return;
           const player = (engine.state.modules.mainCharacter || {}).character;
           if (!player) return;
           const loser = characters().temp[data.loserId] || characters().named[data.loserId];

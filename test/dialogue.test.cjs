@@ -84,10 +84,10 @@ const town = dialogue.start({
 });
 engine.flush();
 assert.equal(town.voice, "warm");
-assert.equal(town.line, "Sit down before you fall down.");
+assert.equal(town.line, '"Sit down before you fall down."');
 assert.equal(town.options.some((option) => option.kind === "attack"), false, "town profiles can disable attack");
 const custom = dialogue.choose("custom:room");
-assert.equal(custom.view.line, "Ten gold a night.");
+assert.equal(custom.view.line, '"Ten gold a night."');
 
 // Leave clears the slice.
 const left = dialogue.choose("leave");

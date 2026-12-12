@@ -6,7 +6,19 @@ window.TradeData = {
     "maxOffers": 4,
     "sellMultiplier": 0.5,
     "levelPriceBonus": 0.04,
-    "alwaysSupplies": true
+    "alwaysSupplies": true,
+    "defaultSiteSellMultiplier": 0.9
+  },
+  "siteSellMultipliers": {
+    "greywatch_market": 1.15,
+    "greywatch_village": 0.95,
+    "greywatch_docks": 1.05,
+    "greywatch_blacksmith": 1.0,
+    "old_stone_road": 0.85,
+    "wanderers_camp": 0.9,
+    "reedwater_ford": 0.9,
+    "salt_mine": 1.0,
+    "old_watchtower": 0.85
   },
   "rarityPrices": {
     "common": 14,

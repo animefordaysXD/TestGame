@@ -203,11 +203,23 @@
           record.kind = mod.kindFor();
           record.rarity = mod.rarityFor(enemy.hostility);
           s.lastLoot = record;
-          engine.fire({
-            type: "equipment:add",
-            text: `${enemy.name} drops a ${record.rarity} ${record.kind}.`,
-            data: { kind: record.kind, rarity: record.rarity, source: "loot", enemyId: enemy.id }
-          }, depth);
+          const chars = engine.modules.get("characters");
+          if (chars && typeof chars.attachRemains === "function") {
+            chars.attachRemains(enemy.id, {
+              loot: { gold: 0, items: [], equipment: [{ kind: record.kind, rarity: record.rarity }] }
+            });
+            engine.fire({
+              type: "loot:generated",
+              text: `${enemy.name} leaves a ${record.rarity} ${record.kind} on the body.`,
+              data: { id: enemy.id, name: enemy.name, profile: "encounter", gold: 0, items: [], equipment: [{ kind: record.kind, rarity: record.rarity }] }
+            }, depth);
+          } else {
+            engine.fire({
+              type: "equipment:add",
+              text: `${enemy.name} drops a ${record.rarity} ${record.kind}.`,
+              data: { kind: record.kind, rarity: record.rarity, source: "loot", enemyId: enemy.id }
+            }, depth);
+          }
         } else {
           s.lastLoot = record;
         }
