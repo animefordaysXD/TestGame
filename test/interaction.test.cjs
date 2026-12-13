@@ -100,4 +100,18 @@ assert.equal(hostile.options.some((option) => option.key === "topic:smalltalk"),
 assert.equal(hostile.options.some((option) => option.kind === "attack"), true);
 assert.equal(hostile.options.some((option) => option.kind === "trade"), false);
 
+// Budget and unavailable-option reasons are visible in the dialogue view.
+const budgetWorld = build({ seed: 806 });
+budgetWorld.dialogue.start(profile({ id: "npc_budget", behaviorWeights: { friendly: 0.9, charismatic: 0.8 } }));
+const budgetView = budgetWorld.dialogue.current();
+assert.equal(budgetView.socialMax, 5);
+assert.equal(budgetView.socialLeft, 5);
+assert.ok(budgetView.options.some((option) => option.socialCost > 0), "meaningful options advertise a patience cost");
+budgetWorld.engine.state.modules.dialogue.socialLeft = 0;
+const blockedView = budgetWorld.dialogue.current();
+assert.equal(blockedView.socialLeft, 0);
+assert.ok(blockedView.blocked.length > 0, "the view explains unavailable options");
+assert.ok(blockedView.blocked.some((entry) => /patience/i.test(entry.reason)));
+assert.ok(blockedView.resetNote.length > 0);
+
 console.log("interaction test passed");

@@ -28,6 +28,7 @@ window.CombatData = {
     { "id": "skills", "name": "Skills", "description": "Use a trained combat skill. Untrained skills are unavailable." },
     { "id": "dodge", "name": "Dodge", "description": "Try to evade the next attack. Chance scales with Dexterity." },
     { "id": "block", "name": "Block", "description": "Brace. Incoming damage is reduced by armor x 2; armor piercing still applies." },
+    { "id": "wait", "name": "Wait", "description": "Hold your ground and let the enemy act. Always available, even when wounded." },
     { "id": "items", "name": "Items", "description": "Use a carried battle item from your pack." }
   ],
   "attack": { "stat": "str", "multiplier": 1, "minDamage": 1 },

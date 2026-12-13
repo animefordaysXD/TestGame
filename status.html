@@ -226,6 +226,8 @@
       eventLog: [],
       modules: {
         characters: { nextId: 1, named: {}, temp: {} },
+        npc: { cards: {}, memories: {}, last: null, lastMemory: null, updatedAtTick: null, lastError: null },
+        aiConversation: { active: null, last: null, updatedAtTick: null },
         mainCharacter: { character: null },
         combat: {
           active: false, round: 0, turn: null, player: null, enemy: null, defending: false,
@@ -432,6 +434,33 @@
       tempNode,
       node("Rules", `${(CD.relations && CD.relations.bands || []).length} relation bands · ${(CD.relations && CD.relations.types || []).length} relation types · levels 1-100 · ${(CD.traits || []).length} traits · ${(CD.opposites || []).length} opposite pairs · ${(CD.personalities || []).length} personalities · ${(CD.behaviorAxes || []).length} behavior axes (0-100, data-only) · 5 traits per NPC · ${ST.stats.length} stat definitions (${(ST.stats || []).filter((d) => d.kind === "spendable").length} spendable) · ${(ST.npcArchetypes || []).length} level archetypes`, "content")
     ], "built");
+
+    /* NPC character cards -------------------------------------------------- */
+    const npcState = modules.npc || {};
+    const npcCards = Object.values(npcState.cards || {});
+    const npcMemories = Object.values(npcState.memories || {});
+    const cardBranch = node("npc", `v0.3 · ${npcCards.length} card(s) · ${npcMemories.length} memory record(s)`, "module", [
+      ...npcCards.map((card) => node(
+        card.name || card.id || "Card",
+        `${(card.role && card.role.value) || "unknown role"} · level ${(card.facts && card.facts.level) ?? "—"} · ${(card.facts && card.facts.relation && card.facts.relation.band) || "unknown relation"} · ${(card.generation && card.generation.fallback) ? "basic" : "model-assisted"} · ${(card.inferred_traits || []).length} inferred trait(s) · ${(card.voice && card.voice.sample_lines || []).length} sample line(s)`,
+        "state"
+      )),
+      ...npcMemories.map((memory) => node(
+        memory.npc_name || memory.npc_id || "Memory",
+        `${(memory.episodic_memories || []).length} event(s) · ${(memory.knowledge || []).length} fact(s) · ${(memory.commitments || []).filter((entry) => entry.status === "open").length} open commitment(s) · relation ${(memory.player_relationship && memory.player_relationship.band) || "—"}`,
+        "state"
+      )),
+      node("Last", npcState.last ? `card ${npcState.last}` : "no card selected", "state"),
+      node("Last memory", npcState.lastMemory ? `record ${npcState.lastMemory}` : "no memory record", "state"),
+      node("Recovery", npcState.lastError || "all cards/memories valid", npcState.lastError ? "warn" : "state")
+    ], npcCards.length || npcMemories.length ? "built" : "empty");
+
+    const convoState = modules.aiConversation || {};
+    const convoActive = convoState.active || null;
+    const convoBranch = node("aiConversation", `v0.1 · ${convoActive ? "active" : "idle"}`, "module", [
+      node("NPC", convoActive ? `${convoActive.npcName || convoActive.npcId} · ${convoActive.messages ? convoActive.messages.length : 0} message(s) · ${convoActive.turns || 0} turn(s)` : "no conversation", convoActive ? "state" : "warn"),
+      node("Last conversation", convoState.last ? `${convoState.last.npcName || convoState.last.npcId} · ${convoState.last.turns || 0} turn(s)` : "none", "state")
+    ], convoActive ? "built" : "empty");
 
     /* Main character ------------------------------------------------------ */
     const mc = (modules.mainCharacter || {}).character || null;
@@ -830,9 +859,9 @@
       node("Rules", "location visits roll choice events ? requirements/checks ? outcomes ? flags and cooldowns persist", "content")
     ], eventsState.active || (eventsState.history || []).length ? "built" : "empty");
 
-    const modulesBranch = node("Modules", "21 registered · event-driven · one slice each", "state", [
-      chars, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, choiceEventsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
-    ], "20");
+    const modulesBranch = node("Modules", "registered modules · event-driven · one slice each", "state", [
+      chars, cardBranch, convoBranch, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, choiceEventsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+    ], "built");
 
     /* Content ------------------------------------------------------------- */
     const biomeNodes = biomes.map((biome) => {
@@ -866,7 +895,7 @@
       node("progression/data.js", `quest XP ${PRD.questXp || 0} · fallback kill base ${PRD.fallbackBaseXp || 0} · ranks F-S`, "content"),
       node("editor/schemas.js", "content-editor model · every data file · strict JSON round-trip · no state or events", "content"),
       group(`Biome events (${biomes.length} files)`, eventsSummary, biomeNodes, "content"),
-      node("Docs", "DESIGN.md · IDEAS.md · ENGINE_SPEC.md v1.13 · MODULES.md · HANDOFF.md · README.md · save/README.md · editor/README.md · actions/README.md · equipment/README.md · travel/README.md · combat/README.md · locations/README.md · map/README.md · tutorial/README.md · game/README.md · items/README.md · bestiary/README.md · progression/README.md · survival/README.md · town/README.md · trade/README.md · dialogue/README.md · populace/README.md · locations/events/README.md · characters/mainChar/README.md", "content")
+      node("Docs", "DESIGN.md · IDEAS.md · ENGINE_SPEC.md v1.22 · MODULES.md · HANDOFF.md · README.md · save/README.md · editor/README.md · actions/README.md · equipment/README.md · travel/README.md · combat/README.md · locations/README.md · map/README.md · tutorial/README.md · game/README.md · items/README.md · bestiary/README.md · progression/README.md · survival/README.md · town/README.md · trade/README.md · dialogue/README.md · populace/README.md · locations/events/README.md · characters/mainChar/README.md � npc/README.md", "content")
     ], "data");
 
     /* Events -------------------------------------------------------------- */
@@ -901,6 +930,16 @@
         node("character:saved", "characters · { id }", "event"),
         node("character:tempCleared", "characters · { ids, source? }", "event"),
         node("character:relationChanged", "characters · { id, before, after, delta, relation, label, band }", "event"),
+        node("npc:cardSaved", "npc · { id, name, created, updated, fallback }", "event"),
+        node("npc:cardRemoved", "npc · { id, name }", "event"),
+        node("npc:memorySaved", "npc · { npcId, name, episodes, knowledge, commitments, created, updated }", "event"),
+        node("npc:memoryRemoved", "npc · { npcId, name }", "event"),
+
+        node("npc:memoryShared", "npc - { from, to, episodeId, newEpisodeId, source }", "event"),
+        node("aiConversation:started", "aiConversation · { npcId, npcName, cardId }", "event"),
+        node("aiConversation:message", "aiConversation · { npcId, role, content, turns }", "event"),
+        node("aiConversation:memoryLinked", "aiConversation · { npcId, memoryId }", "event"),
+        node("aiConversation:ended", "aiConversation · { npcId, npcName, turns, reason }", "event"),
         node("location:added", "locations · { id, level, hostility, key?, kind?, batch? }", "event"),
         node("map:generated", "map · { batch, total, sites, landmarks, routes, alreadyLoaded? }", "event"),
         node("map:terrainGenerated", "map · { locationId, locationName, interior, label, width, height, rooms }", "event"),
@@ -939,7 +978,7 @@
         node("bestiary:kill", "bestiary · { id, name, mobKey, level, gold }", "event"),
         node("quest:completed", "town · { questId, name } · progression awards quest XP", "event")
       ], "event")
-    ], "58");
+    ], "67");
 
     /* Docs & tests -------------------------------------------------------- */
     const testsBranch = node("Tests", "Node only · npm test", "test", [
@@ -950,6 +989,15 @@
       node("characters.test.cjs", "personalities · traits/opposites · behavior · stats · relations/levels · generation · legacy load", "test"),
       node("relations.test.cjs", "relation bands/types · high label · adjustRelation · events", "test"),
       node("memory.test.cjs", "NPC memory counters/history · per-NPC .memory.json mirror", "test"),
+      node("npc-ai.test.cjs", "local model catalogue/selection · worker/generation/cancel · cache · no remote path", "test"),
+      node("npc-cards.test.cjs", "character-card snapshots/validation · fact boundaries · inference filter · user edits · persistence/legacy/corruption", "test"),
+      node("npc-memory.test.cjs", "memory schema · classification · retention/compaction · retrieval · model proposals · persistence/isolation/legacy/corruption", "test"),
+      node("ai-conversation.test.cjs", "active short-term conversation · message trim · close/summary · events · save/load · legacy", "test"),
+
+      node("npc-save-integration.test.cjs", "automatic card/memory on save, imported history, dedupe, fact refresh, empty NPCs", "test"),
+      node("api-runtime.test.cjs", "explicit API config, no network on initialize, streamed replies, busy/HTTP failures, key redaction", "test"),
+      node("custom-models.test.cjs", "custom WebLLM definition validation/storage, appConfig, custom key reload, cache, URL checks", "test"),
+      node("npc-phase5.test.cjs", "capabilities, context boundaries, structured validation, witnessed/gossip memory, summaries", "test"),
       node("encounters.test.cjs", "hostility spawn bands · enemy relation/level · source clearing · combat loot", "test"),
       node("main-character.test.cjs", "validation · image · base stats · effects · mirror", "test"),
       node("creator.test.cjs", "starting stats · equipment grants · profile validation · save/load · reset", "test"),

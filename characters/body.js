@@ -190,7 +190,7 @@
       canMove: missingLegs < legCount,
       canDodge: missingLegs < legCount,
       consecutiveMoveBlocked: missingLegs >= legThreshold,
-      canUseTwoHanded: missingArms < Math.max(1, Math.min(2, armCount)),
+      canUseTwoHanded: (armCount - missingArms) >= Math.min(2, armCount),
       canUseArm: (side) => !armGroups.some((group) => group.side === side && group.parts.some((part) => part.lost)),
       canFly: wingCount === 0 || missingWings < wingCount,
       balanceLost: parts.some((part) => part.kind === "tail" && part.lost),

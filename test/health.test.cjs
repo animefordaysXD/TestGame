@@ -28,6 +28,7 @@ assert.equal(pen.leftArmLost, true);
 assert.ok(pen.missChance > 0, "a missing arm adds a miss chance");
 assert.equal(pen.canUseArm("left"), false);
 assert.equal(pen.canUseArm("right"), true);
+assert.equal(pen.canUseTwoHanded, false, "one lost arm is not enough to wield a two-handed weapon");
 
 B.damagePart(body, "rightArm", 999, { permanent: true });
 pen = B.penalties(body);

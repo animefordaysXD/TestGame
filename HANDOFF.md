@@ -2,8 +2,8 @@
 
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
-**Last updated:** 2026-12-12
-**Current spec:** `ENGINE_SPEC.md` v1.16
+**Last updated:** 2026-12-13
+**Current spec:** `ENGINE_SPEC.md` v1.22
 **Status:** playable dark medieval game page with a redesigned candlelit/parchment UI. The
 character creator is the landing screen; creating a character starts them in Greywatch
 Village. The page shows a portrait/character column, central scene and actions,
@@ -12,11 +12,107 @@ F-S power ranks and rank-scaled XP, manual stat points, trained combat skills an
 items, creature anatomy and body-part health, wild wolf/goblin farming in Whispering Wood,
 Greywatch's tavern/forge/market/guild/blacksmith/temple/docks, NPC memory mirrors, a 22-site
 authored map with procedural landmark interiors, 125 choice events, 27 items, 11 town quests,
-body-part equipment, timed travel, save files, a status tree and a content editor. A separate
-`war/` module adds deterministic squad battles with an ASCII command page (`war.html`); it is
-not registered in the main game.
+body-part equipment, timed travel, save files, a status tree, a content editor, an optional
+on-device AI runtime, persistent NPC character cards and per-NPC memory, and optional
+user-selected local models or OpenAI-compatible API endpoints. A separate `war/` module adds
+deterministic squad battles with an ASCII command page (`war.html`); it is not registered in
+the main game.
 
-**Latest pass (Dec 2026):** companion, travel and tactical battle pass. Dialogue is quoted, social actions have limits/diminishing returns, intimidation and provocation have real consequences, travel has stages and choice events, the ledger records important NPCs and creates Rivals, companions can be recruited and positioned, and tactical battles support five combatants per side in front/back rows. The pet/summon module is architectural only. 52 test files pass. The work is uncommitted.
+**Latest pass (Dec 2026):** Phase 5 advanced NPC intelligence. Added `basic`/`standard`/
+`advanced` model capability profiles: stronger models get richer context, longer token
+budgets and optional structured JSON, while small models stay short/plain. Added a context
+builder that sends only card facts, retrieved memories, recent history and an evidence index
+with explicit unknown boundaries, plus a response validator for emotion, evidenced claims,
+validated memory proposals and advisory-only action proposals (state-changing action fields
+are rejected). The `npc` module is v0.3: it listens to `crime:witnessed` and
+`world:incident` to create witnessed memories only for listed witnesses/participants, and
+exposes `shareMemory()` for rumor/faction-report relays with reduced confidence/importance,
+dedupe and `npc:memoryShared`. Memory v0.2 adds `emotional_state`, model summaries with
+staleness, and richer retrieval context. Conversation UI displays emotion, applies it to
+memory, uses the capability profile and validator, and can rebuild or model-summarize memory.
+Verified with an advanced OpenAI-compatible mock: a structured reply displayed a `wary`
+emotion, stored a validated memory proposal, and the model summary button rewrote the NPC
+summary. Node coverage includes direct crime-event witnessing, gossip relay, context
+boundaries, evidence checks and forbidden action proposals. 62 Node test files pass,
+including `npc-phase5.test.cjs`. Deterministic dialogue is still the in-play path.
+
+**Previous pass (Dec 2026):** Phase 4 NPC-save integration plus selectable AI providers.
+Saving/keeping a temporary NPC now automatically creates a persistent **basic character
+card** and **memory record** from a compact `character:saved` snapshot, imports up to the
+last 20 existing interactions with mapped kinds/importance, updates existing records without
+duplicates, and integrates with the ledger/Keep flow. The game People panel has a **Keep**
+button that records the NPC in the ledger and saves it; the module's `character:saved`
+listener works in debug and game flows. The UI then refreshes the card with the resolved
+location/factions. The AI panel now has an explicit provider switch: **Local WebLLM** or an
+**OpenAI-compatible API**, with user-defined WebLLM model definitions (model id + model URL
++ model lib URL), API base URL/model/key, streaming, cancellation and clear warnings. API
+mode is never selected automatically; prompts/cards/memory are sent only after explicit
+configuration, and the key is not put in saves/status. Verified: keeping Brenna at Reedwater
+Ford created her card and a memory record with 2 imported interactions; a page
+reload/continue preserved both; the API mode generated a test reply, a card and an
+auto-memory promise through a local mock OpenAI-compatible endpoint; a custom model
+definition saved and was removed through the UI. 59 Node test files pass, including
+`npc-save-integration.test.cjs`, `api-runtime.test.cjs` and `custom-models.test.cjs`.
+
+**Previous pass (Dec 2026):** Phase 3 of the offline NPC intelligence system: AI conversation
+split from cards and persistent per-NPC memory. Card-aware chat now lives in the new
+`aiConversation` module (slice `active/last`, 24-message short-term window, no model or
+memory access); the Cards panel keeps editing and links to **Converse AI**. The `npc` module
+is v0.2 and owns `memories{}` next to `cards{}`; `memory_manager.js` adds schema/defaults,
+importance 1-10 retention/compaction, keyword retrieval, relationship snapshots,
+deterministic interaction classification (threat, promise, help, insult, theft, identity,
+trade) and validated model memory proposals. The AI Conversation panel retrieves relevant
+memories into the system prompt, auto-stores importance 6+ events, offers **Remember last
+exchange** for smaller ones, and shows per-NPC memory. Verified with Garrick: a threat was
+auto-stored at importance 8, survived quick-save/reload/continue, was retrieved on the next
+question and the model referenced the threatened Hunter's Guild; Mara had no record of it,
+and the active conversation/history also survived reload. The model memory-proposal path was
+exercised successfully; exact/near-duplicate events are rejected. Deterministic `dialogue`
+is still untouched. 56 Node test files pass, including `test/npc-memory.test.cjs` and
+`test/ai-conversation.test.cjs`.
+
+**Previous pass (Dec 2026):** Phase 2 of the offline NPC intelligence system: persistent,
+editable character cards. A new `npc` engine module owns `cards{}` keyed by the existing
+NPC id (one card per NPC, updates never duplicate) and saves them with the normal game
+state. `npc/intelligence/character_card_manager.js` builds an authoritative snapshot from
+existing character/town data, prompts the local model for interpretation only, parses and
+validates JSON, drops inferred traits that duplicate/oppose established traits, and merges
+user edits without touching game facts. The HUD **Cards** panel can generate a card, create
+one without AI, edit inference fields and export/delete it; Phase 3 moved the in-character
+voice test into the separate **AI Conversation** panel. Cards for Garrick Thorne, Mira Vale and Mara Vell were generated locally, Mara's speech and
+values were edited and marked `user`, and all three survived a quick-save, page reload and
+continue. The voice test produced distinct responses; an invented work offer was retried
+and blocked by a minimal guard. Qwen2.5-3B + WebLLM 0.2.89 rejected grammar-constrained JSON
+(`GrammarMatcherInitError`), so card generation falls back through plain JSON mode to a
+plain-text JSON request; the parser validates the result and ignores fact smuggling. No NPC
+dialogue or memory behaviour is wired yet. 54 Node test files pass, including
+`test/npc-cards.test.cjs` (snapshots, provenance, smuggling, edits, persistence, legacy and
+corrupt saves).
+
+**Previous pass (Dec 2026):** Phase 1 of the offline NPC intelligence system: a
+browser-local LLM runtime and its initialization UI. WebLLM 0.2.89 is vendored under `npc/vendor/web-llm/` and
+runs in a module Web Worker; `npc/intelligence/model_catalog.js` picks a 3B / 1.5B / 1B / 360M
+model from reported hardware, and `npc/intelligence/llm_runtime.js` handles probe, load,
+progress, one-at-a-time generation, cancellation, unload and cache inspection. The HUD
+**Local AI** panel shows WebGPU/adapter/memory/storage, download/initialization progress, cache
+state, recovery actions and a local test prompt. It is a service layer, **not an engine
+module**: no slice, no engine events, nothing in `buildEngine()` or save files. Deterministic
+dialogue, NPC relations and memories are untouched; the game stays playable if AI is missing or
+fails. Verified in Chrome 152 with an NVIDIA Ampere GPU / 16 GB reported memory: the Qwen2.5-3B
+model downloaded once (~2.1 GB, about 5 minutes), generated locally (first run 31.6 s including
+27.6 s warm-up; second run 5.6 s), stopped safely mid-response, and after a page reload loaded
+from cache and generated again with **zero new network requests**. True network-off emulation
+was not available in the in-app browser, so the final DevTools-offline check remains manual
+(documented in `npc/README.md`). 53 test files pass, including `test/npc-ai.test.cjs`, which
+uses fake worker/WebLLM adapters and asserts the runtime has no remote inference path.
+
+**Previous pass (Dec 2026):** torso-loss recovery fix. `mainCharacter.recoverIfDowned()` is called when the duel result, duel Escape close, tactical battle result or a save load closes, so a 0-HP knockout returns at 25% HP instead of leaving every action disabled. Pre-combat ambush openings can no longer remove the torso and prevent the duel from starting. Dead/captured states still use game-over/jail. 52 test files pass.
+
+**Previous pass (Dec 2026):** lost-limb combat fix. One-handed attacks fall back to the surviving arm, two-handed weapons require both arms, and the duel/tactical battle always offer Wait. Unavailable moves show a reason instead of leaving the turn stuck. 52 test files pass.
+
+**Previous pass (Dec 2026):** travel paint and dialogue-budget pass. Travel driving now yields to the browser between checks so progress/stage text renders during the journey. Dialogue shows current social patience, reset timing, meaningful-action costs and reasons why topics are temporarily unavailable. Browser QA confirmed visible travel progress and dialogue limits; 52 test files pass.
+
+**Previous pass (Dec 2026):** companion, travel and tactical battle pass. Dialogue is quoted, social actions have limits/diminishing returns, intimidation and provocation have real consequences, travel has stages and choice events, the ledger records important NPCs and creates Rivals, companions can be recruited and positioned, and tactical battles support five combatants per side in front/back rows. The pet/summon module is architectural only. 52 test files pass. The work is uncommitted.
 
 **Previous living-world pass (Dec 2026):** NPCs now have weighted behavioral
 archetypes separate from class and personality, context-sensitive dialogue with archetype
@@ -63,6 +159,10 @@ npm run serve
 
 Open <http://127.0.0.1:8765/>. The read-only status tree is at
 <http://127.0.0.1:8765/status.html>.
+
+The optional **Local AI** runtime needs Chrome/Edge with WebGPU. Its first model load
+downloads weights once and caches them in the browser; the rest of the game never requires
+it. See `npc/README.md`.
 
 On Windows PowerShell, if `npm.ps1` is blocked, use `npm.cmd run serve` and
 `npm.cmd test`. The page must be served over HTTP; biome event JSON is loaded with
@@ -152,6 +252,32 @@ Tests currently cover:
   newer-format refusal, unsafe paths, `applyChanges`.
 - `test/editor.test.cjs` — editor formatter stability, byte-identical round-trips of every
   content file, schema validation/previews, and global uniqueness of action outcome ids.
+- `test/npc-ai.test.cjs` — model catalogue and hardware selection, fallback chains, load
+  progress, generation, invalid messages, duplicate-request refusal, generation/load
+  cancellation, initialization and worker failures, unsupported hardware, saved model
+  choice, cache inspection/deletion, structured response-format passthrough, and the absence
+  of a remote inference path. Uses fake worker/WebLLM adapters; no GPU or download.
+- `test/npc-cards.test.cjs` — character-card snapshots from generated and authored NPCs,
+  prompt/JSON contract, fact-smuggling rejection, inferred-trait filtering, limits,
+  template validation, user edits and regeneration, the voice prompt/offer guard, `npc`
+  module save/update/remove, engine persistence, legacy saves without the slice, corrupt
+  card recovery, and export/import.
+- `test/npc-memory.test.cjs` — memory schema/defaults, deterministic interaction
+  classification, importance/retention/compaction, duplicate and near-duplicate rejection,
+  keyword retrieval and prompt context, relationship snapshots, model proposal parsing/
+  clamping, module save/load/isolation, legacy saves, corruption and export/import.
+- `test/ai-conversation.test.cjs` — active conversation start/message/trim/close, turns,
+  memory linking, events, save/load round-trip and legacy saves without the slice.
+- `test/npc-save-integration.test.cjs` — automatic card/memory creation on `character:save`,
+  imported interaction kinds/importance, dedupe, existing-card/user inference preservation,
+  location/faction refresh, empty-history NPCs and no-crash snapshots.
+- `test/api-runtime.test.cjs` — explicit API config, no network on initialize, streamed
+  replies, busy refusal, HTTP failures, JSON-mode forwarding, key redaction and disconnect.
+- `test/custom-models.test.cjs` — custom model definition validation/storage, appConfig
+  record, custom-key reload, cache inspection/deletion and URL requirements.
+- `test/npc-phase5.test.cjs` — capability tiers, emotional state, model-summary staleness,
+  gossip relay, context/evidence boundaries, structured reply validation, witnessed crime/
+  incident memory and save/load isolation.
 
 ## Architecture rules
 
@@ -176,6 +302,13 @@ Tests currently cover:
   builds the live world and the fresh baseline for `GameSave.capture()` / `restore()`; a missing
   module makes exported saves incomplete and imports lossy. The standalone `war` module is the
   deliberate exception: it is registered by `war.html` and `test/war.test.cjs`, not by the game.
+- **AI layer:** `npc/intelligence/` is a service layer, not a module. Never register the
+  runtime in `buildEngine()` and never let it write game state or save files. Character
+  cards and per-NPC memory live in the `npc` module; short-term card-aware chat lives in
+  `aiConversation`; both store only validated data. Capability profiles, the context builder
+  and response validator bound what is sent and accepted; claims need evidence, proposals are
+  validated/advisory, and the engine keeps authority over facts, relations, quests, inventory
+  and memory. The UI orchestrates async inference and memory writes.
 
 ## Git workflow
 
@@ -188,6 +321,8 @@ Tests currently cover:
 | module | state slice | current behavior |
 |---|---|---|
 | `characters` | `nextId`, `named{}`, `temp{}` | NPC generator with race, personality, behavior, relation, level, base stats and memory; Named NPC / Temporary Spawn |
+| `npc` | `cards{}`, `memories{}`, `last`, `lastMemory`, `updatedAtTick`, `lastError` | persistent character cards + per-NPC memory keyed by NPC id; editable inference, engine-owned facts, auto save integration, witnessed events, gossip relay, save/load, export/import |
+| `aiConversation` | `active`, `last`, `updatedAtTick` | one short-term card-aware AI conversation; recent messages and end summary; no model/memory access |
 | `mainCharacter` | `character` | one player character, profile image, base stats, XP/level/stat points, gold, optional starting-build metadata, JSON mirror |
 | `creator` | `lastCreated` | data-driven background/origin/focus choices that set starting stats and equipment |
 | `equipment` | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | main-character armor on body parts plus one weapon slot; rarity tiers; sums worn armor into the character stat |

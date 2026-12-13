@@ -1,4 +1,4 @@
-# Modular Text-RPG Engine - Spec v1.18
+# Modular Text-RPG Engine - Spec v1.22
 
 Plain JS/HTML, no build step, no dependencies. A small core runs the clock, event bus,
 RNG, state and save/load. All gameplay lives in modules that own one state slice and talk
@@ -129,9 +129,19 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | character:save (request) | UI | `{ id }` |
 | character:clearTemp (request) | UI, encounters, bestiary | `{ source? }` (omit to clear all) |
 | character:spawned | characters | `{ id, name, source, level, role?, race?, mobKey?, archetype?, relation, relationLabel, band, locationId?, hostility?, encounter? }` |
-| character:saved | characters | `{ id }` |
+| character:saved | characters | `{ id, character }` where `character` is a compact JSON-safe snapshot (identity, role/occupation, personality/traits/behavior, relation/level, factions, locationId, last 20 memory interactions); the `npc` module creates/updates a basic card + memory record |
 | character:tempCleared | characters | `{ ids, source? }` |
 | character:relationChanged | characters | `{ id, name, before, after, delta, relation, label, band, previousLabel, source }` |
+| npc:cardSaved | npc | `{ id, name, created, updated, fallback }` |
+| npc:cardRemoved | npc | `{ id, name }` |
+| npc:memorySaved | npc | `{ npcId, name, episodes, knowledge, commitments, created, updated }` |
+| npc:memoryRemoved | npc | `{ npcId, name }` |
+| npc:memoryShared | npc | `{ from, to, episodeId, newEpisodeId, source }` |
+| aiConversation:started | aiConversation | `{ npcId, npcName, cardId }` |
+| aiConversation:message | aiConversation | `{ npcId, role, content, turns, memoryId }` |
+| aiConversation:memoryLinked | aiConversation | `{ npcId, memoryId }` |
+| aiConversation:socialOutcome | aiConversation | `{ npcId, npcName, delta, cost, kind, sentiment, budgetLeft, budgetMax, reason }` |
+| aiConversation:ended | aiConversation | `{ npcId, npcName, turns, reason }` |
 | creator:create (request) | UI | `{ draft }` with `name`, `gender`, `age`, `image?`, `background`, `origin`, `focus` |
 | mainCharacter:create (request) | creator | full profile plus `stats`, `equipment` keys and `creator` metadata |
 | location:add (request) | UI, map module | `{ count?, fixed?, batch? }`; `fixed` is an array of `{ key?, kind?, name, biome?, biomeKey?, weather?, hostility?, level?, autoLink? }` site definitions |
@@ -171,13 +181,14 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | items:changed | items | `{ key, name, amount, count }` |
 | combat:itemUsed (request) | combat | `{ key, name }` (spent from the battle snapshot) |
 | combat:start (request) | UI | `{ player, enemy }` combatant snapshots with `str`, `dex`, `armor`, `weapon`, `skills`, `items` |
-| combat:action (request) | UI | `{ action: "attack" \| "skills" \| "dodge" \| "block" \| "items", skillId?, itemId?, effect? }` (legacy `defend` maps to block) |
+| combat:action (request) | UI | `{ action: "attack" \| "weapon" \| "skills" \| "advance" \| "retreat" \| "dodge" \| "block" \| "wait" \| "items", attackId?, skillId?, itemId?, effect? }` (legacy `defend` maps to block) |
 | combat:started | combat | `{ playerId, playerName, enemyId, enemyName, playerFirst, playerWeapon, enemyWeapon }` |
 | combat:damage | combat | `{ action, sourceId, sourceName, targetId, targetName, amount, base, hpBefore, hpAfter, hpMax, defended, dodged, dodgeMove, crit, dodgeChance, critChance, armor, effectiveArmor, armorMultiplier, reduction, armorPiercing, str, dex, weapon, weaponDamage, tooHeavy, skill?, item? }` |
 | combat:dodged | combat | same shape as `combat:damage`, `dodged: true`; `dodgeMove: true` for the Dodge move |
 | combat:dodged | combat | same shape as `combat:damage`, with `dodged: true` and no damage |
 | combat:defended | combat | `{ id, name, armor, reduction }` (Block) |
 | combat:prepared | combat | `{ action: "dodge", id, name, chancePercent }` |
+| combat:waited | combat | `{ action: "wait", id, name }` (always-available turn pass) |
 | combat:unavailable | combat | `{ action, id, name }` when a skill/item is not trained, on cooldown or not carried |
 | combat:ended | combat | `{ winnerId, winnerName, loserId, loserName, rounds }` |
 | mainCharacter:saved | mainCharacter | `{ id, name, gender, age }` (no image) |
@@ -220,7 +231,7 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | ambush:resolved | ambush | `{ outcome, initiative, damage, ambushChance, counterChance, roll, enemyName, atTick }` |
 | ambush:opening | game UI | `{ id, name, targetId, amount, initiative }` |
 | crime:committed | crime | `{ id, action, label, severity, fine, minutes, siteKey, locationId, jurisdiction, victimId, witnessCount, witnessed, reported, known }` |
-| crime:witnessed / reported / known | crime | `{ ...record }` |
+| crime:witnessed / reported / known | crime | `{ ...record }`; the record includes `witnesses[]` (`{ id, name, source, relation }`), `witnessCount` and `actorName` when available |
 | crime:jailed / released / served / labor | crime | `{ ...jail, reason? , amount? }` |
 | mainCharacter:defeated / death / revived | mainCharacter | `{ id, name, state, cause, at }` |
 | mainCharacter:partHealed | mainCharacter | `{ id, part, label, hp, hpMax, amount, blood, stopBleeding }` |
@@ -248,8 +259,10 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 |---|---|---|---|
 | core | none | `time`, `eventLog` | clock, state, save/load, event checking |
 | characters | none | `nextId`, `named{}`, `temp{}` | NPC generator with race, personality, behavior, relation, level, base stats, body, state and memory; persistent remains for dead/incapacitated/captured characters |
+| npc | none | `cards{}`, `memories{}`, `last`, `lastMemory`, `updatedAtTick`, `lastError` | persistent per-NPC character cards and memory records keyed by the existing NPC id; auto-creates/updates basic artifacts on `character:saved`, imports history, validates model proposals; cards/memory travel with saves |
+| aiConversation | none | `active`, `last`, `updatedAtTick` | one short-term card-aware AI conversation: selected NPC/card, recent messages, social outcome and a small end summary; no model calls or memory writes |
 | mainCharacter | none | `character` | player character; base stats, body, state (alive/injured/incapacitated/captured/dead), XP/level/stat points, gold, mana, starting-build metadata; profile image; event/action/travel effects; JSON mirror |
-| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `cooldowns{}`, `winner*`, `outcome`, `log[]` | five-move duel rules: attack, trained skills, dodge, block, battle items; defeat intent by archetype/traits |
+| combat | none | `active`, `round`, `turn`, `player`, `enemy`, `defending`, `dodging`, `cooldowns{}`, `winner*`, `outcome`, `log[]` | duel rules: attack, weapon arts, trained skills, advance/retreat, dodge, block, wait, battle items; lost-arm fallback and defeat intent by archetype/traits |
 | locations | none | `seed`, `createdAt`, `nextId`, `locations{}`, `currentId` | procedural locations with hostility/level, routes, visit/event checker, JSON mirror |
 | map | locations | `version`, `loaded`, `seed`, `total`, `lastGeneratedTick`, `lastGeneratedAt`, `sites{}`, `landmarks{}`, `terrain{}` | loads the authored static world once and generates procedural terrain inside landmarks |
 | town | mainCharacter, map | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `npcRelations{}`, `factions{}`, `companions{}`, `lastDialogue`, `lastSleep*` | venues, gold services, room rental/sleep, camp services, dialogue, quests, faction standing, NPC schedules/relations and town companions |
@@ -340,6 +353,129 @@ files directly; see `editor/README.md`.
 - `combat:damage` targeting an NPC lowers that NPC's HP, clamped to 0..`hpMax`. The
   combat module announces the hit; characters does not emit a second stat event.
 - Optional disk mirror: `characters/Named NPC/<id>.json`, `characters/Temporary Spawn/<id>.json`.
+
+## NPC cards and memory module v0.3
+
+- Slice: `cards{}` and `memories{}` keyed by the existing NPC id, `last`, `lastMemory`,
+  `updatedAtTick`, `lastError`. One card and one memory record per NPC; repeated saves
+  update rather than duplicate.
+- Cards: `save(card)`, `remove(id)`, `get(id)`, `list()`, `has(id)`, `count()`,
+  `exportCard(id)`, `importCard(raw)`, `last()`. The card manager
+  (`npc/intelligence/character_card_manager.js`) builds the authoritative snapshot from
+  existing character/town data, prompts the local model for interpretation only, validates
+  JSON and merges user edits. Facts (id, name, role, level, relation, location, factions,
+  established traits, behavior, history) are game-owned; inferred background/traits/values/
+  speech/motives/rules/fears/weaknesses are `llm_inferred` or `user`, never promoted to game facts.
+- Memory: `saveMemory(record)`, `getMemory(id)`, `hasMemory(id)`, `listMemories()`,
+  `memoryCount()`, `removeMemory(id)`, `exportMemory(id)`, `importMemory(raw)`,
+  `lastMemory()`. The memory manager (`npc/intelligence/memory_manager.js`) owns schema,
+  retention/compaction, retrieval, deterministic interaction classification and
+  model-proposal validation.
+- Temporary/unnamed NPC memories are routed to localStorage under
+  `npc_temp_memories_v1:<save seed>` with the NPC's location id. `character:tempCleared` and
+  `location:visited` remove them; `character:saved`/`registerSavedNpc` promotes them into the
+  persistent `memories{}` slice. `syncTempNpcs({ ids, locationId })` reconnects existing
+  temporary NPCs after load. `getMemory`/`hasMemory`/`listMemories`/`memoryCount` include both
+  stores.
+- Memory shape: `player_relationship` (snapshot, source `game`), `episodic_memories`
+  (importance 1-10, kind, timestamp, source, confidence, tags), `knowledge` (fact + source
+  + confidence), `commitments` (promise/debt/threat/agreement + status), `opinions`,
+  `summary`, `nextId`. Low-importance episodes are discarded over the soft limit; important
+  ones survive compaction. Retrieval is keyword/category plus importance/recency; no vector
+  database.
+- Emits `npc:cardSaved`, `npc:cardRemoved`, `npc:memorySaved`, `npc:memoryRemoved` at
+  `depth + 1`.
+- Listens to `character:saved`: if the payload carries the compact character snapshot, it
+  creates a basic card when none exists, creates/updates the memory record, imports up to the
+  last 20 existing interactions (mapped kinds/importance, source `game_event`) and preserves
+  existing cards/inference/records without duplicates. `registerSavedNpc(character, extras)`
+  lets the UI refresh facts (location/factions) after the save.
+- Witnessed event memory: listens to `crime:witnessed` and `world:incident`. Crime events list
+  witness ids/names; incidents list participants. The module creates/updates those NPCs'
+  memory records with a `witnessed` episode, knowledge, a negative player opinion where
+  appropriate and the current relationship snapshot. No NPC learns about an event without
+  being listed as a witness/participant.
+- Gossip foundation: `shareMemory({ from, to, episodeId, source, confidence, viaNpcId })`
+  copies one episode into another NPC's record as `rumor`/`faction_report`/`told`, lowers
+  importance/confidence, tags `shared`, records `sharedFrom`/`viaNpcId`, dedupes and emits
+  `npc:memoryShared`. This is the API future rumor/faction channels use; it is not automatic.
+- Memory records also carry `emotional_state` (mood/intensity/cause), `summarySource`,
+  `summaryModel`, `summaryUpdatedAt` and `summaryStale`. Model summaries are preserved until
+  explicitly refreshed; new events mark them stale. `player_relationship` remains a snapshot.
+- Saved with the normal engine state; no model weights or prompts are in the save. Legacy
+  saves without the slice get empty stores on load; corrupt cards/memories are skipped and
+  reported through `lastError`.
+
+## AI conversation module v0.1
+
+- Slice: `active`, `last`, `updatedAtTick`. `active` holds `npcId`, `npcName`, `cardId`,
+  recent user/assistant `messages` (max 24), `turns`, `lastMemoryId` and `lastSocial`.
+- `start(seed)`, `add({ role, content, meta })`, `close()`, `noteMemory(id)`,
+  `social({ delta, cost, kind, sentiment, budgetLeft, budgetMax, reason })`, `active()`,
+  `history()`, `turns()`, `last()`, `status()`. It never calls the model and never reads
+  cards or memory; the UI drives generation, retrieval and validated memory writes.
+- Emits `aiConversation:started`, `aiConversation:message`,
+  `aiConversation:memoryLinked`, `aiConversation:socialOutcome`, `aiConversation:ended` at
+  `depth + 1`.
+- The UI composes `card + retrieved memory + recent conversation` into the model prompt.
+  The People panel's **Converse** action uses AI first when a provider is ready and falls back
+  to the deterministic `dialogue` module if no provider/card is available or generation fails.
+- Social outcomes are engine-approved, not model-authored. A meaningful exchange spends one
+  point from `dialogue.socialStatus`/`consumeSocial` (shared daily per-NPC budget) and applies
+  a bounded relation delta through `dialogue:relation`; threats/insults also adjust reputation
+  and (for threats) faction/location standing through existing events.
+
+## NPC context, capabilities and response validation
+
+- `npc/intelligence/capabilities.js` maps a model to `basic`, `standard` or `advanced`:
+  history/memory limits, max tokens/paragraphs, plain vs structured output, claim support and
+  summary budget. Catalogue models declare `capability`; custom models and API configs carry an
+  explicit capability field. Stronger models get more context/expressiveness; the engine still
+  owns all state.
+- `npc/intelligence/context_builder.js` builds the smallest useful prompt: card facts,
+  retrieved memories, recent history, an evidence index and explicit unknown boundaries. It
+  never sends the whole world state or memory file.
+- `npc/intelligence/response_validator.js` parses plain text or structured JSON
+  (`dialogue`, `emotion`, `intensity`, `claims`, `memory_proposals`, `action_proposals`).
+  Claims need a valid evidence id; unverified claims are marked/dropped. Memory proposals are
+  validated by the memory manager. Action proposals are advisory only and state-changing
+  fields are rejected. Unsupported work/reward/item offers are blocked.
+- The conversation UI stores emotion/intensity with the assistant message and in the NPC's
+  `emotional_state`, updates the relationship snapshot, and can rebuild or model-summarize the
+  memory record. Structured memory proposals with importance 6+ may be stored by the engine;
+  nothing is applied just because the model asked.
+
+## AI provider services (optional, not modules)
+
+- `npc/intelligence/llm_runtime.js` (`window.NpcLlmRuntime`) loads WebLLM/WebGPU models in a
+  worker. Catalogue models are selected from `model_catalog.js`; user-defined models use
+  `{ label, modelId, modelUrl, modelLibUrl, vramMB? }`, persisted under
+  `npc_ai_custom_models_v1` and loaded through a custom WebLLM `appConfig`.
+- `npc/intelligence/api_runtime.js` (`window.NpcApiRuntime`) is an explicit
+  OpenAI-compatible provider: base URL, model, optional key, streamed `/chat/completions`,
+  cancellation and `/models` test. `initialize()` makes no request; only generate/test does.
+- The AI panel can discover local OpenAI-compatible servers on common ports
+  (Ollama `11434`, LM Studio `1234`, llama.cpp `8080`, generic `8000`), list their
+  `/v1/models`, and populate a detected-model picker. Ollama/GGUF models are used through
+  this API path; WebLLM cannot load GGUF files directly.
+- The bundled local server (`test/serve.cjs`) exposes `POST /api/models/scan` and
+  `/api/models/serve/<token>/...` so users can designate arbitrary model folders. The
+  scanner recognizes Ollama manifests, `.gguf` files and MLC folders; MLC artifacts are
+  served back to WebLLM. These are development-server endpoints, not engine modules.
+- The API config carries `disableThinking` (default true for local endpoints). When enabled,
+  requests include `reasoning_effort: "none"` so Qwen-style reasoning models return visible
+  content instead of spending the token budget on hidden reasoning. It is not sent to remote
+  endpoints.
+- Provider choice is stored under `npc_ai_provider_v1` and is local by default. There is no
+  silent fallback between local and API. API mode sends prompts/cards/memory to the
+  configured server and is warned in the UI; the key is not in game saves or status
+  snapshots and is only persisted when "Remember the key" is checked.
+- Custom models and API configs include a `capability` (`basic`/`standard`/`advanced`) used by
+  the context builder and validator. It affects prompt richness and membership in the
+  structured-output contract, not authority.
+- Both providers emit window `npcai:*` events and expose the same
+  `initialize/generate/cancel/unload/status/isReady` surface used by cards, conversation and
+  memory extraction.
 
 ## Character stats, skills and levels
 
@@ -486,6 +622,10 @@ files directly; see `editor/README.md`.
   `create`, `normalise`, `anatomyFor`, `anatomyParts`, `partOf`, `damagePart`, `healPart`,
   `applyBlood`, `restoreBlood`, `addStatus`, `clearStatus`, `tickStatuses`,
   `statusModifiers`, `penalties`, `captureKillChance`, `restoreAll` and `summary`.
+- `penalties(body)` reports `missingArms`, `missingLegs`, `missChance`, `dodgePenalty`,
+  `canMove`, `canDodge`, `canUseArm(side)` and `canUseTwoHanded`. A two-handed weapon needs
+  two usable arms; combat falls back to the surviving arm for one-handed attacks rather than
+  freezing the turn.
 - `status` starts at `CharacterBodyData.defaultStatus` (`"intact"`) and moves through
   `bruised`, `wounded`, `lost`, `severed` and `scarred` as health changes. `lost` parts are
   permanent injuries unless a healer or `restoreLost` treatment restores them.
@@ -603,6 +743,8 @@ mainCharacter: {
   (`kill` -> dead, `knockout` -> incapacitated, `capture` -> captured) and fires
   `mainCharacter:defeated`, plus `mainCharacter:death` or `player:captured`. `revive()`
   refuses to revive the dead; `healWounds` and a completed jail sentence revive the player.
+  `recoverIfDowned()` is the fight-overlay close hook: it revives an incapacitated or 0-HP
+  character at 25% HP, but leaves dead and captured characters to the game-over/jail flow.
 - Localized treatment: `healPart(part, amount, { stopBleeding, blood, restoreLost })`,
   `restoreBlood(amount)` and `clearStatus(key)`. Part healing raises overall HP by the
   amount actually restored. Events: `mainCharacter:partHealed`, `statusCleared`.
@@ -1192,21 +1334,37 @@ town: {
 ## Dialogue module v1.0
 
 - Files: `dialogue/data.js`, `dialogue/dialogue.js`; notes in `dialogue/README.md`.
-- Slice: `{ active, npc, voice, topic, line, options[], history[], startedAtTick,
-  updatedAtTick }`.
+- Slice: `{ active, npc, voice, topic, line, options[], history[], socialLeft,
+  socialUsed, topicCounts{}, npcUsage{}, lastOutcome, startedAtTick, updatedAtTick }`.
 - `start(npcSnapshot)` chooses a voice from `voiceByPersonality`, then behavior rules, then
   `defaultVoice`; picks a weighted greeting and builds options. It emits `dialogue:started`
   and `dialogue:talked`.
-- `choose(optionKey)` resolves a generic topic (weighted line + relation suffix), a custom
-  town topic, or returns `{ action: "trade" | "attack" | "leave" }` for the UI. Compliment
-  and Threaten apply `relationDelta` and emit `dialogue:relation`.
+- `view()` exposes `socialLeft`, `socialMax`, `socialUsed`, `willingness`,
+  `willingnessLabel`, `resetNote` and `blocked[]` reasons for temporarily unavailable topics.
+  Options carry `socialCost` so the UI can mark meaningful actions.
+- `choose(optionKey)` resolves a generic topic (weighted line + relation suffix), a special
+  intimidation/provocation action, a custom town topic, or returns
+  `{ action: "trade" | "attack" | "ledger" | "recruit" | "leave" }` for the UI.
+- `socialStatus(npcId)` returns the per-NPC daily budget `{ used, max, left, day }`.
+  `consumeSocial(npcId, amount, reason)` spends it and emits `dialogue:socialUsed`; the AI
+  conversation panel uses this same budget for every successful exchange so switching between
+  AI and deterministic dialogue cannot bypass patience. `character:tempCleared` deletes the
+  temporary NPC's `npcUsage` entry.
+- Social limits: meaningful actions consume patience, repeated topics have diminishing
+  returns and are withdrawn after configured limits, and daily usage resets on the next game
+  day. Ordinary topics remain cheaper than relationship-changing actions.
+- Intimidation rolls against player strength/charisma/reputation and NPC personality, producing
+  backs-down, intimidated, fearful, resistant or hostile outcomes. Provocation can start
+  combat, applies reputation/faction/location consequences and always carries a relationship
+  penalty.
 - Relation bands: hostile ≤ -31, unfriendly ≤ 0, neutral ≤ 40, friendly ≤ 60, devoted > 60.
   The matching suffix is appended to generic lines.
 - NPC snapshots may include `voice`, `greeting`, `customTopics`, `townId`, `allowAttack`,
   `place`. Town profiles come from `town.npcProfile(id)`; procedural NPCs come from the
   characters slice.
 - Events: `dialogue:started`, `dialogue:talked`, `dialogue:topic`, `dialogue:relation`,
-  `dialogue:ended`. The characters module listens to `dialogue:relation` for generated NPCs.
+  `dialogue:socialUsed`, `dialogue:ended`. The characters module listens to
+  `dialogue:relation` by `id`; the town module listens by `townId`.
 
 ## Trade module v1.0
 
@@ -1480,6 +1638,9 @@ actions: {
 - Files: `travel/data.js`, `travel/travel.js`; notes in `travel/README.md`.
 - Journeys carry `stageKey`, `stageText`, `progressPercent` and conditions. Stages fire
   `travel:stage` as progress crosses thresholds.
+- The browser UI yields between travel checks with requestAnimationFrame/setTimeout so
+  progress and stage descriptions paint during the journey; it stops on paused events and
+  restores the previous tick size afterwards.
 - Events may define `choices` (`key`, `label`, `text`, `effects`). A choice event pauses travel
   without auto-applying top-level effects; `resolve(option)` applies the chosen effects and
   resumes. Quiet journeys remain possible.

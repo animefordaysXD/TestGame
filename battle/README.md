@@ -11,7 +11,9 @@ fights; this module is used when the player has companions.
 - AI targets reachable low-HP enemies and moves forward when out of reach.
 - Hits emit `combat:damage`, so the real characters keep body-part HP, armor, blood and
   statuses. Defeats emit `combat:ended`, preserving loot, XP, capture and death.
-- `battle:ended` reports the result.
+- `battle:ended` reports the result. Closing the battle result calls
+  `mainCharacter.recoverIfDowned()`, so a downed main character returns at 25% HP instead of
+  leaving the game page locked at 0 HP.
 
 `node test/battle.test.cjs` covers distances, reach, speed, multi-unit turns, body damage and
 five-per-side caps.

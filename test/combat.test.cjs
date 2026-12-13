@@ -34,7 +34,7 @@ const snap = (character, weapon = null) => ({
 });
 
 const ACTION_IDS = CombatData.actions.map((action) => action.id);
-assert.deepEqual(ACTION_IDS, ["attack", "weapon", "advance", "retreat", "skills", "dodge", "block", "items"], "the duel moves include range, weapon arts and core actions");
+assert.deepEqual(ACTION_IDS, ["attack", "weapon", "advance", "retreat", "skills", "dodge", "block", "wait", "items"], "the duel moves include range, weapon arts, a safe wait and core actions");
 assert.ok(CombatData.dodge && CombatData.dodge.baseChance > 0, "the Dodge move has a chance table");
 assert.ok(Array.isArray(CombatData.skills) && CombatData.skills.length >= 2, "trained combat skills are defined");
 assert.ok(CombatData.range && CombatData.range.maxDistance >= 5, "the range system is defined");

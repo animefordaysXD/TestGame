@@ -6,7 +6,7 @@ snapshots when the fight starts, and the mainCharacter/characters modules apply 
 resulting `combat:damage` events to the real characters.
 
 The player-facing duel runs inline in `index.html` as a modal overlay with two dolls, a
-distance track, HP panels, eight move buttons and a log. Choosing **Fight** starts the duel
+distance track, HP panels, nine move buttons and a log. Choosing **Fight** starts the duel
 immediately in the game page; there is no popup or second tab.
 
 ## Files
@@ -27,6 +27,7 @@ immediately in the game page; there is no popup or second tab.
 | `skills` | Skills | Trained combat skills. Requires the skill value and a ready cooldown. |
 | `dodge` | Dodge | Deliberate stance. A successful roll avoids the next enemy attack. |
 | `block` | Block | Braces; armor reduction doubles for the next attack. `defend` is a legacy alias. |
+| `wait` | Wait | Passes the turn. Always available, so a crippled combatant can never lock the fight. |
 | `items` | Items | Uses a carried battle item from the pack. |
 
 The enemy AI closes when out of reach, may give ground when it outranges the player, then
@@ -65,9 +66,11 @@ polearm Reach/Hook. The UI lists the equipped weapon's arts in the **Weapon arts
   `equipment.encumbrance()`, which reduces dodge and burdens movement.
 - The player chooses a target with the body-part buttons. Called shots are harder:
   head 20%, neck 22%, arms/legs 10%, hands/feet 12%, torso 0%.
-- Missing arms add a miss chance; one missing leg adds a dodge penalty and blocks moving two
-  rounds in a row; two missing legs block movement and dodging. Head/neck loss is an instant
-  kill. Arms gate weapon arts and two-handed attacks.
+- Missing arms add a miss chance. A lost dominant arm falls back to the surviving arm for
+  one-handed attacks. One missing leg adds a dodge penalty and blocks moving two rounds in a
+  row; two missing legs block movement and dodging. Head/neck loss is an instant kill.
+  Two-handed weapons need both arms. The duel UI disables moves that the body cannot perform
+  and shows the reason; **Wait** and **Block** remain available.
 - Damage reduces overall HP and the target part. Part loss rolls permanent damage. Damage also
   reduces blood; at 0 blood the character collapses.
 - Enemy targeting calculates actual hit chance for every viable part, squares it, then applies
@@ -85,6 +88,14 @@ polearm Reach/Hook. The UI lists the equipped weapon's arts in the **Weapon arts
 - Bleed deals damage each turn. Stun skips the turn. Poison reduces attack, dodge and healing
   instead of dealing direct damage. Survival condition adds continuous attack/dodge modifiers
   from hunger, thirst and fatigue.
+
+## Defeat recovery
+
+A lost torso (or any knockout) ends the fight and can leave the main character at 0 HP in the
+`incapacitated` state. Closing the duel result, pressing Escape on it, or closing a tactical
+battle calls `mainCharacter.recoverIfDowned()`, which revives the character at 25% HP. Without
+that hook every action stayed disabled because `isDead()` checks 0 HP. Dead and captured
+characters are not revived by this path; they keep their game-over or jail flow.
 
 ## Retreat budget
 

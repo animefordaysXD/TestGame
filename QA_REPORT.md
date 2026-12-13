@@ -389,3 +389,144 @@ slice.
   and no console errors.
 - Known limits: companion equipment is abstracted, battle positioning is row-based not grid,
   and the summons module is architectural only.
+
+## Fix pass — travel paint and dialogue budget visibility (2026-12-13)
+
+- Travel driving now yields to the browser between checks with `requestAnimationFrame` and a
+  `setTimeout` fallback. Progress and stage text paint during the journey; event pauses still
+  stop the loop and the previous tick size is restored.
+- Browser QA observed travel progress at 0/15, 5/15 and 10/15 minutes with changing stage
+  descriptions before arrival. No console errors.
+- Dialogue now exposes `socialMax`, `socialLeft`, willingness, reset note and `blocked[]`
+  reasons. The UI shows a social-patience line, marks patience as low, lists temporarily
+  unavailable topics with reasons, and adds a "uses 1 social patience" tooltip to meaningful
+  options.
+- Interaction test extended to assert the visible budget, patience cost metadata and blocked
+  reasons.
+- Full suite: 52 test files passing.
+
+## Fix pass — lost limbs no longer lock the duel (2026-12-13)
+
+- A lost dominant arm now falls back to the surviving arm for one-handed attacks. The duel
+  UI disables moves the body cannot perform, with the reason in the button tooltip and status
+  line.
+- Two-handed weapons now correctly require two usable arms. `CharacterBody.penalties()`
+  previously allowed a one-armed human to keep using them.
+- Added an always-available **Wait** action to the duel and a **Wait** button to the tactical
+  battle UI. An unavailable attack no longer leaves the player without a way to continue.
+- Tests cover right-arm fallback, two-handed rejection, the Wait turn, and the body penalty.
+- Full suite: 52 test files passing.
+
+## Fix pass — torso loss no longer locks the game page (2026-12-13)
+
+- Added `mainCharacter.recoverIfDowned()`: revives an incapacitated or 0-HP character at
+  25% HP, while leaving dead and captured characters to game-over/jail.
+- The duel Continue button, the duel Escape close, the tactical battle Close button and
+  game load now all call it. Previously only the duel Continue path revived; closing a battle
+  after a lost torso left the character at 0 HP with every action disabled.
+- A pre-combat ambush opening hit can no longer remove the torso. It leaves at least 1 local
+  torso HP so the duel can start; otherwise `combat.start` rejected the 0-HP snapshot and
+  the page stayed locked.
+- Tests cover recovery, double-recovery refusal, a lost-torso knockout, and that
+  dead/captured characters are not revived. Full suite: 52 test files passing.
+
+## Fix pass — AI-first Converse, social consequences, provider labels, memory progress (2026-12-13)
+
+- People-panel **Converse** now opens the AI conversation when a provider and card are ready,
+  and falls back to deterministic dialogue when AI is unavailable or a reply fails. Added a
+  **Standard dialogue** button and automatic basic-card creation for NPCs without cards.
+- AI conversations now affect game properties through existing engine events: meaningful
+  exchanges spend the shared per-NPC daily social budget, apply bounded relation changes, and
+  add reputation/faction consequences for threats/insults. Ordinary exchanges do not spend
+  patience. The panel shows remaining patience and the last exchange's effect.
+- Memory extraction now reports a live character count and remains cancellable.
+- Provider labels are explicit: the HUD, Cards and Converse AI panels show API mode and warn
+  when prompts/cards/memories leave the device.
+- The local model picker groups downloaded models first, has a downloaded-only filter, and
+  removes automatic model selection. Custom MLC folders remain available through the custom
+  model URL fields.
+- Browser QA verified AI-first Converse, deterministic fallback after unloading the model,
+  shared social budget (AI spent 2, deterministic opened at 3/5), +1/-3 relation outcomes,
+  memory progress counts, and provider warnings. Full suite: 60 test files passing.
+
+## Fix pass — local Ollama model discovery and Qwen reasoning replies (2026-12-13)
+
+- The AI panel now has **Detect local model servers**, probing Ollama (11434), LM Studio
+  (1234), llama.cpp (8080) and a generic local server (8000) in parallel. It lists each
+  server's `/v1/models` in a detected-model dropdown and fills the base URL. Pick a model and
+  press **Connect API**.
+- Ollama/GGUF models are used through the OpenAI-compatible API path; WebLLM cannot load GGUF
+  files from disk.
+- Qwen 3.5 reasoning models were returning empty `content` because the hidden reasoning stream
+  consumed the token budget. The API config now has **Disable model thinking/reasoning**
+  (default on for local endpoints) and sends `reasoning_effort: "none"`, which returns the
+  visible reply. The option is not sent to remote endpoints.
+- Unsupported-offer replies are now sanitized sentence-by-sentence instead of replaced
+  wholesale; the rest of the in-character reply is kept with a validator note.
+- Browser QA: detected four Ollama models, connected to `alice-qwen35-uncensored:4b`, and
+  received an in-character reply with no empty-content failure. Full suite: 60 test files
+  passing.
+
+## Fix pass — user-designated model folders (2026-12-13)
+
+- Added **Use model folders on this PC** to the AI panel. Users add any folder path; the
+  bundled local server scans it for Ollama manifests, `.gguf` files and MLC folders
+  (`mlc-chat-config.json`).
+- Ollama entries connect through API mode; MLC folders are served under
+  `/api/models/serve/<token>/` for WebLLM; GGUF entries are listed with guidance because
+  WebLLM cannot load GGUF directly.
+- Folder paths persist in `npc_ai_model_folders_v1`. The Ollama shortcut fills
+  `~/.ollama/models`; the scanner merges Ollama API metadata so aliases and real model sizes
+  appear alongside manifest entries.
+- Browser QA: scanned `~/.ollama/models`, found all four Qwen models, selected
+  `qwen3.5:4b-q4_K_M`, and connected it. A temporary folder with one GGUF and one MLC folder
+  listed both kinds correctly; the MLC config and wasm were served by the local server.
+
+## Fix pass — folder-scan NetworkError guidance and CORS (2026-12-13)
+
+- Added a **Local server URL** field to the model-folder section (default: current page
+  origin, or `http://127.0.0.1:8765` for `file://` pages). Folder scanning now uses this
+  absolute URL instead of a relative fetch.
+- Added CORS and OPTIONS handling to `/api/models/scan` and `/api/models/serve/*`, so the
+  folder picker also works when the game page is opened from `file://` or another host.
+- A failed scan now explains the actual cause: "Could not reach the local model server at
+  <url>. Run npm.cmd run serve and open http://127.0.0.1:8765/, or set the server URL above."
+- Browser QA: scanned `~/.ollama/models` from the served page and found all four models; a
+  deliberately wrong server URL produced the actionable message instead of a raw NetworkError.
+
+## Addition — Windows launcher (2026-12-13)
+
+- Added `play.bat` at the repository root. It checks for Node.js, starts
+  `node test/serve.cjs 8765` in a separate **TestGame Server** window when port 8765 is not
+  already listening, waits for the port, and opens `http://127.0.0.1:8765/` in the default
+  browser.
+- Verified both paths: with the server already running (opens the game only) and with it
+  stopped (starts the server window, waits, then opens the game).
+
+## Fix pass — temporary NPC memories + AI social effects (2026-12-13)
+
+- Unnamed/temporary NPC memories now live in localStorage under
+  `npc_temp_memories_v1:<save seed>` instead of the game save. They are removed by
+  `character:tempCleared`, when `location:visited` moves to another area, and by
+  `syncTempNpcs` after load. Keeping an NPC promotes the local memory into the persistent
+  `npc.memories` slice. A new `npc-temp-memory` test covers caching, clearing, promotion and
+  load sync.
+- AI conversation now spends one shared patience point on every successful exchange and
+  applies a relation delta: threats/insults/help/promises keep their stronger outcomes;
+  ordinary friendly wording gives +1, ordinary hostile wording gives -1. The panel shows the
+  remaining daily patience and the last exchange effect.
+- Removed a duplicate `dialogue:relation` listener in `characters` that applied every relation
+  change twice. `character:tempCleared` also clears the temporary NPC's social-usage entry.
+- Browser QA: talked to a temporary woodcutter, saw patience drop 8→7 and relation rise, then
+  left the area and confirmed the temporary memory entry was erased.
+
+## Verification — NPC intelligence Phases 2–5 (2026-12-13)
+
+- Character cards: added interpretive fears and weaknesses to the prompt, JSON schema, card
+  validation, persistence, editors and card sheet. Game facts remain read-only.
+- Three-NPC acceptance test added: suspicious guard threatened, merchant cheated, innkeeper
+  helped; all three saved, reloaded, and checked for distinct cards, persisted memories,
+  authoritative relations, memory isolation, no cross-NPC knowledge and duplicate-save safety.
+- Existing coverage confirms invalid model output, corrupted memory, legacy saves, duplicate
+  records, long conversation history, worker failure and missing WebGPU behavior.
+- Full suite: 62 test files passing.

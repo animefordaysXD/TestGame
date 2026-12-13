@@ -10,10 +10,10 @@
 > - `IDEAS.md` - running idea list; decisions graduate to `DESIGN.md`.
 > - `MODULES.md` (this file) - practical per-module map and adjustment guide.
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 **Build:** core v0.2, characters v0.6, mainCharacter v0.8, creator v0.1, equipment v0.4,
 locations v0.5, map v0.2, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0,
-encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1, save helper v0.1,
+encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1, save helper v0.1, local AI runtime v0.1 (service, not a module), optional API provider v0.1 (service), npc cards + memory v0.3, aiConversation v0.1, capability/context/validator services v0.1,
 status viewer and content editor (both tools, not modules).
 
 ---
@@ -45,6 +45,16 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-13 | NPC intelligence Phases 2–5 acceptance: added interpretive fears/weaknesses to character cards (prompt, schema, validation, editors, sheet) and a three-NPC acceptance test covering guard threat, merchant theft, innkeeper help, card/memory creation, save/load, relationship authority, isolation and duplicate-save behavior. | `npc/intelligence/character_card_manager.js`, `npc/schemas/character_card.schema.json`, `npc/data/default_character_card.json`, `index.html`, `test/npc-cards.test.cjs`, `test/npc-acceptance.test.cjs`, `package.json`, docs |
+| 2026-12-13 | Temporary NPC memories + social fixes: unnamed/temporary NPC memories are now cached in localStorage (`npc_temp_memories_v1:<seed>`) and removed on `character:tempCleared` or when the player leaves the area; keeping an NPC promotes its memory into the persistent save. AI conversation now spends one shared patience point on every successful exchange and applies a bounded relation delta for ordinary friendly/hostile exchanges as well as threats/insults/help/promises. Removed a duplicate `dialogue:relation` listener in characters that applied every relation change twice, and clear temporary NPC social usage on temp-clear. | `npc/npc.js`, `dialogue/dialogue.js`, `characters/characters.js`, `index.html`, `test/npc-temp-memory.test.cjs`, `package.json`, docs |
+| 2026-12-13 | User-designated model folders: added a **Use model folders on this PC** section and local-server scan/serve endpoints. Users add any folder path; the scanner lists Ollama manifests, GGUF files and MLC folders. Ollama entries connect through API mode, MLC folders are served back to WebLLM, and GGUF entries explain the Ollama/LM Studio requirement. Folder paths persist in `npc_ai_model_folders_v1`. | `index.html`, `test/serve.cjs`, `README.md`, `npc/README.md`, `ENGINE_SPEC.md`, docs |
+| 2026-12-13 | Local model-server discovery + Qwen reasoning: the AI panel probes Ollama/LM Studio/llama.cpp/common local ports, lists `/v1/models` in a detected-model picker, and uses the selected model through API mode. Ollama/GGUF models are explicitly not loaded by WebLLM. Added `disableThinking` (`reasoning_effort: "none"` for local endpoints) so Qwen 3.5 reasoning models return visible content, and sentence-level sanitization of unsupported offers. | `index.html`, `npc/intelligence/api_runtime.js`, `npc/intelligence/character_card_manager.js`, `npc/intelligence/response_validator.js`, `test/api-runtime.test.cjs`, `test/npc-cards.test.cjs`, docs |
+| 2026-12-13 | AI-first in-play Converse + social consequences: the People panel's Converse action now opens the AI conversation when a provider/card is ready and falls back to deterministic dialogue if it is not; added a Standard dialogue button and automatic basic-card creation. AI exchanges spend the shared per-NPC daily social budget, apply bounded relation changes through `dialogue:relation`, and add reputation/faction consequences for threats/insults. Added live character-count progress for memory extraction, provider-aware labels/warnings in the HUD/Cards/Converse panels, and a downloaded-model picker with an explicit downloaded-only filter (no automatic model choice). | `index.html`, `dialogue/dialogue.js`, `npc/aiConversation.js`, `test/dialogue.test.cjs`, `test/ai-conversation.test.cjs`, `ENGINE_SPEC.md`, `npc/README.md`, `dialogue/README.md`, docs |
+| 2026-12-13 | Phase 5 advanced intelligence: capability tiers (`basic`/`standard`/`advanced`) adjust context, tokens and structured output; added context builder with evidence/knowledge boundaries and a structured response validator (emotion, evidenced claims, validated memory proposals, advisory-only actions); `npc` v0.3 listens to `crime:witnessed`/`world:incident` to create witnessed memories, exposes `shareMemory` gossip relay, and memory v0.2 adds emotional state, model summaries/staleness and richer retrieval context. Conversation UI shows emotions, uses structured output for advanced models, and can summarize memory. | `npc/*`, `index.html`, `status.html`, `ENGINE_SPEC.md`, `test/npc-phase5.test.cjs`, `package.json`, docs |
+| 2026-12-13 | Phase 4 NPC-save integration + optional custom providers: saving/keeping an NPC now auto-creates a basic card and memory record from the character snapshot, imports existing interaction history, updates existing records without duplicates, and integrates with the ledger/Keep flow. The AI panel gains explicit provider switching (local WebLLM / OpenAI-compatible API), user-defined WebLLM model definitions, API base URL/model/key with warning and no silent fallback, and API streaming/cancellation. | `characters/characters.js`, `npc/*`, `index.html`, `status.html`, `ENGINE_SPEC.md`, `test/npc-save-integration.test.cjs`, `test/api-runtime.test.cjs`, `test/custom-models.test.cjs`, `package.json`, docs |
+| 2026-12-13 | Phase 3 AI conversation + memory: split card chat into a new `aiConversation` module (short-term messages, no model/memory access), extended `npc` to v0.2 with per-NPC persistent memory records and `npc:memory*` events, added the memory manager (importance/retention, keyword retrieval, relationship snapshot, deterministic classification, validated model proposals) and memory-aware conversation UI. Cards stay engine-owned facts; memory is per NPC; deterministic dialogue remains untouched. | `npc/*`, `index.html`, `status.html`, `ENGINE_SPEC.md`, `test/npc-memory.test.cjs`, `test/ai-conversation.test.cjs`, `package.json`, docs |
+| 2026-12-13 | Phase 2 offline NPC intelligence: added the `npc` module with persistent character cards keyed by existing NPC id, a pure card manager (authoritative snapshots, strict JSON prompt/parse/validation, inference filtering, user-edit merging, voice prompt and Phase 2 offer guard), card UI (generate/edit/export/delete/voice test), schema/template, and Node coverage. Cards travel with saves; game facts stay engine-owned. Deterministic dialogue and memory are unchanged. | `npc/*`, `index.html`, `status.html`, `ENGINE_SPEC.md`, `test/npc-cards.test.cjs`, `package.json`, `README.md`, `HANDOFF.md`, `MODULES.md`, `DESIGN.md` |
+| 2026-12-13 | Phase 1 offline NPC intelligence: vendored WebLLM 0.2.89, Web Worker inference, WebGPU probe, hardware-based model choice with smaller fallbacks, load/cancel/unload/cache UI and a local test prompt. It is a service layer, not an engine module; deterministic dialogue, NPC behaviour and saves are unchanged. | `npc/*`, `index.html`, `test/npc-ai.test.cjs`, `package.json`, `README.md`, `HANDOFF.md`, `MODULES.md` |
 | 2026-12-12 | World reactivity pass: corpse typing and per-creature attraction with investigators, caps and cooldowns; per-creature ambush/awareness/counter-ambush; profession/level/named NPC loot attached to corpses; localized body-part healing items; player defeat states with kind/merchant knockout, guard capture and beast/bandit kill intent; Game Over overlay; crime classification with witnesses, reporting and attribution; fines, jail time and labour. Added the `loot`, `attraction`, `ambush` and `crime` modules. | `characters/*`, `combat/*`, `items/*`, `bestiary/bestiary.js`, `loot/*`, `attraction/*`, `ambush/*`, `crime/*`, `encounters/*`, `index.html`, tests, docs |
 | 2026-12-11 | Combat/survival expansion: creature-specific anatomy (human, wolf, bear, boar, spider, dragon) with per-part HP, hit shares, called-shot accuracy and natural armor; per-part equipment armor and encumbrance; intelligent NPC target scoring; survival-driven combat modifiers; player mana; persistent dead/incapacitated remains; corpse looting; tool-gated harvesting; and configurable bestiary loot tables. | `characters/bodyData.js`, `characters/body.js`, `characters/characters.js`, `characters/mainCharacter.js`, `characters/stats.js`, `combat/*`, `equipment/equipment.js`, `survival/survival.js`, `bestiary/*`, `items/data.js`, `trade/*`, `index.html`, tests, docs |
 | 2026-12-11 | Combat health overhaul: fixed infinite retreat with a finite retreat budget; added per-body-part HP (head, neck, torso, arms, hands, legs, feet), blood loss, body-part targeting and called-shot penalties, enemy target profiles, missing-part penalties, permanent injuries, capture/kill estimates, bleed/stun/poison, race-based base dodge, weapon damage types (lethal/blunt/training), training weapons, knockout/capture/incapacitation outcomes, a much clearer range/retreat UI, and Sera the chapel healer. | `characters/bodyData.js`, `characters/body.js`, `characters/characters.js`, `characters/mainCharacter.js`, `characters/statsData.js`, `characters/stats.js`, `combat/*`, `equipment/data.js`, `town/*`, `index.html`, tests, docs |
@@ -91,7 +101,11 @@ Newest first. Keep entries short; details live in the module sections.
 |---|---|---|---|---|---|---|
 | core (engine) | 0.2 | `time`, `eventLog`, `version`, `seed`, `rngState` | - | bus + tick events | clock/log | covered indirectly |
 | save helper | 0.1 | none (not a module) | none | none | Export/Import save file | `save.test.cjs` |
+| npc intelligence (service) | 0.1 | none (not a module) | none | window CustomEvents `npcai:*` (not engine events) | Local AI panel + test prompt | `npc-ai.test.cjs` |
+| AI API provider (service) | 0.1 | none (not a module) | none | window CustomEvents `npcai:*` | AI panel API mode | `api-runtime.test.cjs` |
 | characters | 0.7 | `nextId`, `named{}`, `temp{}` | `character:spawn/save/clearTemp`, `location:changed`, `combat:damage`, `dialogue:talked/topic`, `trade:bought/sold` | `character:spawned/saved/tempCleared/relationChanged` | NPC cards + body line; memory mirrors | `characters.test.cjs`, `relations.test.cjs`, `memory.test.cjs` |
+| npc | 0.3 | `cards{}`, `memories{}`, `last`, `lastMemory`, `updatedAtTick`, `lastError` | none | `npc:cardSaved/Removed`, `npc:memorySaved/Removed/Shared` | NPC Cards panel; memory view in AI Conversation | `npc-cards.test.cjs`, `npc-memory.test.cjs`, `npc-save-integration.test.cjs`, `npc-phase5.test.cjs` |
+| aiConversation | 0.1 | `active`, `last`, `updatedAtTick` | none | `aiConversation:started/message/memoryLinked/ended` | AI Conversation panel | `ai-conversation.test.cjs` |
 | mainCharacter | 0.8 | `character` (xp, level, stat points, gold, optional `creator` summary) | `location:event`, `action:resolved`, `travel:event`, `equipment:equipped/unequipped`, `combat:damage`, `mainCharacter:create/addGold/xp` | `mainCharacter:saved/statChanged/statPointSpent/armorChanged/xp/leveled` | Main character + body grid + XP | `main-character.test.cjs`, `progression.test.cjs` |
 | creator | 0.1 | `lastCreated` | `creator:create` | `mainCharacter:create`, `equipment:add`, `creator:created` | Main character build selects + preview | `creator.test.cjs` |
 | equipment | 0.4 | `nextId`, `items{}`, `equippedByPart{}`, `equippedWeaponId` | `equipment:add/equip/unequip/remove`, `action:resolved` | `equipment:added/equipped/unequipped/removed` | Equipment | `equipment.test.cjs` |
@@ -122,7 +136,7 @@ Newest first. Keep entries short; details live in the module sections.
 | war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
 
 Registration order in `index.html`: `statsData.js` -> `stats.js` -> `bodyData.js` -> `body.js` -> characters ->
-mainCharacter -> equipment -> creator -> locations -> map -> town -> factions -> crime -> survival -> items -> events ->
+npc -> aiConversation -> mainCharacter -> equipment -> creator -> locations -> map -> town -> factions -> crime -> survival -> items -> events ->
 dialogue -> trade -> populace -> bestiary -> progression -> tutorial -> game -> actions -> travel -> combat -> loot -> attraction -> ambush -> encounters -> world -> ledger -> party -> summons -> battle. Keep
 dependencies registered earlier. The body data/helper must load before the character modules; stats data
 must load before characters.
@@ -1420,8 +1434,9 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
 - **Role:** classify criminal actions, separate detection/reporting/attribution, store a
   record, and run the jail loop.
 - **Crime actions:** `crime/data.js` defines label, severity, fine and minutes. `commit`
-  stores the site, jurisdiction, victim, witness count and four independent flags:
-  `witnessed`, `reported`, `known`, `criminal`.
+  stores the site, jurisdiction, victim, actor name, witnesses (`{ id, name, source,
+  relation }`), witness count and four independent flags: `witnessed`, `reported`, `known`,
+  `criminal`. The witness list feeds the NPC module's witnessed memory.
 - **Attribution:** a witnessed crime is only reported when the site has an authority in
   `crime/data.js`; otherwise it stays `known: false`.
 - **Capture:** a guard/knight capture reaches `jailPlayer`. Sentence minutes/fine are summed
@@ -1712,6 +1727,267 @@ only rounds it up to whole checks and echoes `distance` for the panel/status.
 
 ---
 
+## NPC character cards and memory (`npc/npc.js` v0.3)
+
+### Role
+
+Owns persistent, editable character cards and memory records for existing NPCs. One card
+and one memory record per NPC id; saving again updates instead of duplicating. Both are game
+state and travel with the normal save system. The model never writes here directly: pure
+managers (`character_card_manager.js`, `memory_manager.js`) build/validate/merge, then the
+module validates again and stores. Facts and relationship values remain engine-owned;
+interpretation and memories are marked/validated.
+
+### Files and state
+
+- `npc/npc.js` — module factory `createNpcModule`, persistence, recovery, export/import.
+- `npc/intelligence/character_card_manager.js` — snapshots, prompt, JSON parse, inference
+  filtering, user edits, voice prompt/guard. No engine state.
+- `npc/intelligence/memory_manager.js` — memory schema/defaults, retention/compaction,
+  retrieval, deterministic interaction classification, model proposal prompt/parse/apply,
+  prompt context lines. No engine state.
+- `npc/schemas/character_card.schema.json`, `npc/schemas/npc_memory.schema.json`,
+  `npc/data/default_character_card.json` — documented shapes and a valid card template.
+- Slice: `{ cards, memories, last, lastMemory, updatedAtTick, lastError }`.
+- Card fields: `schemaVersion`, `id`, `name`, `role`, `occupation`, `background`,
+  `inferred_background`, `personality` (archetype, established traits, values, speech,
+  motivations, behavior rules, behavior axes), `inferred_traits`, `voice` (sample lines,
+  authored greeting/topics), `facts` (level, relation, location, factions, age/gender/race),
+  `history`, `generation`, `createdAt/updatedAt` (+ ticks).
+- Memory fields: `version`, `npc_id`, `npc_name`, `player_relationship` (snapshot, source
+  `game`), `episodic_memories`, `knowledge`, `commitments`, `opinions`, `emotional_state`
+  (mood/intensity/cause), `summary` with source/model/stale metadata, `nextId`, timestamps.
+  Episode importance 1-10; low importance is discarded over the soft limit.
+- Witnessed memory: listens to `crime:witnessed` (witness list) and `world:incident`
+  (participants), creating memory only for listed witnesses. `shareMemory({ from, to,
+  episodeId, source, confidence })` relays one episode as a rumor/faction report with reduced
+  confidence/importance, `sharedFrom`/`viaNpcId`, dedupe and `npc:memoryShared`. No automatic
+  world-wide information sharing.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `save(card, depth)` | Validates, preserves `createdAt`, updates `updatedAt`, stores by id; emits `npc:cardSaved` |
+| `remove(id, depth)` | Deletes one card; emits `npc:cardRemoved` |
+| `get(id)` / `list()` / `has(id)` / `count()` | JSON-safe copies; list is newest-updated first |
+| `exportCard(id)` / `importCard(raw)` | Standalone JSON helpers for UI and future files |
+| `saveMemory(record, depth)` | Validates, preserves creation time, stores by `npc_id`; emits `npc:memorySaved` |
+| `getMemory(id)` / `listMemories()` / `hasMemory(id)` / `memoryCount()` | JSON-safe memory access |
+| `removeMemory(id)` / `exportMemory(id)` / `importMemory(raw)` | Memory persistence helpers; removal emits `npc:memoryRemoved` |
+| `last()` / `lastMemory()` | Most recently saved card / memory record |
+| `status()` | Counts, last ids, update tick and recovery error |
+| `onLoad` | Rebuilds missing slices (legacy saves) and skips/reports corrupt cards or memories |
+
+### Events
+
+- Emits `npc:cardSaved` `{ id, name, created, updated, fallback }`, `npc:cardRemoved`
+  `{ id, name }`, `npc:memorySaved` `{ npcId, name, episodes, knowledge, commitments,
+  created, updated }`, `npc:memoryRemoved` `{ npcId, name }` and `npc:memoryShared`
+  `{ from, to, episodeId, newEpisodeId, source }` at `depth + 1`.
+- Listens to `character:saved` with a compact `data.character` snapshot. It automatically
+  creates a basic card (no model) if none exists, creates/updates the memory record, imports
+  up to the last 20 interactions (kind/importance mapped), preserves existing cards/memory
+  and never duplicates. The game UI calls `registerSavedNpc` afterwards with the resolved
+  location/factions and refreshes facts; model enrichment remains an explicit Cards action.
+
+### Adjust it
+
+| If you want to... | Change |
+|---|---|
+| Change card fields or provenance | `character_card_manager.js` and the schema/template |
+| Change fact collection | `buildSnapshot()`; use game data, never model output |
+| Change the generation prompt or JSON contract | `buildPrompt()` / `RESPONSE_SCHEMA` / `parseResponse()` |
+| Change user-edit merging | `applyUserEdits()` / `mergeUserEdits()` |
+| Change the voice test boundaries | `voiceSystemPrompt()` / `validateVoiceReply()` |
+| Change memory fields or retention | `memory_manager.js` and `npc_memory.schema.json` |
+| Change memory retrieval | `memory_manager.js > retrieve()` / `contextLines()` |
+| Change interaction classification | `memory_manager.js > proposalFromRules()` |
+| Change model memory extraction | `memory_manager.js > buildProposalPrompt()` / `parseProposal()` / `applyProposal()` |
+| Change persistence or recovery | `npc/npc.js` |
+| Change the card UI | `index.html` (`#cardsOverlay`, `card*` ids, `generateCard()`) |
+
+### Gotchas
+
+- Cards and memories are keyed by the existing NPC id. Do not create a second record for
+  the same NPC.
+- Game fact fields are read-only in the UI. Model output is only read from the inference
+  fields; extra keys (name, role, facts, quests, items) are ignored.
+- Regeneration preserves `source: "user"` inference edits and refreshes game facts.
+- The voice test's offer guard is intentionally minimal; full validation is Phase 5.
+- Memory records are per NPC. Do not merge them into one global store or let one NPC's
+  retrieval see another NPC's episodes. Sources (`witnessed`, `told`, `rumor`, ...) are
+  the foundation for later information sharing, not proof of shared knowledge.
+- `player_relationship` is a snapshot of the engine's relation, never authoritative.
+  Change relations through `characters.setRelation`/`adjustRelation`.
+- Importance 1-2 is discarded, 3-5 is compactable, 6+ is persistent. Compaction may drop
+  low-importance episodes; high-importance ones survive up to the hard limit.
+- Model memory proposals are optional; deterministic classification stores threats,
+  promises, help, insults, identity and trade without a model. Model wording is deduped
+  against near-identical events.
+- Legacy quick saves without the `npc` slice gain empty card/memory stores on load;
+  corrupt records are skipped and reported via `lastError`.
+- Model weights are not in the save. Cards/memories are; do not put prompts or raw model
+  output in the slice beyond validated fields.
+
+---
+
+## AI conversation (`npc/aiConversation.js` v0.1)
+
+### Role
+
+Owns one short-term card-aware conversation: the selected NPC/card, recent messages and a
+small end summary. It never calls the model, never reads cards or memory and never writes
+another slice. The UI composes the card, retrieved memory and conversation into the local
+model prompt, then stores validated memory through `npc`.
+
+### Files and state
+
+- `npc/aiConversation.js` — `createAiConversationModule`.
+- Slice: `{ active, last, updatedAtTick }`. `active` is
+  `{ npcId, npcName, cardId, messages[<=24], turns, lastMemoryId, startedAt*, updatedAt* }`.
+- `last` is `{ npcId, npcName, cardId, messages, turns, endedAt, endedAtTick, lastMemoryId }`.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `start({ npcId, npcName, cardId }, depth)` | Starts/resets the active conversation; closes a different one first |
+| `add({ role, content, meta }, depth)` | Appends user/assistant text, trims to 24, increments turns |
+| `close(depth, reason)` | Moves the active conversation to `last`; emits ended |
+| `noteMemory(episodeId)` | Links the last saved memory to the active conversation |
+| `active()` / `history()` / `turns()` / `last()` / `status()` | JSON-safe copies for the UI |
+
+### Events
+
+- Emits `aiConversation:started` `{ npcId, npcName, cardId }`,
+  `aiConversation:message` `{ npcId, role, content, turns, memoryId }`,
+  `aiConversation:memoryLinked` `{ npcId, memoryId }` and
+  `aiConversation:ended` `{ npcId, npcName, turns, reason }` at `depth + 1`.
+- Listens to nothing.
+
+### Gotchas
+
+- Short-term messages are saved with the engine, but they are not long-term memory and are
+  capped. Long-term memories live in `npc.memories`.
+- The module must not import the runtime or managers; async generation belongs to the UI.
+- One active conversation only. Switching NPCs closes the previous one and records `last`.
+- The game's deterministic `dialogue` module is still the in-play dialogue path.
+
+---
+
+## NPC local intelligence (`npc/intelligence/`, service layer v0.1)
+
+### Role
+
+Phase 1 of the offline NPC intelligence layer: a browser-local LLM runtime and its
+initialization UI. It is **not a module**: no slice, no engine events, no tick work and
+nothing in `buildEngine()` or save files. The deterministic game, dialogue, NPC relations
+and memory behave exactly as before when it is unavailable. Full design and the acceptance
+checklist live in `npc/README.md`.
+
+### Files and state
+
+- `npc/intelligence/model_catalog.js` - model table, hardware recommendation, fallback
+  chain, compatibility warnings. No I/O.
+- `npc/intelligence/llm_runtime.js` - `window.NpcLlmRuntime`: hardware probe, load,
+  progress, generation, cancellation, cache inspection/deletion, custom models, status.
+- `npc/intelligence/api_runtime.js` - `window.NpcApiRuntime`: explicit OpenAI-compatible
+  API provider with streaming and cancellation.
+- `npc/intelligence/llm_worker.js` - module worker hosting WebLLM's handler.
+- `npc/intelligence/capabilities.js` - basic/standard/advanced model profiles.
+- `npc/intelligence/context_builder.js` - minimal card+memory+history context, evidence index and unknown boundaries.
+- `npc/intelligence/response_validator.js` - plain/structured reply parsing, claims evidence, proposals and offer guard.
+- `npc/vendor/web-llm/` - pinned WebLLM 0.2.89 ES module + licence (Apache-2.0).
+- `test/npc-ai.test.cjs` - fake worker/library tests; no GPU or download.
+- No state slice. The selected model id is a preference in `localStorage` under
+  `npc_ai_model_v1`; model weights are browser-cached by WebLLM, separate from saves.
+
+### Models
+
+| Key | WebLLM model | Approx. download | WebLLM VRAM estimate |
+|---|---|---|---|
+| `quality` | `Qwen2.5-3B-Instruct-q4f16_1-MLC` | 2.1 GB | 2.5 GB |
+| `balanced` | `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` | 1.3 GB | 1.6 GB |
+| `light` | `Llama-3.2-1B-Instruct-q4f16_1-MLC` | 750 MB | 879 MB |
+| `minimal` | `SmolLM2-360M-Instruct-q4f16_1-MLC` | 320 MB | 376 MB |
+
+Automatic choice: no WebGPU/adapter -> unavailable; software adapter -> `minimal`;
+reported memory >= 8 GB or unreported -> `quality`; 4-7 GB -> `balanced`; below 4 GB ->
+`minimal`. An explicit choice wins. A failed load offers the next smaller model in the
+UI; no model is downloaded automatically a second time.
+
+### Events and API
+
+- Emits window `CustomEvent`s, not engine events: `npcai:state`, `npcai:progress`,
+  `npcai:ready`, `npcai:error`, `npcai:generating`, `npcai:chunk`, `npcai:generated`,
+  `npcai:generationFailed`, `npcai:generationCancelled`, `npcai:cancelled`, `npcai:unloaded`.
+- `detectHardware(force?)`, `recommendation()`, `initialize(key?)`, `generate()`, `cancel()`,
+  `unload()`, `cacheStatus()`, `deleteCachedModel(key)`, `status()`, `isReady()`.
+- `generate()` resolves with a result object and refuses concurrent requests with code
+  `busy`. It streams through the worker; the main thread stays responsive.
+- Custom local models: `customModels()`, `saveCustomModel(def)`, `deleteCustomModel(key)`,
+  `customCacheStatus(model)`, `deleteCustomModelCache(model)`. A definition is
+  `{ label, modelId, modelUrl, modelLibUrl, vramMB? }`; `initialize(def)`/`initialize(key)`
+  loads it with a WebLLM appConfig containing the extra model record. Custom URLs are
+  third-party executable code and are only loaded after an explicit action.
+- `npc/intelligence/api_runtime.js` is the separate **optional** OpenAI-compatible provider:
+  `initialize({baseUrl, model, apiKey?, rememberKey?})`, `generate()`, `cancel()`,
+  `disconnect()`, `testConnection()`, `saveConfig()`, `status()`. It emits the same
+  `npcai:*` events. It is never selected or used automatically; API mode sends prompts,
+  cards and memory context to the configured server, so the UI shows an explicit warning.
+  The key is not written to game saves or status snapshots and is only persisted when the
+  player ticks "Remember the key".
+- `npc/intelligence/capabilities.js` maps a model to `basic`, `standard` or `advanced`:
+  context/history/memory limits, token/paragraph budget, plain vs structured output and claim
+  support. Catalogue models declare `capability`; custom definitions and API configs carry it.
+- `npc/intelligence/context_builder.js` composes card facts, retrieved memory, recent history,
+  an evidence index and explicit unknown boundaries. It does not send the whole world/memory
+  file.
+- `npc/intelligence/response_validator.js` parses plain text or structured JSON
+  (`dialogue`, `emotion`, `claims`, `memory_proposals`, `action_proposals`). Claims need valid
+  evidence; memory proposals are validated by the memory manager; action proposals are
+  advisory and state-changing fields are rejected. Unsupported offers stay blocked.
+- Memory v0.2 adds emotional state, model summaries with staleness, `shareEpisode()` and
+  witness/gossip foundations. `npc` v0.3 listens to `crime:witnessed`/`world:incident` and
+  exposes `shareMemory`. Phase 5's conversation UI uses the capability profile and validator.
+
+### Adjust it
+
+| If you want to... | Change |
+|---|---|
+| Add, remove or retune a model | `npc/intelligence/model_catalog.js` `models`; keep `modelId` in WebLLM's prebuilt list |
+| Change hardware selection | `model_catalog.js` `recommend()` |
+| Change loading/generation/cancel behaviour | `llm_runtime.js` |
+| Change the inference transport | `llm_worker.js`; the UI talks through `NpcLlmRuntime` only |
+| Change the AI panel or its copy | `index.html` (`#aiOverlay`, `ai*` ids, `renderLlm()`) |
+| Change model capability tiers | `capabilities.js`; set `capability` in catalogue/custom/API config |
+| Change conversation context/boundaries | `context_builder.js` |
+| Change structured reply/claims validation | `response_validator.js` |
+| Add witnessed/gossip memory | `npc/npc.js` listeners/`shareMemory`, `memory_manager.js` |
+| Change memory summaries | `memory_manager.js` `buildSummaryPrompt()`/`applyModelSummary()` |
+| Change offline/caching behaviour | WebLLM cache options in the load call; document the first-launch distinction |
+
+### Gotchas
+
+- First launch is not offline: WebLLM must download the weights once. After caching, the
+  same model loads and generates without the network. Do not claim otherwise.
+- The local runtime has no remote client, API key or cloud fallback. The Node test asserts the
+  local source contains no `fetch(` and no remote URL. The optional API provider is separate,
+  explicit and never selected automatically.
+- Custom local models are user-supplied third-party artifacts; validate/store the definition
+  but only load on an explicit action. Custom URLs are not a remote inference fallback.
+- Loading/parsing the WebLLM vendor bundle is deferred until the AI panel is used, so
+  normal play does not pay for it.
+- One model and one generation at a time. Closing the panel does not unload the model.
+- Deleting cached weights is explicit and refused while that model is loaded.
+- Model sizes are estimates; WebLLM reports real progress. Browser storage can evict the
+  cache, so the panel reports cached/not cached.
+- Phase 5 parses structured output only through the validator; game facts and state are never
+  taken from model text. The deterministic `dialogue` module remains the in-play path.
+
+---
+
 ## Save helper (`save/gameSave.js` v0.1)
 
 ### Role
@@ -1777,6 +2053,10 @@ The page is not a module. It registers modules, renders panels and fires request
 | Travel flow | `beginTravel(last)` / `driveTravel()` / `arriveTravel(completed)` | Starts a journey with the route distance and time, steps the clock one 5-minute tick per check, restores the tick size, and visits the destination only on completion |
 | Travel panel | `renderTravel()` / `#travelContinue` / `#travelCancel` | Shows origin/destination, route distance, elapsed minutes, checks and the paused event; Continue clears the pause and resumes |
 | Main character | `#mcSave` handler | Calls `mainCharModule.save(...)` directly, then `engine.flush()` |
+| Local AI | `#aiPanelButton` / `renderLlm()` / `NpcLlmRuntime` | Opens `#aiOverlay`; listens to window `npcai:*` CustomEvents, not engine events. Not a module and has no save state |
+| AI providers | `#aiProvider` / `#aiApi*` / `#aiCustom*` | Explicit local-vs-API switch, API config with warning, and user-defined WebLLM model definitions; no silent fallback |
+| NPC cards | `#cardPanelButton` / `renderCardList()` / `generateCard()` | Opens `#cardsOverlay`; uses `NpcCharacterCards` and the `npc` module; card events refresh the count/list |
+| AI Conversation | `#convoPanelButton` / `askConvo()` / `rememberExchange()` | Opens `#convoOverlay`; uses `aiConversation`, `NpcMemory`, `NpcCharacterCards` and the runtime; memory writes go through `npc.saveMemory` |
 | Combat | `combatSnapshot(c)` / `startCombat(c)` | Snapshots include `stats.armor`; the module never reads slices |
 | Renderers | `renderChars`, `renderMainCharacter`, `renderMainStats`, `renderEquipment`, `renderActions`, `renderTravel`, `renderCombat`, `renderLocations` | Re-run on their module events and on reset/load; the clock renderer runs on tick end |
 

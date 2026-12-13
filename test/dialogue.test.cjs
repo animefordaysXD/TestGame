@@ -13,7 +13,7 @@ const dialogue = createDialogueModule();
 engine.register(dialogue);
 
 const events = [];
-for (const type of ["dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:relation", "dialogue:talked"]) {
+for (const type of ["dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:relation", "dialogue:talked", "dialogue:socialUsed"]) {
   engine.on(`event:${type}`, (event) => events.push(event));
 }
 
@@ -107,6 +107,31 @@ assert.equal(events.filter((event) => event.type === "dialogue:ended").length, 1
   engine.flush();
   assert.match(named.line, /Well met, Rowan\./, "the player's name fills {name}");
   assert.ok(!named.line.includes("Vex"), "the NPC does not call the player by its own name");
+  dialogue.choose("leave");
+  engine.flush();
+}
+
+// AI conversation uses the same per-NPC daily social budget as deterministic dialogue.
+{
+  const initial = dialogue.socialStatus("npc_budget");
+  assert.equal(initial.ok, true);
+  assert.equal(initial.max, 8);
+  assert.equal(initial.left, 8);
+  const first = dialogue.consumeSocial("npc_budget", 1, "AI conversation");
+  engine.flush();
+  assert.equal(first.ok, true);
+  assert.equal(first.left, 7);
+  assert.ok(events.some((event) => event.type === "dialogue:socialUsed" && event.data.npcId === "npc_budget"));
+  for (let index = 0; index < 7; index += 1) dialogue.consumeSocial("npc_budget", 1, "AI conversation");
+  const exhausted = dialogue.consumeSocial("npc_budget", 1, "AI conversation");
+  assert.equal(exhausted.ok, false, "the daily social budget is finite");
+  assert.equal(exhausted.reason, "daily");
+  const started = dialogue.start({
+    id: "npc_budget", name: "Budget Tester", level: 2,
+    relation: { value: 20, type: "neutral" }
+  });
+  engine.flush();
+  assert.equal(started.socialLeft, 0, "deterministic dialogue sees the AI conversation's spending");
   dialogue.choose("leave");
   engine.flush();
 }

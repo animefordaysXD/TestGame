@@ -1,4 +1,4 @@
-# Travel module v0.2
+# Travel module v0.3
 
 A journey is the time between choosing **Travel** and arriving at the destination. The
 caller supplies the route distance and duration (normally from the locations travel

@@ -84,4 +84,26 @@ assert.equal(gameOver(), true);
 assert.equal(main.setDefeat("incapacitated"), "incapacitated");
 assert.equal(gameOver(), false, "incapacitation must not trigger Game Over");
 
+// Closing a fight after a lost torso / knockout must recover, or every action stays locked.
+assert.equal(main.recoverIfDowned(0, 0.25), "alive", "an incapacitated character stands back up");
+assert.equal(main.state(), "alive");
+assert.ok(player.stats.hpCurrent > 0, "recovery restores usable HP");
+assert.equal(main.recoverIfDowned(0, 0.25), null, "a standing character is not revived twice");
+
+// The reported case: a lost torso leaves 0 HP; closing the fight must still recover.
+CharacterBody.damagePart(player.body, "torso", 999, { permanent: true });
+main.setDefeat("incapacitated", { cause: "Lost torso" });
+assert.equal(player.stats.hpCurrent, 0, "a lost torso drops the character to 0 HP");
+assert.equal(main.recoverIfDowned(0, 0.25), "alive", "closing the fight recovers a lost-torso knockout");
+assert.ok(player.stats.hpCurrent > 0);
+assert.equal(player.body.parts.torso.lost, true, "recovery does not erase the permanent injury");
+
+main.setDefeat("capture", { cause: "The watch" });
+assert.equal(main.recoverIfDowned(0, 0.25), null, "captured characters are not freed by closing a fight");
+assert.equal(main.state(), "captured");
+
+main.setDefeat("kill", { cause: "A grey wolf" });
+assert.equal(main.recoverIfDowned(0, 0.25), null, "dead characters stay dead");
+assert.equal(main.state(), "dead");
+
 console.log("defeat test passed");

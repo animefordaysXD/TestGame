@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TravelViz — First-person ASCII journey</title>
+  <style>
+    :root { --ink: #d8c7a1; --muted: #8e7b5e; --bg: #0b0907; --panel: #15110c; --line: #4d3a23; --amber: #d8a84e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #1d160e, var(--bg) 65%); color: var(--ink); font: 14px/1.45 Georgia, serif; }
+    header { max-width: 1120px; margin: 0 auto; padding: 26px 18px 8px; }
+    h1 { margin: 0 0 4px; font: 600 1.55rem/1.2 Georgia, serif; letter-spacing: .02em; color: #eadcc4; }
+    .eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .18em; font-size: .68rem; color: var(--amber); }
+    .sub { margin: 6px 0 0; color: var(--muted); max-width: 760px; }
+    main { max-width: 1120px; margin: 0 auto; padding: 10px 18px 32px; }
+    .stage { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 20px 70px rgba(0,0,0,.55); overflow: hidden; }
+    .screen-wrap { position: relative; overflow-x: auto; padding: 14px; background: #070604; }
+    pre#screen { margin: 0; display: inline-block; color: #cfb67d; font: 13px/1.02 "Cascadia Mono", "Consolas", "Lucida Console", monospace; text-shadow: 0 0 5px rgba(216,168,78,.22); user-select: none; cursor: grab; }
+    pre#screen.dragging { cursor: grabbing; }
+    .hud { padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .row + .row { margin-top: 8px; }
+    label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+    input, select, button { font: inherit; font-size: .85rem; color: var(--ink); background: #100d09; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+    button { cursor: pointer; background: #1d160e; }
+    button:hover { border-color: var(--amber); color: #f0d9ae; }
+    button.primary { background: #3a2a15; border-color: #7d5c2a; color: #f2dfb6; }
+    input[type=range] { padding: 0; accent-color: var(--amber); }
+    .progress { height: 8px; background: #0a0806; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: 1 1 220px; }
+    .progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7d5c2a, var(--amber)); transition: width .12s linear; }
+    .route { color: #eadcc4; font-weight: 600; }
+    .muted { color: var(--muted); }
+    .stage-line { min-height: 22px; color: var(--muted); font-size: .85rem; }
+    .badge { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); font-size: .72rem; }
+    .screen-wrap::after { content: ""; pointer-events: none; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.018) 0 1px, transparent 1px 3px); }
+    .legend { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; color: var(--muted); font-size: .78rem; }
+    @media (max-width: 760px) { pre#screen { font-size: 10px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Standalone experiment</p>
+    <h1>TravelViz — a first-person ASCII road</h1>
+    <p class="sub">A visual prototype of the travel renderer idea. It does not read game state, register an engine module or affect the game. Drag the view to look around. Arrow keys or A/D also turn.</p>
+  </header>
+  <main>
+    <section class="stage">
+      <div class="screen-wrap"><pre id="screen" aria-label="First-person ASCII travel view"></pre></div>
+      <div class="hud">
+        <div class="row">
+          <span class="route" id="routeLabel">Greywatch → Whispering Wood</span>
+          <span class="badge" id="biomeLabel">Whispering Wood</span>
+          <span class="badge" id="timeLabel">dusk</span>
+          <span class="badge" id="weatherLabel">clear</span>
+          <span class="muted" id="progressText">0%</span>
+          <div class="progress"><i id="progressFill"></i></div>
+        </div>
+        <div class="row">
+          <button id="toggle" class="primary">Start</button>
+          <button id="restart">Restart</button>
+          <button id="lookLeft">Look left</button>
+          <button id="lookRight">Look right</button>
+          <label for="speed">Speed</label>
+          <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1">
+          <span class="muted" id="speedLabel">1.0×</span>
+        </div>
+        <div class="row">
+          <label for="origin">From</label>
+          <input id="origin" value="Greywatch" size="14">
+          <label for="destination">To</label>
+          <input id="destination" value="Whispering Wood" size="18">
+          <label for="biome">Biome</label>
+          <select id="biome"></select>
+          <label for="time">Light</label>
+          <select id="time">
+            <option value="day">day</option>
+            <option value="dusk" selected>dusk</option>
+            <option value="night">night</option>
+          </select>
+          <label for="weather">Weather</label>
+          <select id="weather">
+            <option value="clear" selected>clear</option>
+            <option value="rain">rain</option>
+            <option value="mist">mist</option>
+          </select>
+          <label for="party">Party</label>
+          <select id="party">
+            <option value="0">alone</option>
+            <option value="1">1 companion</option>
+            <option value="2" selected>2 companions</option>
+            <option value="3">3 companions</option>
+          </select>
+        </div>
+        <p class="stage-line" id="stageLine"></p>
+        <div class="legend">
+          <span>Road · · · · edge | / ! · ground . , : ; · facemarks ^ / \ · party o</span>
+          <span id="lookLabel">look 0.00</span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="travelviz/data.js"></script>
+  <script src="travelviz/travelviz.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const screen = $("screen");
+      const biomes = TravelViz.biomes();
+      const biomeSelect = $("biome");
+      for (const biome of biomes) {
+        const option = document.createElement("option");
+        option.value = biome.key;
+        option.textContent = biome.label;
+        biomeSelect.append(option);
+      }
+      biomeSelect.value = "forest";
+
+      let scene = null;
+      let progress = 0;
+      let look = 0;
+      let running = false;
+      let lastFrame = 0;
+      let speed = 1;
+      let dragging = false;
+      let dragX = 0;
+      const stages = [
+        { at: 0, text: "The road leaves the last roofs behind." },
+        { at: 0.2, text: "Fields and hedges give way to rougher country." },
+        { at: 0.45, text: "The journey is half done. The light begins to lean." },
+        { at: 0.7, text: "The road narrows between taller ground." },
+        { at: 0.9, text: "The destination comes into view. The last stretch is quiet." }
+      ];
+
+      function settings() {
+        return {
+          origin: $("origin").value.trim() || "Greywatch",
+          destination: $("destination").value.trim() || "the road",
+          biome: biomeSelect.value,
+          seed: "travelviz-demo",
+          party: Number($("party").value) || 0
+        };
+      }
+
+      function resetScene() {
+        scene = TravelViz.create(settings());
+        progress = 0;
+        look = 0;
+        $("routeLabel").textContent = `${scene.meta.origin} → ${scene.meta.destination}`;
+        $("biomeLabel").textContent = scene.meta.label;
+        render();
+      }
+
+      function stageFor(value) {
+        let found = stages[0];
+        for (const stage of stages) if (value >= stage.at) found = stage;
+        return found.text;
+      }
+
+      function render() {
+        const options = { time: $("time").value, weather: $("weather").value, party: Number($("party").value) > 0 };
+        screen.textContent = scene.frame(progress, look, options);
+        $("progressText").textContent = `${Math.round(progress * 100)}%`;
+        $("progressFill").style.width = `${Math.round(progress * 100)}%`;
+        $("stageLine").textContent = progress >= 1 ? "You have arrived." : stageFor(progress);
+        $("timeLabel").textContent = $("time").value;
+        $("weatherLabel").textContent = $("weather").value;
+        $("lookLabel").textContent = `look ${look.toFixed(2)}`;
+      }
+
+      function tick(now) {
+        if (!running) return;
+        if (!lastFrame) lastFrame = now;
+        const dt = Math.min(0.1, (now - lastFrame) / 1000);
+        lastFrame = now;
+        progress = Math.min(1, progress + dt * 0.055 * speed);
+        if (progress < 1) look += Math.sin(now / 2400) * 0.00012;
+        render();
+        if (progress >= 1) {
+          running = false;
+          $("toggle").textContent = "Start";
+          return;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      $("toggle").onclick = () => {
+        if (progress >= 1) { progress = 0; look = 0; render(); }
+        running = !running;
+        $("toggle").textContent = running ? "Pause" : "Start";
+        if (running) { lastFrame = 0; requestAnimationFrame(tick); }
+      };
+      $("restart").onclick = () => {
+        running = false;
+        $("toggle").textContent = "Start";
+        resetScene();
+      };
+      $("lookLeft").onclick = () => { look = Math.max(-0.55, look - 0.08); render(); };
+      $("lookRight").onclick = () => { look = Math.min(0.55, look + 0.08); render(); };
+      $("speed").oninput = () => {
+        speed = Number($("speed").value) || 1;
+        $("speedLabel").textContent = `${speed.toFixed(1)}×`;
+      };
+      for (const id of ["origin", "destination", "biome", "party"]) {
+        $(id).onchange = resetScene;
+      }
+      for (const id of ["time", "weather"]) $(id).onchange = render;
+
+      screen.addEventListener("pointerdown", (event) => {
+        dragging = true;
+        dragX = event.clientX;
+        screen.classList.add("dragging");
+      });
+      window.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        const dx = event.clientX - dragX;
+        dragX = event.clientX;
+        look = Math.max(-0.55, Math.min(0.55, look + dx * 0.0015));
+        render();
+      });
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+        screen.classList.remove("dragging");
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { look = Math.max(-0.55, look - 0.06); render(); }
+        if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { look = Math.min(0.55, look + 0.06); render(); }
+        if (event.key === " ") { event.preventDefault(); $("toggle").click(); }
+      });
+
+      resetScene();
+      render();
+    })();
+  </script>
+</body>
+</html>

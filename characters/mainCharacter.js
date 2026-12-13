@@ -495,6 +495,18 @@
         return character.state;
       },
 
+      // Called when a fight overlay closes. A knockout or lost torso can leave the
+      // character at 0 HP and "incapacitated"; without this the game page stays locked
+      // because every action checks isDead(). Death and capture are handled elsewhere.
+      recoverIfDowned(depth = 0, ratio = 0.25) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        if (character.state === "dead" || character.state === "captured") return null;
+        const hp = Math.max(0, Number(character.stats.hpCurrent) || 0);
+        if (character.state !== "incapacitated" && hp > 0) return null;
+        return mod.revive(depth, ratio);
+      },
+
       manaMax() {
         const character = S().character;
         return character ? Math.max(1, Math.round(Number(character.manaMax) || DEFAULT_MANA)) : DEFAULT_MANA;

@@ -162,4 +162,40 @@ assert.ok(Math.abs(combatProbe.dodgeChance(15, 20) - 0.35) < 1e-9, "DEX adds to 
   assert.ok(state.captureChance > 0.1);
 }
 
+// A lost dominant arm falls back to the surviving arm for one-handed attacks.
+{
+  const world = makeWorld(8);
+  const playerBody = JSON.parse(JSON.stringify(world.player.body));
+  CharacterBody.damagePart(playerBody, "rightArm", 999, { permanent: true });
+  const state = prepare(world, { player: { body: playerBody } });
+  assert.equal(state.player.body.parts.rightArm.lost, true);
+  assert.equal(world.combat.rangeInfo().body.canAttack, true, "unarmed attacks use the surviving arm");
+  world.engine.rng.next = sequence([0.99, 0.99, 0.99, 0.99, 0.99]);
+  const before = state.enemy.hp;
+  world.engine.fire({ type: "combat:action", data: { action: "attack" } });
+  world.engine.flush();
+  assert.ok(state.enemy.hp < before, "the left arm can still land a blow");
+  assert.equal(state.active, true);
+  assert.equal(state.turn, "player", "the enemy acts and the turn comes back");
+}
+
+// A two-handed weapon still needs both arms, but Wait always lets the fight continue.
+{
+  const world = makeWorld(9);
+  const playerBody = JSON.parse(JSON.stringify(world.player.body));
+  CharacterBody.damagePart(playerBody, "leftArm", 999, { permanent: true });
+  const axe = { key: "axe", name: "Axe", damage: 6, strength: 1, armorPiercing: 0, weaponType: "axe", range: 2, damageType: "lethal" };
+  const state = prepare(world, { player: { body: playerBody, weapon: axe } });
+  assert.equal(world.combat.rangeInfo().body.canAttack, false, "a two-handed weapon needs both arms");
+  world.engine.fire({ type: "combat:action", data: { action: "attack" } });
+  world.engine.flush();
+  assert.ok(world.engine.state.eventLog.some((event) => event.type === "combat:unavailable" && event.data.part === "bothArms"));
+  assert.equal(state.turn, "player", "an unavailable attack leaves the player's turn open");
+  const round = state.round;
+  world.engine.fire({ type: "combat:action", data: { action: "wait" } });
+  world.engine.flush();
+  assert.ok(state.round > round, "Wait gives the enemy a turn");
+  assert.ok(world.engine.state.eventLog.some((event) => event.type === "combat:waited"));
+}
+
 console.log("combat health test passed");

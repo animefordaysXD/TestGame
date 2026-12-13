@@ -501,10 +501,6 @@
         engine.on("event:combat:damage", (e) => mod.applyCombatDamage(e.data || {}));
         engine.on("event:combat:ended", (e) => markDefeated(e.data || {}, e.depth + 1));
         engine.on("event:dialogue:relation", (e) => mod.adjustRelation(e.data && e.data.id, e.data && e.data.delta, e.depth + 1));
-        engine.on("event:dialogue:relation", (e) => {
-          const data = e.data || {};
-          if (data.id) mod.adjustRelation(data.id, data.delta, "conversation", e.depth + 1);
-        });
         engine.on("event:dialogue:talked", (e) => {
           const data = e.data || {};
           const npc = findNpc(data.npcId);
@@ -619,7 +615,25 @@
         delete s.temp[id]; s.named[id] = c;
         c.saved = true;
         if (disk) { put(disk.named, c); putMemory(disk.named, c); del(disk.temp, id); delMemory(disk.temp, id); }
-        engine.fire({ type: "character:saved", text: `${c.name} was saved as a Named NPC.`, data: { id } }, depth);
+        const snapshot = {
+          id: c.id, name: c.name, gender: c.gender, age: c.age, race: c.race,
+          role: c.role || "", occupation: c.occupation || "", archetype: c.archetype ? { ...c.archetype } : null,
+          personality: c.personality ? { ...c.personality } : null,
+          traits: Array.isArray(c.traits) ? c.traits.slice() : [],
+          behavior: c.behavior ? { ...c.behavior } : {},
+          behaviorWeights: c.behaviorWeights ? { ...c.behaviorWeights } : {},
+          factions: c.factions ? JSON.parse(JSON.stringify(c.factions)) : { public: [], hidden: [] },
+          relation: c.relation ? { ...c.relation } : { value: 0, type: "neutral" },
+          level: c.level, locationId: c.locationId || "", saved: true,
+          memory: c.memory ? {
+            player: { ...(c.memory.player || {}) },
+            counters: { ...(c.memory.counters || {}) },
+            interactions: (c.memory.interactions || []).slice(-20).map((entry) => ({
+              type: entry.type, summary: entry.summary, at: entry.at, tick: entry.tick
+            }))
+          } : null
+        };
+        engine.fire({ type: "character:saved", text: `${c.name} was saved as a Named NPC.`, data: { id, character: snapshot } }, depth);
       },
 
       // Combat damage is already announced by combat:damage; update the NPC's HP here.

@@ -550,25 +550,35 @@
       weaponDamage: hit.weaponDamage, tooHeavy: hit.tooHeavy
     });
 
+    const TWO_HANDED_TYPES = ["axe", "mace", "spear", "polearm", "bow", "crossbow", "staff", "magic"];
+    const twoHandedWeapon = (combatant) => TWO_HANDED_TYPES.includes(weaponTypeOf(combatant));
+    const usableArm = (combatant, side) => {
+      const pen = bodyPenalties(combatant);
+      return pen.canUseArm ? pen.canUseArm(side) : true;
+    };
+    const hasAnyArm = (combatant) => usableArm(combatant, "right") || usableArm(combatant, "left");
+
     const bodyRequirementFor = (attacker, attack) => {
       if (attack && attack.bodyPart) return text(attack.bodyPart);
-      const type = weaponTypeOf(attacker);
-      return ["axe", "mace", "spear", "polearm", "bow", "crossbow", "staff", "magic"].includes(type)
-        ? "bothArms" : "rightArm";
+      return twoHandedWeapon(attacker) ? "bothArms" : "rightArm";
     };
 
     const canUseBodyPart = (combatant, part) => {
       const pen = bodyPenalties(combatant);
+      // A lost dominant arm is not a death sentence: one-handed attacks fall back
+      // to the surviving arm. Two-handed weapons still need both.
       if (part === "bothArms") return pen.canUseTwoHanded;
-      if (part === "rightArm") return pen.canUseArm ? pen.canUseArm("right") : true;
-      if (part === "leftArm") return pen.canUseArm ? pen.canUseArm("left") : true;
+      if (part === "rightArm" || part === "leftArm" || part === "arms") return hasAnyArm(combatant);
       if (part === "legs") return pen.canMove;
       return true;
     };
 
     const bodyUnavailable = (combatant, part, depth) => {
       const s = S();
-      const line = `${combatant.name} cannot use ${part === "bothArms" ? "both arms" : partLabel(part)}.`;
+      const reason = part === "bothArms" ? "a two-handed weapon without both arms"
+        : part === "legs" ? "their legs"
+          : "a weapon without a usable arm";
+      const line = `${combatant.name} cannot use ${reason}.`;
       pushLog(s, line);
       engine.fire({ type: "combat:unavailable", text: line, data: { action: "body", id: combatant.id, name: combatant.name, part } }, depth);
       return false;
@@ -991,6 +1001,22 @@
       enemyTurn(depth + 1);
     };
 
+    // Always-available fallback so a crippled combatant can still let the fight
+    // progress instead of being stuck on an action that cannot be performed.
+    const playerWait = (depth) => {
+      const s = S();
+      s.defending = false;
+      s.dodging = false;
+      const line = `${s.player.name} holds position and waits for an opening.`;
+      pushLog(s, line);
+      engine.fire({
+        type: "combat:waited",
+        text: line,
+        data: { action: "wait", id: s.player.id, name: s.player.name }
+      }, depth);
+      enemyTurn(depth + 1);
+    };
+
     const resolveSkillHit = (attacker, defender, skill, random, options = {}) => {
       const targetPart = text(options.targetPart) || DEFAULT_TARGET;
       const attackerPen = bodyPenalties(attacker);
@@ -1264,6 +1290,7 @@
         if (action.id === "attack") playerAttack(depth);
         else if (action.id === "block" || action.id === "defend") playerBlock(depth);
         else if (action.id === "dodge") playerDodge(depth);
+        else if (action.id === "wait") playerWait(depth);
         else if (action.id === "advance") moveDistance(-1, depth);
         else if (action.id === "retreat") moveDistance(1, depth);
         else if (action.id === "weapon") {
@@ -1295,6 +1322,11 @@
         const enemyBody = B && B.summary ? B.summary(s.enemy.body) : null;
         if (playerBody) playerBody.parts = playerBody.parts.map((part) => ({ ...part, hitChance: hitChanceFor(s.enemy, s.player, part.key) }));
         if (enemyBody) enemyBody.parts = enemyBody.parts.map((part) => ({ ...part, hitChance: hitChanceFor(s.player, s.enemy, part.key) }));
+        const pen = bodyPenalties(s.player);
+        const rightArm = usableArm(s.player, "right");
+        const leftArm = usableArm(s.player, "left");
+        const needsTwoHands = twoHandedWeapon(s.player);
+        const canAttack = needsTwoHands ? (rightArm && leftArm) : (rightArm || leftArm);
         return {
           distance: s.distance,
           maxDistance: s.maxDistance,
@@ -1309,6 +1341,18 @@
           enemyCanReach: inReach(s.enemy, s.distance),
           playerBody,
           enemyBody,
+          body: {
+            canAttack,
+            needsTwoHands,
+            rightArm,
+            leftArm,
+            anyArm: rightArm || leftArm,
+            bothArms: rightArm && leftArm,
+            canMove: pen.canMove,
+            canDodge: pen.canDodge,
+            missingArms: pen.missingArms || 0,
+            missingLegs: pen.missingLegs || 0
+          },
           encumbrance: { ...(s.player.encumbrance || {}) },
           survival: { ...(s.player.survival || {}) },
           modifiers: { ...s.modifiers },

@@ -63,22 +63,54 @@
       Promise.resolve(locMod.visit(locationId)).catch(() => {});
     };
 
-    const witnessesAt = (locationId) => {
+    const witnessesFor = (locationId) => {
       const id = text(locationId) || currentLocationId();
-      let count = 0;
-      for (const character of Object.values(characters().temp || {})) {
+      const out = [];
+      const seen = new Set();
+      const add = (entry) => {
+        if (!entry || !entry.id || entry.id === "main" || seen.has(entry.id)) return;
+        seen.add(entry.id);
+        out.push(entry);
+      };
+      const chars = characters();
+      for (const character of Object.values(chars.named || {})) {
         if (!character || character.id === "main") continue;
-        if (["mob", "attraction"].includes(character.source)) continue;
+        if (["mob", "attraction"].includes(text(character.source))) continue;
         if (character.locationId !== id) continue;
         if (character.state && character.state !== "alive") continue;
         if (!character.stats || character.stats.hpCurrent <= 0) continue;
-        count += 1;
+        add({
+          id: character.id, name: character.name, source: "character",
+          saved: character.saved === true || !!((chars.named || {})[character.id]),
+          relation: character.relation ? { ...character.relation } : { value: 0, type: "neutral" }
+        });
+      }
+      for (const character of Object.values(chars.temp || {})) {
+        if (!character || character.id === "main") continue;
+        if (["mob", "attraction"].includes(text(character.source))) continue;
+        if (character.locationId !== id) continue;
+        if (character.state && character.state !== "alive") continue;
+        if (!character.stats || character.stats.hpCurrent <= 0) continue;
+        add({
+          id: character.id, name: character.name, source: "character",
+          saved: character.saved === true,
+          relation: character.relation ? { ...character.relation } : { value: 0, type: "neutral" }
+        });
       }
       const site = siteKeyFor(id);
       const venue = site && town() && typeof town().venueView === "function" ? town().venueView(site) : null;
-      if (venue && Array.isArray(venue.npcs) && venue.npcs.length) count += venue.npcs.length;
-      return count;
+      if (venue && Array.isArray(venue.npcs)) {
+        for (const npc of venue.npcs) {
+          add({
+            id: npc.id, name: npc.name, source: "town", saved: true,
+            relation: npc.relation ? { ...npc.relation } : { value: 0, type: "neutral" }
+          });
+        }
+      }
+      return out;
     };
+
+    const witnessesAt = (locationId) => witnessesFor(locationId).length;
 
     const definition = (action) => ACTIONS[text(action)] || null;
     const authorityFor = (siteKey) => text(AUTHORITIES[text(siteKey)]);
@@ -90,12 +122,15 @@
       const locationId = text(context.locationId) || currentLocationId();
       const siteKey = text(context.siteKey) || siteKeyFor(locationId);
       const jurisdiction = text(context.jurisdiction) || authorityFor(siteKey);
-      const witnessCount = context.witnessed === true ? Math.max(1, int(context.witnessCount, 1))
+      const presentWitnesses = Array.isArray(context.witnesses)
+        ? context.witnesses.map((entry) => ({ ...entry })) : witnessesFor(locationId);
+      const witnessCount = context.witnessed === true ? Math.max(1, int(context.witnessCount, presentWitnesses.length || 1))
         : context.witnessed === false ? 0
-          : int(context.witnessCount, 0) || witnessesAt(locationId);
+          : int(context.witnessCount, 0) || presentWitnesses.length;
       const witnessed = witnessCount > 0;
       const reported = context.reported === true || (witnessed && !!jurisdiction && context.report !== false);
       const known = context.known === true || (reported && context.known !== false);
+      const player = engine.state.modules.mainCharacter && engine.state.modules.mainCharacter.character;
       const record = {
         id: "crime_" + (s.record.length + 1) + "_" + engine.now.tick,
         action: text(action),
@@ -105,7 +140,9 @@
         minutes: Math.max(10, int(def.minutes, DEFAULT_MINUTES)),
         siteKey, locationId, jurisdiction,
         victimId: text(context.victimId),
+        actorName: player ? text(player.name) : "",
         witnessCount, witnessed, reported, known,
+        witnesses: presentWitnesses.slice(0, 12),
         criminal: def.criminal !== false,
         resolved: false,
         atTick: engine.now.tick, at: engine.now.text

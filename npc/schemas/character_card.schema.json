@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "npc/character_card.schema.json",
+  "title": "NPC Character Card",
+  "description": "Persistent, editable identity for one NPC. Game facts are authoritative and read-only; llm_inferred/user fields are interpretation. The engine, not the model, owns facts, relations, inventory, quests and world state.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "role",
+    "occupation",
+    "background",
+    "inferred_background",
+    "personality",
+    "inferred_traits",
+    "voice",
+    "facts",
+    "history",
+    "generation",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "id": { "type": "string", "minLength": 1, "description": "Existing NPC id. One card per NPC; never re-key an existing NPC." },
+    "name": { "type": "string", "minLength": 1 },
+    "role": { "$ref": "#/$defs/sourcedValue" },
+    "occupation": { "$ref": "#/$defs/sourcedValue" },
+    "background": { "$ref": "#/$defs/sourcedValue", "description": "Authored/game background only. Use source=unknown when the game does not establish one." },
+    "inferred_background": { "$ref": "#/$defs/inferredValue" },
+    "personality": {
+      "type": "object",
+      "required": ["archetype", "traits", "values", "speech_style", "motivations", "behavior_rules", "behavior"],
+      "properties": {
+        "archetype": {
+          "oneOf": [
+            { "$ref": "#/$defs/sourcedValue" },
+            { "type": "null" }
+          ]
+        },
+        "traits": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/sourcedValue" },
+          "description": "Established traits copied from game data. The model must not add to this list."
+        },
+        "values": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "speech_style": { "$ref": "#/$defs/inferredValue" },
+        "motivations": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "behavior_rules": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "fears": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "weaknesses": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "behavior": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "description": "Established 0-100 behavior axes from characters/data.js."
+        }
+      },
+      "additionalProperties": true
+    },
+    "inferred_traits": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/inferredValue" },
+      "description": "Traits proposed by the model or edited by the player. Never merged into established traits."
+    },
+    "voice": {
+      "type": "object",
+      "required": ["sample_lines", "greeting", "known_topics"],
+      "properties": {
+        "sample_lines": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/inferredValue" }
+        },
+        "greeting": { "$ref": "#/$defs/sourcedValue" },
+        "known_topics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourcedValue" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "facts": {
+      "type": "object",
+      "required": ["level", "relation", "location", "factions"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "relation": {
+          "type": "object",
+          "required": ["value", "band", "type"],
+          "properties": {
+            "value": { "type": "integer", "minimum": -100, "maximum": 100 },
+            "band": { "type": "string" },
+            "type": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "location": { "$ref": "#/$defs/sourcedValue" },
+        "factions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourcedValue" }
+        },
+        "age": { "type": ["integer", "null"] },
+        "gender": { "type": ["string", "null"] },
+        "race": { "type": ["string", "null"] },
+        "behavior_weights": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      },
+      "additionalProperties": true
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["type", "summary", "source", "verified"],
+        "properties": {
+          "type": { "type": "string" },
+          "summary": { "type": "string" },
+          "at": { "type": "string" },
+          "tick": { "type": "integer" },
+          "source": { "enum": ["game"] },
+          "verified": { "const": true }
+        },
+        "additionalProperties": true
+      },
+      "description": "Existing game interaction history imported when the card is made. Not LLM-authored."
+    },
+    "generation": {
+      "type": "object",
+      "required": ["promptVersion", "validated", "fallback"],
+      "properties": {
+        "promptVersion": { "type": "integer" },
+        "modelKey": { "type": ["string", "null"] },
+        "modelId": { "type": ["string", "null"] },
+        "modelLabel": { "type": ["string", "null"] },
+        "generatedAt": { "type": ["string", "null"] },
+        "validated": { "type": "boolean" },
+        "fallback": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "createdAt": { "type": "string" },
+    "createdAtTick": { "type": ["integer", "null"] },
+    "updatedAt": { "type": "string" },
+    "updatedAtTick": { "type": ["integer", "null"] }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "sourcedValue": {
+      "type": "object",
+      "required": ["value", "source", "verified"],
+      "properties": {
+        "value": { "type": "string" },
+        "source": { "enum": ["game", "user", "unknown"] },
+        "verified": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "inferredValue": {
+      "type": "object",
+      "required": ["value", "source", "verified"],
+      "properties": {
+        "value": { "type": "string" },
+        "source": { "enum": ["llm_inferred", "user"] },
+        "verified": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

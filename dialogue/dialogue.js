@@ -238,24 +238,43 @@
       return s.npcUsage.npcs[npc.id];
     };
 
-    const topicAllowed = (npc, topic) => {
-      if (!roleMatches(npc, topic)) return false;
+    const topicStatus = (npc, topic) => {
+      if (!roleMatches(npc, topic)) return { allowed: false, code: "role", reason: "They are not the right kind of person for that." };
       const threshold = topic.minWeight !== undefined ? Number(topic.minWeight) : 0;
-      if (topicWeight(npc, topic) < threshold) return false;
-      if (topic.relationMin !== undefined && npc.relation.value < Number(topic.relationMin)) return false;
-      if (topic.relationMax !== undefined && npc.relation.value > Number(topic.relationMax)) return false;
+      if (topicWeight(npc, topic) < threshold) return { allowed: false, code: "weight", reason: "You do not know each other well enough for that." };
+      if (topic.relationMin !== undefined && npc.relation.value < Number(topic.relationMin)) return { allowed: false, code: "relation", reason: "Your relationship is not close enough for that." };
+      if (topic.relationMax !== undefined && npc.relation.value > Number(topic.relationMax)) return { allowed: false, code: "relation", reason: "Your relationship is too close for that." };
       const activities = `${npc.activity && npc.activity.activity ? npc.activity.activity : ""}`.toLowerCase();
       const sleeping = /sleep|rest|closed|asleep|off duty/.test(activities);
       const urgent = ["challenge", "intimidate", "threaten", "negotiate", "probe"].includes(topic.key);
-      if ((npc.busy || sleeping) && !urgent) return false;
-      if (npc.hostile && !["challenge", "intimidate", "threaten", "negotiate"].includes(topic.key)) return false;
+      if ((npc.busy || sleeping) && !urgent) return { allowed: false, code: "busy", reason: "They are busy right now." };
+      if (npc.hostile && !["challenge", "intimidate", "threaten", "negotiate"].includes(topic.key)) return { allowed: false, code: "hostile", reason: "They will not discuss that while hostile." };
       const s = normalize();
-      if ((s.topicCounts[topic.key] || 0) >= MAX_TOPIC) return false;
+      if ((s.topicCounts[topic.key] || 0) >= MAX_TOPIC) return { allowed: false, code: "topic_limit", reason: "They have discussed that enough in this conversation." };
       const used = dailyUsage(npc);
-      if ((used.topics[topic.key] || 0) >= MAX_TOPIC_DAY) return false;
-      if (topicCost(topic) > 0 && s.socialLeft <= 0) return false;
-      if (topicCost(topic) > 0 && used.actions >= MAX_DAILY) return false;
-      return true;
+      if ((used.topics[topic.key] || 0) >= MAX_TOPIC_DAY) return { allowed: false, code: "daily_topic", reason: "They have discussed that enough today." };
+      if (topicCost(topic) > 0 && s.socialLeft <= 0) return { allowed: false, code: "social", reason: "They have no patience left for a meaningful request today." };
+      if (topicCost(topic) > 0 && used.actions >= MAX_DAILY) return { allowed: false, code: "daily_social", reason: "They are done with meaningful conversation today." };
+      return { allowed: true, code: "", reason: "" };
+    };
+
+    const topicAllowed = (npc, topic) => topicStatus(npc, topic).allowed;
+
+    const blockedFor = (npc, s = normalize()) => {
+      const reasons = [];
+      for (const topic of TOPICS) {
+        const status = topicStatus(npc, topic);
+        if (status.allowed) continue;
+        if (!["busy", "hostile", "topic_limit", "daily_topic", "social", "daily_social"].includes(status.code)) continue;
+        if (!roleMatches(npc, topic)) continue;
+        const threshold = topic.minWeight !== undefined ? Number(topic.minWeight) : 0;
+        if (topicWeight(npc, topic) < threshold) continue;
+        if (topic.relationMin !== undefined && npc.relation.value < Number(topic.relationMin)) continue;
+        if (topic.relationMax !== undefined && npc.relation.value > Number(topic.relationMax)) continue;
+        reasons.push({ key: `topic:${topic.key}`, label: topic.label, reason: status.reason, code: status.code });
+        if (reasons.length >= 4) break;
+      }
+      return reasons;
     };
 
     const optionsFor = (npc, s = normalize()) => {
@@ -336,6 +355,41 @@
       return { repeat: s.topicCounts[topic.key] - 1, left: s.socialLeft };
     };
 
+    // The AI conversation panel uses the same per-NPC daily social budget as the
+    // deterministic dialogue, so switching between the two cannot bypass patience.
+    const socialStatus = (npcId) => {
+      const id = text(npcId);
+      if (!id) return { ok: false, npcId: "", used: 0, max: MAX_DAILY, left: 0, day: engine.now.date };
+      const usage = dailyUsage({ id });
+      const used = Math.max(0, int(usage.actions, 0));
+      return { ok: true, npcId: id, used, max: MAX_DAILY, left: Math.max(0, MAX_DAILY - used), day: engine.now.date };
+    };
+
+    const consumeSocial = (npcId, amount = 1, reason = "", depth = 0) => {
+      const id = text(npcId);
+      if (!id) return { ok: false, npcId: "", used: 0, max: MAX_DAILY, left: 0, reason: "missing_npc" };
+      const s = normalize();
+      const usage = dailyUsage({ id });
+      const used = Math.max(0, int(usage.actions, 0));
+      const cost = clamp(Math.round(Number(amount) || 1), 0, MAX_DAILY);
+      if (used >= MAX_DAILY) {
+        return { ok: false, npcId: id, used, max: MAX_DAILY, left: 0, reason: "daily" };
+      }
+      usage.actions = Math.min(MAX_DAILY, used + cost);
+      if (s.active && s.npc && s.npc.id === id) {
+        s.socialLeft = Math.max(0, s.socialLeft - cost);
+        s.socialUsed = Math.max(0, int(s.socialUsed, 0) + cost);
+      }
+      s.updatedAtTick = engine.now.tick;
+      const left = Math.max(0, MAX_DAILY - usage.actions);
+      engine.fire({
+        type: "dialogue:socialUsed",
+        text: "",
+        data: { npcId: id, used: usage.actions, max: MAX_DAILY, left, amount: cost, reason }
+      }, depth + 1);
+      return { ok: true, npcId: id, used: usage.actions, max: MAX_DAILY, left, amount: cost, reason };
+    };
+
     const diminishingFactor = (repeat) => {
       const index = Math.max(0, int(repeat, 0));
       return DIMINISH[index] !== undefined ? DIMINISH[index] : DIMINISH[DIMINISH.length - 1];
@@ -396,12 +450,21 @@
         voiceLabel: (VOICES[s.voice] && VOICES[s.voice].label) || s.voice,
         topic: s.topic,
         line: s.line,
-        options: s.options.map((option) => ({ key: option.key, label: option.label, kind: option.kind, quest: option.quest || "" })),
+        options: s.options.map((option) => ({
+          key: option.key, label: option.label, kind: option.kind, quest: option.quest || "",
+          socialCost: int(option.socialCost, 0), relationDelta: int(option.relationDelta, 0),
+          revealHidden: option.revealHidden === true
+        })),
         relation: { value: s.npc.relation.value, band, label: BAND_LABEL[band] },
         activity: s.npc.activity ? { ...s.npc.activity } : null,
         factions: s.npc.factions.map((faction) => ({ ...faction })),
         socialLeft: s.socialLeft,
+        socialMax: MAX_SOCIAL,
+        socialUsed: s.socialUsed,
         willingness: s.socialLeft <= 0 ? "done" : s.socialLeft <= 2 ? "guarded" : "open",
+        willingnessLabel: s.socialLeft <= 0 ? "Done for now" : s.socialLeft <= 2 ? "Guarded" : "Open",
+        blocked: blockedFor(s.npc, s),
+        resetNote: "Patience resets on the next game day.",
         lastOutcome: s.lastOutcome ? { ...s.lastOutcome } : null,
         history: s.history.slice(-12)
       };
@@ -583,6 +646,12 @@
         engine.on("event:dialogue:start", (e) => mod.start(e.data && e.data.npc, e.depth + 1));
         engine.on("event:dialogue:choose", (e) => mod.choose(e.data && e.data.option, e.depth + 1));
         engine.on("event:dialogue:end", (e) => mod.end(e.depth + 1));
+        engine.on("event:character:tempCleared", (e) => {
+          const s = normalize();
+          const ids = (e.data && e.data.ids) || [];
+          for (const id of ids) delete s.npcUsage.npcs[String(id)];
+          s.updatedAtTick = engine.now.tick;
+        });
       },
 
       onLoad(eng) {
@@ -595,6 +664,8 @@
       end,
       current: () => view(),
       voiceFor: (npc) => voiceFor(sanitizeNpc(npc), engine.rng),
+      socialStatus,
+      consumeSocial,
 
       status() {
         const s = normalize();

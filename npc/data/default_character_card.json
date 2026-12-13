@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "npc_example",
+  "name": "Aldric",
+  "role": {
+    "value": "Merchant",
+    "source": "game",
+    "verified": true
+  },
+  "occupation": {
+    "value": "Merchant",
+    "source": "game",
+    "verified": true
+  },
+  "background": {
+    "value": "Former caravan trader. Established by game data.",
+    "source": "game",
+    "verified": true
+  },
+  "inferred_background": {
+    "value": "",
+    "source": "llm_inferred",
+    "verified": false
+  },
+  "personality": {
+    "archetype": {
+      "value": "Cautious Trader",
+      "source": "game",
+      "verified": true
+    },
+    "traits": [
+      { "value": "Cautious", "source": "game", "verified": true },
+      { "value": "Observant", "source": "game", "verified": true }
+    ],
+    "values": [
+      { "value": "Wealth", "source": "llm_inferred", "verified": false },
+      { "value": "Security", "source": "llm_inferred", "verified": false }
+    ],
+    "speech_style": {
+      "value": "Polite but calculating.",
+      "source": "llm_inferred",
+      "verified": false
+    },
+    "motivations": [
+      { "value": "Increase his wealth", "source": "llm_inferred", "verified": false },
+      { "value": "Protect his business", "source": "llm_inferred", "verified": false }
+    ],
+    "behavior_rules": [
+      { "value": "Does not trust strangers immediately", "source": "llm_inferred", "verified": false },
+      { "value": "Avoids unnecessary risks", "source": "llm_inferred", "verified": false }
+    ],
+    "fears": [
+      { "value": "Losing his caravan and stock", "source": "llm_inferred", "verified": false }
+    ],
+    "weaknesses": [
+      { "value": "Can be bargained down when frightened", "source": "llm_inferred", "verified": false }
+    ],
+    "behavior": {
+      "aggression": 25,
+      "caution": 75,
+      "sociability": 55,
+      "honesty": 50,
+      "generosity": 35,
+      "loyalty": 50,
+      "curiosity": 45,
+      "ambition": 70
+    }
+  },
+  "inferred_traits": [
+    {
+      "value": "Distrustful",
+      "source": "llm_inferred",
+      "verified": false
+    }
+  ],
+  "voice": {
+    "sample_lines": [
+      {
+        "value": "The road teaches a man to count both his coin and his friends.",
+        "source": "llm_inferred",
+        "verified": false
+      }
+    ],
+    "greeting": {
+      "value": "'You look like you have a purse and a question. Which first?'",
+      "source": "game",
+      "verified": true
+    },
+    "known_topics": []
+  },
+  "facts": {
+    "level": 2,
+    "relation": {
+      "value": 10,
+      "band": "ambivalent",
+      "type": "neutral"
+    },
+    "location": {
+      "value": "Greywatch Market",
+      "source": "game",
+      "verified": true
+    },
+    "factions": [
+      {
+        "value": "Market Circle",
+        "source": "game",
+        "verified": true
+      }
+    ],
+    "age": 41,
+    "gender": "male",
+    "race": "human"
+  },
+  "history": [
+    {
+      "type": "talk",
+      "summary": "The player spoke with Aldric.",
+      "at": "1000-01-01 08:00",
+      "tick": 12,
+      "source": "game",
+      "verified": true
+    }
+  ],
+  "generation": {
+    "promptVersion": 1,
+    "modelKey": "quality",
+    "modelId": "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+    "modelLabel": "Qwen2.5 3B Instruct",
+    "generatedAt": "2026-12-13T12:00:00.000Z",
+    "validated": true,
+    "fallback": false
+  },
+  "createdAt": "1000-01-01 08:00",
+  "createdAtTick": 12,
+  "updatedAt": "1000-01-01 08:00",
+  "updatedAtTick": 12
+}

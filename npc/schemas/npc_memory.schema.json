@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "npc/npc_memory.schema.json",
+  "title": "NPC Persistent Memory",
+  "description": "One persistent memory record per NPC. The engine owns the relationship snapshot; the memory manager owns episodes, knowledge, commitments and opinions. Model proposals must be validated before they reach this record.",
+  "type": "object",
+  "required": [
+    "version",
+    "npc_id",
+    "npc_name",
+    "player_relationship",
+    "episodic_memories",
+    "knowledge",
+    "commitments",
+    "opinions",
+    "summary",
+    "nextId",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "npc_id": { "type": "string", "minLength": 1 },
+    "npc_name": { "type": "string", "minLength": 1 },
+    "player_relationship": {
+      "type": "object",
+      "required": ["value", "band", "type", "source"],
+      "properties": {
+        "value": { "type": "integer", "minimum": -100, "maximum": 100 },
+        "band": { "type": "string" },
+        "type": { "type": "string" },
+        "source": { "const": "game" },
+        "updatedAt": { "type": "string" },
+        "updatedAtTick": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "episodic_memories": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["id", "event", "importance", "kind", "timestamp", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "event": { "type": "string" },
+          "importance": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "kind": {
+            "enum": ["player_interaction", "threat", "promise", "gift", "help", "insult", "theft", "trade", "combat", "witnessed", "rumor", "personal", "other"]
+          },
+          "timestamp": { "type": "integer" },
+          "at": { "type": "string" },
+          "source": {
+            "enum": ["conversation", "witnessed", "told", "rumor", "faction_report", "game_event"]
+          },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "participants": { "type": "array", "items": { "type": "string" } },
+          "locationId": { "type": ["string", "null"] },
+          "importanceNote": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "fact", "source", "confidence"],
+        "properties": {
+          "id": { "type": "string" },
+          "fact": { "type": "string" },
+          "source": {
+            "enum": ["witnessed", "told", "rumor", "faction_report", "inferred", "conversation"]
+          },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "at": { "type": "string" },
+          "timestamp": { "type": "integer" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": true
+      }
+    },
+    "commitments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "text", "status", "importance"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "enum": ["promise", "debt", "threat", "agreement"] },
+          "text": { "type": "string" },
+          "status": { "enum": ["open", "kept", "broken", "forgiven"] },
+          "importance": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "counterpart": { "type": "string" },
+          "at": { "type": "string" },
+          "timestamp": { "type": "integer" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "opinions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["subject", "sentiment", "reason"],
+        "properties": {
+          "subject": { "type": "string" },
+          "sentiment": { "type": "integer", "minimum": -3, "maximum": 3 },
+          "reason": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "updatedAtTick": { "type": ["integer", "null"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "emotional_state": {
+      "type": "object",
+      "required": ["mood", "intensity"],
+      "properties": {
+        "mood": { "type": "string" },
+        "intensity": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "cause": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "updatedAtTick": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "summary": { "type": "string" },
+    "summarySource": { "enum": ["deterministic", "llm", "user"] },
+    "summaryModel": { "type": ["string", "null"] },
+    "summaryUpdatedAt": { "type": ["string", "null"] },
+    "summaryStale": { "type": "boolean" },
+    "nextId": { "type": "integer", "minimum": 1 },
+    "createdAt": { "type": "string" },
+    "createdAtTick": { "type": ["integer", "null"] },
+    "updatedAt": { "type": "string" },
+    "updatedAtTick": { "type": ["integer", "null"] }
+  },
+  "additionalProperties": true
+}

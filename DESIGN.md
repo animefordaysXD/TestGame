@@ -392,6 +392,62 @@ door open for a campaign layer that later supplies armies, generals and strategi
 ASCII is the first presentation; a Canvas or Three.js renderer can be added without changing
 the rules.
 
+### 3.24 Offline NPC intelligence - Decided, Phases 1-5 implemented (runtime v0.1, cards/memory v0.3, aiConversation v0.1, optional API/custom providers, capability/context/validator v0.1)
+
+The goal is **persistent individuals, not a chatbot attached to every character**. An optional
+on-device language model supplies conversational interpretation; the engine remains the sole
+authority for facts, locations, inventory, quests, faction standing, relationship scores and
+world events. The model may propose dialogue, opinions or memories; validators and existing
+modules decide what becomes real.
+
+- Local inference runs through WebLLM/WebGPU in a Web Worker. The library is vendored; local
+  mode needs no API key, remote inference client or cloud fallback, and prompts/memory stay on
+  the device. An optional, explicitly chosen OpenAI-compatible API provider exists for players
+  who supply their own endpoint; it is never used automatically and is not offline.
+- Weights download once and are cached by the browser. **First launch is not offline** unless
+  the weights ship with a desktop build; later sessions load from cache. A user-defined local
+  WebLLM model can also be supplied by URL/model-library path.
+- Model choice follows reported hardware, with smaller fallbacks (3B default, then 1.5B, 1B and
+  360M) and a manual override. The deterministic game and its written dialogue remain fully
+  playable when the model cannot run.
+- The inference runtime is **not an engine module**: it owns no state slice, emits no engine
+  events and is absent from save files. Character cards are persistent game data, so a real
+  `npc` module owns `cards{}` and saves them with the game. Model weights remain shared and
+  separate from saves.
+- **Phase 2:** cards separate engine-owned facts (name, role, level, relation, location,
+  factions, established traits/behavior, imported history) from unverified model
+  interpretation and explicit player edits. A card can be generated locally, created without
+  AI, edited, exported, deleted and used for conversation. Inference never edits facts or lore.
+- **Phase 3:** card-aware chat is its own `aiConversation` module (short-term history only).
+  Per-NPC memory records live in the `npc` module and store importance-scored episodes,
+  source-tagged knowledge, commitments, opinions, summaries and a relationship snapshot.
+  Retrieval is keyword/category + importance/recency; model memory proposals are validated,
+  deduplicated and optionally replaced by deterministic classification. Memory is isolated per
+  NPC: one person's experience is not another's knowledge.
+- **Phase 4:** saving/keeping an NPC automatically creates a basic card and memory record,
+  imports existing interactions and updates without duplicates. The AI panel explicitly
+  switches between the local WebLLM provider (catalogue or user-defined model) and an optional
+  OpenAI-compatible API. API mode is never automatic, warns that prompts/cards/memory leave
+  the device, keeps the key out of saves and has no silent fallback. Local mode remains the
+  default and the only offline-capable inference path.
+- **Phase 5:** model capability tiers (`basic`/`standard`/`advanced`) scale context and output.
+  Context is assembled from card facts, retrieved memories, recent history, an evidence index
+  and explicit unknown boundaries. Advanced models may return structured dialogue with emotion,
+  evidenced claims and proposals; claims without evidence are dropped, memory proposals are
+  validated, and action proposals are advisory only (state-changing fields rejected). The
+  engine still owns all facts/relations. NPCs gain witnessed-event memory from crime/incident
+  witnesses, per-NPC `shareMemory` rumor/faction relay, emotional state and model summaries
+  with staleness. Basic models remain short/plain.
+- **In-play integration:** the People panel's Converse action now uses the validated AI
+  conversation first and falls back to the deterministic dialogue when AI is unavailable or a
+  reply fails. Meaningful AI exchanges spend the shared per-NPC daily social budget and apply
+  bounded relation/reputation/faction outcomes through existing engine events; the model never
+  writes those properties directly.
+- **Remaining:** connect crime/faction/world events to broader witnessed/rumor channels
+  automatically (Phase 8), add richer engine-approved social/quest outcomes, and add a
+  first-class on-disk model-folder picker (the current UI lists browser-downloaded models and
+  accepts custom model URLs for locally served MLC folders).
+
 ## 4. Roadmap — Proposed
 
 Build playable slices, not systems in isolation. Each slice is a game you can play.

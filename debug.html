@@ -300,6 +300,10 @@
 <script src="encounters/data.js"></script>
 <script src="encounters/encounters.js"></script>
 <script src="save/gameSave.js"></script>
+<script src="npc/intelligence/character_card_manager.js"></script>
+<script src="npc/intelligence/memory_manager.js"></script>
+<script src="npc/npc.js"></script>
+<script src="npc/aiConversation.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
 
@@ -308,6 +312,8 @@
   function buildEngine(opts = {}) {
     const e = new Engine({ startDate: "1000-01-01T06:00:00Z", tickMinutes: 10, ...opts });
     e.register(createCharactersModule());
+    e.register(createNpcModule());
+    e.register(createAiConversationModule());
     e.register(createMainCharacterModule());
     e.register(createEquipmentModule());
     e.register(createCreatorModule());

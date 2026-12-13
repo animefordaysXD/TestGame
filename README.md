@@ -13,7 +13,8 @@ creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.2, dialogue v1.0
 trade v1.1, survival v1.1, populace v1.1, items v1.0, events v1.1, bestiary v1.1, taming v0.1,
 loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1,
 progression v1.0, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.2,
-encounters v0.1, save helper v0.1, plus the read-only status viewer and the content editor
+encounters v0.1, save helper v0.1, local AI runtime v0.1 (a service layer, not a module),
+npc cards + memory v0.3, aiConversation v0.1, optional API provider v0.1, capability/context/validator services v0.1, plus the read-only status viewer and the content editor
 (`editor.html` — a tool, not a module, and never loaded by the game).
 
 **Content snapshot (Dec 2026):** 22 map sites and 29 routes; 125 choice events; 27 items;
@@ -21,7 +22,7 @@ encounters v0.1, save helper v0.1, plus the read-only status viewer and the cont
 races; faction standing, NPC schedules/relations and recruitable town companions; a playable
 beast-taming slice; range-based combat with weapon arts, creature anatomy, per-part armor,
 survival modifiers, corpse attraction, ambush initiative, profession loot, localized healing,
-death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles; 52 Node test files.
+death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles, optional local AI, persistent NPC character cards and memory-aware AI conversation, automatic cards/memory on NPC saves, optional custom local models or OpenAI-compatible API endpoints, witnessed-event memory, gossip foundations and capability-tiered structured dialogue; 62 Node test files.
 
 ## Run
 
@@ -37,6 +38,11 @@ npm run serve
 Then open <http://127.0.0.1:8765/>. The live status tree is at
 <http://127.0.0.1:8765/status.html>, and the content editor is at
 <http://127.0.0.1:8765/editor.html>.
+
+On Windows, double-click **`play.bat`** instead. It checks for Node.js, starts the local
+server in its own window if it is not already running, waits for port 8765, and opens the
+game in the default browser. Keep the **TestGame Server** window open while playing; close it
+to stop the server.
 
 ## Test
 
@@ -61,7 +67,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 `node test/actions.test.cjs`, `node test/equipment.test.cjs`,
 `node test/travel.test.cjs`, `node test/combat.test.cjs`, `node test/combat-events.test.cjs`, `node test/combat-health.test.cjs`, `node test/combat-expansion.test.cjs`, `node test/taming.test.cjs`, `node test/encounters.test.cjs`,
 `node test/loot.test.cjs`, `node test/attraction.test.cjs`, `node test/ambush.test.cjs`, `node test/healing.test.cjs`, `node test/defeat.test.cjs`, `node test/crime.test.cjs`, `node test/living-world.test.cjs`, `node test/personality-dialogue.test.cjs`, `node test/schedules.test.cjs`, `node test/incidents.test.cjs`, `node test/factions.test.cjs`, `node test/interaction.test.cjs`, `node test/ledger-party.test.cjs`, `node test/travel-summons.test.cjs`, `node test/battle.test.cjs`,
-`node test/map.test.cjs`, `node test/save.test.cjs`, and `node test/editor.test.cjs`.
+`node test/map.test.cjs`, `node test/save.test.cjs`, `node test/npc-ai.test.cjs`, `node test/npc-cards.test.cjs`, `node test/npc-memory.test.cjs`, `node test/ai-conversation.test.cjs`, `node test/npc-save-integration.test.cjs`, `node test/api-runtime.test.cjs`, `node test/custom-models.test.cjs`, `node test/npc-phase5.test.cjs`, `node test/npc-temp-memory.test.cjs`, `node test/npc-acceptance.test.cjs`, and `node test/editor.test.cjs`.
 
 ## Layout
 
@@ -99,6 +105,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `actions/` — area actions with costs/outcomes, optional biome overrides and the forest hunting set
 - `travel/` — route-based journeys with 5-minute interruption checks and pause/resume
 - `save/` — seed + baseline + changes save files, JSON export/import and legacy migration
+- `npc/` — local AI runtime (service), card/memory managers, `npc` card+memory module and `aiConversation` module; vendored WebLLM
 - `editor/` — content editor core and schemas (no state, not loaded by the game)
 - `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town, bestiary, progression, combat, war units/abilities and map content
 - `debug.html` — developer-facing all-panels sandbox (linked from the game header)
@@ -218,6 +225,94 @@ Saving a wild NPC promotes it to Named NPC and mirrors its JSON; connecting the 
 folder also writes `<id>.memory.json` and rewrites that file after later interactions. Folder
 access is browser-only; the memory itself is always part of the save.
 
+AI conversation memories for unnamed/temporary NPCs are cached in localStorage under
+`npc_temp_memories_v1:<seed>` and erased when the NPC is cleared or the player leaves the
+area. Keeping the NPC promotes the local memory into the normal save. AI exchanges also spend
+the shared per-NPC social patience and apply bounded relation changes.
+
+
+## Local AI and optional providers (Phases 1 & 4)
+
+The HUD **AI** button opens the provider panel. **Local WebLLM** probes WebGPU and lists
+catalogue models (3B / 1.5B / 1B / 360M) with the ones already downloaded on this device
+first. You choose a model explicitly; there is no automatic model selection, and a
+"downloaded only" filter is available. Weights download/cache once and inference runs in a
+Web Worker. You can also define your own WebLLM model (model id, model URL, model library URL)
+or switch to an **OpenAI-compatible API** endpoint with a base URL, model and optional key.
+API mode is explicitly chosen and warns that prompts, cards and memory context are sent to
+that server; it is not offline. There is no automatic fallback between providers. The API key
+is memory-only unless "Remember the key" is checked and is never in game saves or status
+snapshots.
+
+**Using Ollama or LM Studio:** press **Detect local model servers**. The panel probes common
+local ports, lists the models exposed by `/v1/models`, and fills the detected-model dropdown.
+Pick your model (for example `qwen3.5:4b-q4_K_M`), press **Connect API**, and the game uses
+your local server. GGUF/Ollama models cannot be loaded by WebLLM directly. For Qwen reasoning
+models, leave **Disable model thinking/reasoning** checked so the visible reply is not replaced
+by an empty hidden reasoning stream.
+
+You can also designate any folder under **Use model folders on this PC**. The bundled local
+server scans the path for Ollama manifests, `.gguf` files, and MLC model folders. The folder
+picker is generic, so it is not tied to one machine's links or ports. Ollama/GGUF models are
+used through the local API; MLC folders are served back to WebLLM. Folder scanning requires
+the bundled server (`npm run serve`). If the game is opened from `file://` or another host,
+set **Local server URL** to `http://127.0.0.1:8765`; the folder endpoints allow CORS. A
+`NetworkError` means the server is not running or the URL is wrong.
+
+The People panel's **Converse** action uses AI first when a provider and card are ready, and
+falls back to deterministic dialogue when AI is unavailable or a reply fails. The AI
+conversation panel also has a **Standard dialogue** button. Meaningful AI exchanges spend the
+same per-NPC daily social patience as deterministic dialogue and apply bounded relation,
+reputation and faction consequences through the normal engine events; ordinary exchanges do
+not change relationship values.
+
+The deterministic game and dialogue work exactly as before if AI is unavailable. **First
+local launch needs internet for weights**; after caching, local reload/generation works
+offline if the page shell is available. See [npc/README.md](npc/README.md).
+
+
+## NPC character cards and memory (Phases 2–5)
+
+The HUD **Cards** button opens persistent character cards. Choose an existing NPC and the
+loaded model writes an interpretation of their personality, speech, values, motives and
+behavior rules; **Create basic card (no AI)** works without a model. The card clearly separates
+game facts (name, role, level, relation, location, faction, established traits/behavior,
+history) from model interpretation (`llm_inferred`) and your edits (`user`). Facts are read-only
+and are refreshed from the game, so a model can never overwrite lore, relations, quests or
+inventory. Cards are keyed by the NPC id, saved inside the normal game save, and survive
+reloads. You can edit the inference fields, export a card as JSON, delete it without touching
+the NPC, and open **Converse AI** from the selected card.
+
+**Converse AI** is a separate module (`aiConversation`) and panel. It keeps a short-term
+card-aware conversation, retrieves this NPC's relevant memories into the prompt, and lets the
+model answer in character. It is a sandbox, not the game's deterministic dialogue path yet.
+Meaningful interactions (threats, promises, help, insults, identity, trade) are classified
+locally. Importance 6+ events are remembered automatically; smaller ones can be stored with
+**Remember last exchange**, which may ask the model for a validated proposal. Memory records are
+per NPC, numbered, source-tagged and saved with the game. Higher-importance memories persist,
+low-importance ones are compacted, and one NPC never automatically knows another NPC's memory.
+
+**Keeping a temporary NPC** is now automatic: the People panel has a **Keep** action that
+records them in the ledger and saves them. A basic card and memory record are created from
+game facts, existing interactions are imported, and repeated saves update rather than
+duplicate. Model enrichment remains an explicit Cards action. See
+[npc/README.md](npc/README.md).
+
+**Stronger models get more freedom, not more authority.** The provider/model has a capability
+profile (`basic`, `standard`, `advanced`): advanced models receive more history/memories and
+may return structured JSON with dialogue, emotion, evidenced claims and memory/action
+proposals. The validator drops unsupported claims/proposals and rejects state-changing action
+fields; the engine still owns every fact and relationship. Basic models keep short plain-text
+replies. Conversation messages show the validated emotion, and the memory panel shows mood and
+summary status.
+
+**Witnessed events and gossip:** NPCs present at a witnessed crime or world incident store a
+`witnessed` memory only if the engine lists them as witnesses/participants. `shareMemory` can
+relay one episode to another NPC as a lower-confidence rumor/faction report with
+`sharedFrom`/`viaNpcId`; there is no automatic world-wide knowledge. Memory summaries can be
+rebuilt deterministically or rewritten by an advanced model, and are marked stale when new
+events arrive.
+
 
 ## The starting town
 
@@ -268,12 +363,14 @@ rest of the game:
 - **Dodge** — deliberate stance; a successful roll avoids the next attack. Chance scales
   with DEX.
 - **Block** — braces; armor reduction doubles for the next attack.
+- **Wait** — passes the turn. Always available, even when a lost limb disables other moves.
 - **Items** — spends a carried battle item from the combat snapshot (bandage, healing
   draught, fire bomb). Counts are mirrored back to the items module.
 
-Keys 1–5 trigger the moves. Damage is applied to the real character and NPC immediately,
-so the journal, threats and encounter loot all react as soon as the duel ends. **Continue**
-closes the overlay and returns to the scene.
+Keys 1–9 trigger the moves. A lost arm falls back to the surviving arm for one-handed
+attacks; two-handed weapons need both. Damage is applied to the real character and NPC
+immediately, so the journal, threats and encounter loot all react as soon as the duel ends.
+**Continue** closes the overlay and returns to the scene.
 
 ## People, trade and survival
 

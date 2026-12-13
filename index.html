@@ -401,6 +401,13 @@
   .dialogue-options button { border: 1px solid var(--line); background: #1d1711; color: #d8cbb8; border-radius: 3px; padding: 7px 11px; cursor: pointer; font-size: .78rem; }
   .dialogue-options button:hover { border-color: var(--bronze); color: #fff4dc; }
   .dialogue-options button.danger { border-color: #61302e; color: #d9a0a0; }
+  .dialogue-budget { margin: 0 0 8px; color: var(--muted); font-size: .78rem; letter-spacing: .02em; }
+  .dialogue-budget.low { color: #d8a84e; }
+  .dialogue-blocked { margin: 0 0 10px; padding: 7px 9px; border: 1px solid #3b2c1c; border-radius: 4px; background: rgba(255,255,255,.025); }
+  .dialogue-blocked p { margin: 0 0 5px; color: #b9a582; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+  .dialogue-blocked ul { margin: 0; padding-left: 16px; }
+  .dialogue-blocked li { color: var(--muted); font-size: .78rem; margin: 2px 0; }
+  .dialogue-blocked li strong { color: #cdbb9c; font-weight: 600; }
   .trade-modal { width: min(760px, 100%); }
   .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .trade-grid h3 { margin: 0 0 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
@@ -413,6 +420,85 @@
   .trade-list button { font-size: .68rem; padding: 4px 7px; }
   #tradeMaterials li { grid-template-columns: 1fr auto auto auto; }
   @media (max-width: 640px) { .trade-grid { grid-template-columns: 1fr; } }
+
+  /* ---------- local AI runtime ---------- */
+  .hud-ai { display: inline-flex; align-items: center; gap: 6px; }
+  .ai-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+  .ai-dot[data-state="loading"] { background: var(--bronze); animation: ai-pulse 1.1s ease-in-out infinite; }
+  .ai-dot[data-state="ready"] { background: var(--good); }
+  .ai-dot[data-state="error"] { background: var(--blood); }
+  @keyframes ai-pulse { 50% { opacity: .3; } }
+  .ai-modal { width: min(700px, 100%); }
+  .ai-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  .ai-status-grid > div { min-width: 0; border: 1px solid var(--line-soft); border-radius: 4px; padding: 7px 8px; background: rgba(255, 255, 255, .02); }
+  .ai-status-grid span { display: block; color: var(--dim); font: .64rem/1.3 "Segoe UI", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .09em; }
+  .ai-status-grid strong { display: block; margin-top: 3px; color: #d9cbb7; font: .78rem/1.35 "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
+  .ai-note { margin: 0 0 12px; color: var(--muted); font-size: .78rem; }
+  .ai-field { display: block; margin: 0 0 8px; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .09em; }
+  .ai-field select, .ai-field textarea { margin-top: 5px; text-transform: none; letter-spacing: 0; }
+  .ai-field textarea { width: 100%; resize: vertical; padding: 8px 9px; border: 1px solid var(--line); border-radius: 3px; background: #100d0a; color: var(--ink); font: .92rem/1.5 Georgia, serif; }
+  .ai-model-note { margin: 0 0 12px; color: var(--muted); font-size: .78rem; }
+  .ai-progress { display: flex; align-items: center; gap: 9px; margin: 2px 0 6px; }
+  .ai-progress-bar { flex: 1; height: 7px; overflow: hidden; border: 1px solid var(--line); border-radius: 99px; background: #0c0a08; }
+  .ai-progress-bar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #7c5a27, var(--bronze)); transition: width .2s; }
+  .ai-progress span { min-width: 34px; color: var(--muted); font: .72rem/1 "Segoe UI", system-ui, sans-serif; text-align: right; }
+  .ai-state { margin: 0 0 10px; color: #cbbba5; font-size: .82rem; }
+  .ai-actions { margin-bottom: 4px; }
+  .ai-output { min-height: 74px; max-height: 220px; overflow: auto; margin: 8px 0 12px; padding: 10px 11px; border: 1px solid var(--line-soft); border-radius: 4px; background: #0c0a08; color: #d6c6ae; white-space: pre-wrap; word-break: break-word; font: .9rem/1.6 Georgia, serif; }
+  .ai-privacy { margin: 6px 0 0; color: var(--dim); font-size: .72rem; }
+  .ai-api-block { margin: 4px 0 12px; padding: 10px 12px; border: 1px solid #4a3a28; border-radius: 4px; background: rgba(176, 138, 79, .05); }
+  .api-warning { margin: 8px 0; padding: 7px 9px; border-left: 2px solid #8e2f2f; background: rgba(142, 47, 47, .08); color: #d0b0a0; font-size: .76rem; }
+  .ai-check { display: flex; align-items: center; gap: 7px; margin: 6px 0 4px; color: var(--muted); font-size: .76rem; }
+  .ai-check input { width: auto; }
+  .ai-custom { margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 4px; color: var(--muted); font-size: .78rem; }
+  .ai-custom summary { cursor: pointer; color: var(--bronze); }
+  .ai-custom[open] summary { margin-bottom: 8px; }
+  @media (max-width: 640px) { .ai-status-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- NPC character cards ---------- */
+  .count-pill { display: inline-block; min-width: 17px; padding: 0 4px; border: 1px solid var(--line); border-radius: 99px; background: #0e0b09; color: var(--bronze); font: 600 .64rem/1.4 "Segoe UI", system-ui, sans-serif; text-align: center; }
+  .cards-modal { width: min(940px, 100%); }
+  .cards-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+  .cards-list { margin: 0; padding: 0; list-style: none; max-height: 560px; overflow: auto; border-right: 1px solid var(--line-soft); }
+  .cards-list li button { width: 100%; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: transparent; }
+  .cards-list li button:hover:not(:disabled) { background: rgba(176, 138, 79, .07); }
+  .cards-list li button.active { background: rgba(176, 138, 79, .13); box-shadow: inset 2px 0 0 var(--bronze); }
+  .cards-list strong { display: block; color: #eadcc4; font: 600 .86rem/1.3 Georgia, serif; }
+  .cards-list small { display: block; margin-top: 2px; color: var(--dim); font: .68rem/1.35 "Segoe UI", system-ui, sans-serif; }
+  .card-detail { min-width: 0; }
+  .card-detail > h3 { margin: 0 0 2px; color: #eadcc4; font: 600 1.15rem/1.25 Georgia, serif; text-transform: none; letter-spacing: .02em; }
+  .card-sheet { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 4px; background: rgba(255, 255, 255, .018); }
+  .card-sheet-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-top: 1px solid rgba(58, 46, 34, .45); font-size: .8rem; }
+  .card-sheet-row:first-child { border-top: 0; }
+  .card-sheet-row > span:first-child { color: var(--dim); font: .66rem/1.5 "Segoe UI", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+  .card-sheet-row > span:last-child { color: #cdbda5; }
+  .card-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .card-chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--line-soft); border-radius: 99px; color: var(--muted); font: .68rem/1.4 "Segoe UI", system-ui, sans-serif; }
+  .card-chip.game { color: #aebd9f; border-color: #3c4834; }
+  .card-chip.inferred { color: #c9a47a; border-color: #4a3a28; }
+  .card-chip.user { color: #9fb5c7; border-color: #34454f; }
+  .card-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .card-chat { max-height: 250px; overflow: auto; margin: 6px 0 10px; padding: 8px; border: 1px solid var(--line-soft); border-radius: 4px; background: #0c0a08; }
+  .card-chat .msg { margin: 0 0 8px; padding: 5px 9px; border-left: 2px solid var(--line); color: #d6c6ae; font: .85rem/1.55 Georgia, serif; white-space: pre-wrap; }
+  .card-chat .msg:last-child { margin-bottom: 0; }
+  .card-chat .msg.player { border-left-color: var(--muted); color: #b9a582; }
+  .card-chat .msg.npc { border-left-color: var(--bronze); }
+  .card-chat .msg .who { display: block; margin-bottom: 2px; color: var(--dim); font: 600 .62rem/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .card-json { margin-top: 10px; color: var(--muted); font-size: .76rem; }
+  .card-json summary { cursor: pointer; color: var(--bronze); }
+  .card-json pre { max-height: 260px; overflow: auto; margin: 8px 0 0; padding: 9px; border: 1px solid var(--line-soft); border-radius: 4px; background: #0c0a08; color: #bfae95; font: .72rem/1.5 Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .card-empty { padding: 14px 8px; color: var(--dim); font-size: .78rem; }
+  .convo-memory-list { margin: 0; padding: 0; list-style: none; }
+  .convo-memory-list li { padding: 6px 0; border-top: 1px solid var(--line-soft); color: #cbbba5; font-size: .78rem; }
+  .convo-memory-list li:first-child { border-top: 0; }
+  .convo-memory-list li strong { color: #e3d3b9; font-weight: 500; }
+  .convo-memory-list li small { display: block; margin-top: 2px; color: var(--dim); font-size: .68rem; }
+  #convoRecalled { margin: 0 0 10px; color: var(--bronze); font-size: .74rem; }
+  @media (max-width: 720px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .cards-list { max-height: 180px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+    .card-edit-grid { grid-template-columns: 1fr; }
+  }
 
   /* ---------- choice events ---------- */
   .event-modal { width: min(680px, 100%); }
@@ -996,6 +1082,9 @@
       <span>Gold <strong id="hudGold">—</strong></span>
     </div>
     <div class="hud-actions">
+      <button id="aiPanelButton" class="hud-ai" title="Local AI engine status"><span class="ai-dot" id="aiDot" data-state="idle"></span> <span id="aiPanelLabel">Local AI</span></button>
+      <button id="cardPanelButton" class="hud-ai" title="NPC character cards">Cards <span class="count-pill" id="cardCount">0</span></button>
+      <button id="convoPanelButton" class="hud-ai" title="Card-aware AI conversation">Converse AI</button>
       <button id="saveGame">Save</button>
       <button id="exportGame">Export</button>
       <button id="loadGame">Load</button>
@@ -1219,8 +1308,312 @@
       <button id="dialogueLeave" class="ghost">Leave</button>
     </div>
     <blockquote class="dialogue-line" id="dialogueLine"></blockquote>
+    <p class="dialogue-budget" id="dialogueBudget"></p>
+    <div class="dialogue-blocked hidden" id="dialogueBlocked"></div>
     <div class="dialogue-options" id="dialogueOptions"></div>
     <p class="muted small" id="dialogueHint"></p>
+  </div>
+</div>
+
+<div id="aiOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="story-modal ai-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow">AI engine</p>
+        <h2 id="aiTitle">AI engine</h2>
+        <p class="story-meta" id="aiSub">Optional. The deterministic game works without it.</p>
+      </div>
+      <button id="aiClose" class="ghost">Close</button>
+    </div>
+
+    <label class="ai-field" for="aiProvider">Provider
+      <select id="aiProvider">
+        <option value="local">Local WebLLM (WebGPU)</option>
+        <option value="api">OpenAI-compatible API</option>
+      </select>
+    </label>
+    <p class="ai-note" id="aiProviderNote">Local inference stays on this device. No prompts leave the machine.</p>
+    <div class="bar">
+      <button id="aiDetectLocal" class="ghost">Detect local model servers</button>
+      <span class="muted small" id="aiDetectStatus"></span>
+    </div>
+
+    <div id="aiApiBlock" class="ai-api-block hidden">
+      <label class="ai-field" for="aiApiBase">Base URL
+        <input type="url" id="aiApiBase" placeholder="http://127.0.0.1:1234/v1" autocomplete="off">
+      </label>
+      <div class="card-edit-grid">
+        <label class="ai-field" for="aiApiModelPick">Detected local models
+          <select id="aiApiModelPick"><option value="">Detect local models first</option></select>
+        </label>
+        <label class="ai-field" for="aiApiModel">Model (editable)
+          <input type="text" id="aiApiModel" placeholder="qwen3.5:4b-q4_K_M" autocomplete="off">
+        </label>
+        <label class="ai-field" for="aiApiKey">API key (optional)
+          <input type="password" id="aiApiKey" autocomplete="off">
+        </label>
+      </div>
+      <label class="ai-field" for="aiApiCapability">Model capability
+        <select id="aiApiCapability">
+          <option value="basic">Basic — short plain replies</option>
+          <option value="standard">Standard — normal roleplay</option>
+          <option value="advanced" selected>Advanced — richer context + structured output</option>
+        </select>
+      </label>
+      <label class="ai-check"><input type="checkbox" id="aiApiNoThink" checked> Disable model thinking/reasoning (recommended for Ollama Qwen)</label>
+      <label class="ai-check"><input type="checkbox" id="aiApiRemember"> Remember the key in this browser</label>
+      <p class="api-warning">Prompts, character cards and memory context will be sent to this server. Use only an endpoint you trust; it must allow browser CORS. There is no automatic fallback; API mode is always an explicit choice.</p>
+      <div class="bar">
+        <button id="aiApiConnect" class="primary">Connect API</button>
+        <button id="aiApiDisconnect">Disconnect</button>
+        <button id="aiApiDiscover" class="ghost">Discover local models</button>
+        <button id="aiApiTest" class="ghost">Test /models</button>
+      </div>
+      <p class="muted small" id="aiApiStatus"></p>
+    </div>
+
+    <div id="aiLocalBlock">
+      <div class="ai-status-grid">
+        <div><span>WebGPU</span><strong id="aiWebgpu">Checking…</strong></div>
+        <div><span>Device</span><strong id="aiDevice">—</strong></div>
+        <div><span>Memory</span><strong id="aiMemory">—</strong></div>
+        <div><span>Storage</span><strong id="aiStorage">—</strong></div>
+      </div>
+      <p class="ai-note" id="aiHardwareNote">Open this panel to check what this device can run.</p>
+
+      <label class="ai-field" for="aiModel">Model
+        <select id="aiModel"></select>
+      </label>
+      <p class="ai-model-note" id="aiModelNote"></p>
+      <div class="bar">
+        <label class="ai-check"><input type="checkbox" id="aiDownloadedOnly"> Show only models downloaded on this device</label>
+        <button id="aiRefreshDownloaded" class="ghost">Refresh downloaded list</button>
+      </div>
+      <p class="ai-model-note" id="aiDownloadedNote"></p>
+
+      <details class="ai-custom">
+        <summary>Use a custom local WebLLM model</summary>
+        <label class="ai-field" for="aiCustomSelect">Saved custom models
+          <select id="aiCustomSelect"><option value="">New custom model…</option></select>
+        </label>
+        <div class="card-edit-grid">
+          <label class="ai-field" for="aiCustomLabel">Label
+            <input type="text" id="aiCustomLabel" placeholder="My model">
+          </label>
+          <label class="ai-field" for="aiCustomId">Model ID
+            <input type="text" id="aiCustomId" placeholder="My-Qwen-3B-q4f16_1-MLC" autocomplete="off">
+          </label>
+          <label class="ai-field" for="aiCustomModel">Model URL
+            <input type="text" id="aiCustomModel" placeholder="https://huggingface.co/...">
+          </label>
+          <label class="ai-field" for="aiCustomLib">Model library URL
+            <input type="text" id="aiCustomLib" placeholder="https://.../model.wasm">
+          </label>
+          <label class="ai-field" for="aiCustomVram">GPU memory (MB, optional)
+            <input type="number" id="aiCustomVram" min="0" step="1" placeholder="2600">
+          </label>
+          <label class="ai-field" for="aiCustomCapability">Capability
+            <select id="aiCustomCapability">
+              <option value="basic">Basic</option>
+              <option value="standard" selected>Standard</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </label>
+        </div>
+        <p class="ai-note">For an MLC model folder already on your drive, serve that folder with a local HTTP server and enter its model URL and library URL here. The browser cannot read arbitrary filesystem paths directly.</p>
+        <p class="api-warning">Custom model and library URLs are executable third-party code. Only load sources you trust. The model is cached by the browser like a catalogue model.</p>
+        <div class="bar">
+          <button id="aiCustomLoad" class="primary">Load custom model</button>
+          <button id="aiCustomSave">Save custom</button>
+          <button id="aiCustomDelete" class="danger">Forget custom</button>
+        </div>
+        <p class="muted small" id="aiCustomStatus"></p>
+      </details>
+    </div>
+
+    <details class="ai-custom" id="aiFoldersBlock">
+      <summary>Use model folders on this PC</summary>
+      <p class="ai-note">Point the bundled local server at a folder containing Ollama manifests, GGUF files, or MLC model folders. Folder scanning requires <code>npm run serve</code>.</p>
+      <label class="ai-field" for="aiFolderServer">Local server URL
+        <input type="text" id="aiFolderServer" placeholder="http://127.0.0.1:8765" autocomplete="off">
+      </label>
+      <label class="ai-field" for="aiFolderPath">Folder path
+        <input type="text" id="aiFolderPath" placeholder="C:\Users\you\.ollama\models" autocomplete="off">
+      </label>
+      <div class="bar">
+        <button id="aiFolderAdd" class="ghost">Add folder</button>
+        <button id="aiFolderOllama" class="ghost">Use Ollama folder</button>
+        <button id="aiFolderScan" class="primary">Scan folders</button>
+        <button id="aiFolderClear" class="danger">Clear</button>
+      </div>
+      <p class="muted small" id="aiFolderStatus"></p>
+      <label class="ai-field" for="aiFolderModel">Detected model files
+        <select id="aiFolderModel"></select>
+      </label>
+      <div class="bar">
+        <button id="aiFolderUse" class="primary">Use selected model</button>
+      </div>
+      <p class="muted small" id="aiFolderNote"></p>
+    </details>
+
+    <div class="ai-progress">
+      <div class="ai-progress-bar"><i id="aiProgressFill"></i></div>
+      <span id="aiProgressPct">0%</span>
+    </div>
+    <p class="ai-state" id="aiStateText" aria-live="polite">Not started.</p>
+    <p class="error-line" id="aiError" hidden></p>
+
+    <div class="bar ai-actions" id="aiLocalActions">
+      <button id="aiLoad" class="primary">Load local model</button>
+      <button id="aiCancel" disabled>Stop</button>
+      <button id="aiUnload" disabled>Unload</button>
+      <button id="aiFallback" class="hidden">Try smaller model</button>
+      <button id="aiRecheck" class="ghost">Recheck hardware</button>
+      <button id="aiForget" class="danger" disabled>Delete cached weights</button>
+    </div>
+
+    <div class="section-rule"><span id="aiTestTitle">Test inference</span></div>
+    <label class="ai-field" for="aiPrompt">Prompt
+      <textarea id="aiPrompt" rows="3">Describe the sound of rain on a tavern roof in one sentence.</textarea>
+    </label>
+    <div class="bar">
+      <button id="aiGenerate" disabled>Generate locally</button>
+      <span class="muted small" id="aiGenerateHint">Load a model first.</span>
+    </div>
+    <pre class="ai-output" id="aiOutput"></pre>
+
+    <p class="ai-privacy" id="aiPrivacy">Runs on this device. On first use the model weights download once and are cached by the browser; prompts, dialogue and NPC memory are never uploaded. If the engine is unavailable or fails, the existing deterministic dialogue keeps working.</p>
+  </div>
+</div>
+
+<div id="cardsOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cardsTitle">
+  <div class="story-modal cards-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow">Persistent people</p>
+        <h2 id="cardsTitle">NPC character cards</h2>
+        <p class="story-meta" id="cardsSub">Cards belong to this save and survive reloading.</p>
+      </div>
+      <button id="cardsClose" class="ghost">Close</button>
+    </div>
+
+    <p class="api-warning hidden" id="cardProviderWarning"></p>
+
+    <label class="ai-field" for="cardNpcSelect">Existing NPC
+      <select id="cardNpcSelect"></select>
+    </label>
+    <div class="bar">
+      <button id="cardGenerate" class="primary">Generate with local AI</button>
+      <button id="cardFallback">Create basic card (no AI)</button>
+      <button id="cardRefresh" class="ghost">Refresh list</button>
+    </div>
+    <p class="muted small" id="cardGenStatus">Game facts are fixed; the model only proposes interpretation.</p>
+    <p class="error-line" id="cardGenError" hidden></p>
+
+    <div class="cards-grid">
+      <div>
+        <div class="section-rule first"><span>Saved cards</span></div>
+        <ul class="cards-list" id="cardList"></ul>
+      </div>
+
+      <div class="card-detail hidden" id="cardDetail">
+        <h3 id="cardDetailName"></h3>
+        <p class="muted small" id="cardDetailMeta"></p>
+        <div class="card-sheet" id="cardSheet"></div>
+
+        <div class="section-rule"><span>Editable interpretation</span></div>
+        <p class="muted small">Game facts above are read-only. Changed inference fields are marked as yours.</p>
+        <label class="ai-field" for="cardEditBackground">Inferred background
+          <textarea id="cardEditBackground" rows="2"></textarea>
+        </label>
+        <label class="ai-field" for="cardEditSpeech">Speech style
+          <input type="text" id="cardEditSpeech">
+        </label>
+        <div class="card-edit-grid">
+          <label class="ai-field" for="cardEditValues">Values (one per line)
+            <textarea id="cardEditValues" rows="3"></textarea>
+          </label>
+          <label class="ai-field" for="cardEditMotivations">Motivations (one per line)
+            <textarea id="cardEditMotivations" rows="3"></textarea>
+          </label>
+          <label class="ai-field" for="cardEditRules">Behaviour rules (one per line)
+            <textarea id="cardEditRules" rows="3"></textarea>
+          </label>
+          <label class="ai-field" for="cardEditFears">Fears (one per line)
+            <textarea id="cardEditFears" rows="3"></textarea>
+          </label>
+          <label class="ai-field" for="cardEditWeaknesses">Weaknesses (one per line)
+            <textarea id="cardEditWeaknesses" rows="3"></textarea>
+          </label>
+          <label class="ai-field" for="cardEditTraits">Inferred traits (one per line)
+            <textarea id="cardEditTraits" rows="3"></textarea>
+          </label>
+        </div>
+        <label class="ai-field" for="cardEditSamples">Sample lines (one per line)
+          <textarea id="cardEditSamples" rows="3"></textarea>
+        </label>
+        <div class="bar">
+          <button id="cardSave" class="primary">Save edits</button>
+          <button id="cardConverse">Converse in AI</button>
+          <button id="cardExport">Export JSON</button>
+          <button id="cardDelete" class="danger">Delete card</button>
+        </div>
+        <p class="error-line" id="cardEditError" hidden></p>
+        <p class="muted small" id="cardEditNote"></p>
+
+        <details class="card-json">
+          <summary>Card JSON</summary>
+          <pre id="cardJsonView"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="convoOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="convoTitle">
+  <div class="story-modal cards-modal">
+    <div class="story-head">
+      <div>
+        <p class="eyebrow">AI Conversation</p>
+        <h2 id="convoTitle">Speak with a character card</h2>
+        <p class="story-meta" id="convoSub">On-device dialogue. Cards stay authoritative; memories belong to this NPC alone.</p>
+      </div>
+      <button id="convoClose" class="ghost">Close</button>
+    </div>
+
+    <p class="api-warning hidden" id="convoProviderWarning"></p>
+
+    <label class="ai-field" for="convoCardSelect">NPC card
+      <select id="convoCardSelect"></select>
+    </label>
+    <div class="bar">
+      <button id="convoNew" class="ghost">New conversation</button>
+      <button id="convoRemember">Remember last exchange</button>
+      <button id="convoBase" class="ghost">Standard dialogue</button>
+      <button id="convoStop" disabled>Stop</button>
+    </div>
+    <p class="muted small" id="convoMemorySummary">No card selected.</p>
+    <p class="dialogue-budget" id="convoSocial"></p>
+    <p id="convoRecalled"></p>
+
+    <div class="card-chat" id="convoChat"></div>
+
+    <label class="ai-field" for="convoInput">Say something
+      <input type="text" id="convoInput" placeholder="Good evening. What do you make of strangers?">
+    </label>
+    <div class="bar">
+      <button id="convoAsk" class="primary" disabled>Ask in character</button>
+      <span class="muted small" id="convoStatus"></span>
+    </div>
+    <p class="error-line" id="convoError" hidden></p>
+
+    <div class="section-rule"><span>Memory of this NPC</span></div>
+    <div class="bar">
+      <button id="convoSummarize">Summarize memory with AI</button>
+      <button id="convoSummarizePlain" class="ghost">Rebuild summary</button>
+    </div>
+    <ul class="convo-memory-list" id="convoMemoryList"></ul>
+    <p class="muted small" id="convoMemoryHint">Memories are per NPC and saved with the game. Other people do not learn them automatically.</p>
   </div>
 </div>
 
@@ -1392,6 +1785,16 @@
 <script src="battle/data.js"></script>
 <script src="battle/battle.js"></script>
 <script src="save/gameSave.js"></script>
+<script src="npc/intelligence/model_catalog.js"></script>
+<script src="npc/intelligence/character_card_manager.js"></script>
+<script src="npc/intelligence/memory_manager.js"></script>
+<script src="npc/intelligence/capabilities.js"></script>
+<script src="npc/intelligence/context_builder.js"></script>
+<script src="npc/intelligence/response_validator.js"></script>
+<script src="npc/intelligence/llm_runtime.js"></script>
+<script src="npc/intelligence/api_runtime.js"></script>
+<script src="npc/npc.js"></script>
+<script src="npc/aiConversation.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1401,6 +1804,8 @@
   function buildEngine(opts = {}) {
     const e = new Engine({ startDate: "1000-01-01T06:00:00Z", tickMinutes: 10, ...opts });
     e.register(createCharactersModule());
+    e.register(createNpcModule());
+    e.register(createAiConversationModule());
     e.register(createMainCharacterModule());
     e.register(createEquipmentModule());
     e.register(createCreatorModule());
@@ -1437,6 +1842,8 @@
 
   const engine = buildEngine();
   const chars = engine.modules.get("characters");
+  const npcModule = engine.modules.get("npc");
+  const convoModule = engine.modules.get("aiConversation");
   const mainCharacter = engine.modules.get("mainCharacter");
   const equipment = engine.modules.get("equipment");
   const creator = engine.modules.get("creator");
@@ -1527,6 +1934,14 @@
   function isGameOver() {
     const c = character();
     return !!c && c.state === "dead";
+  }
+  // A lost torso (or any 0-HP defeat) leaves the main character incapacitated. Every
+  // fight overlay must run this on close, otherwise the game page stays locked with
+  // 0 HP and every action disabled.
+  function recoverFromDefeat() {
+    const main = engine.modules.get("mainCharacter");
+    if (!main || typeof main.recoverIfDowned !== "function") return false;
+    return !!main.recoverIfDowned(0, 0.25);
   }
   function isJailed() {
     return !!(crime && typeof crime.jailed === "function" && crime.jailed());
@@ -2102,6 +2517,33 @@
     return people;
   }
 
+  function keepNpc(person) {
+    if (!person || !person.character || isDead()) return;
+    const id = person.character.id;
+    let result = null;
+    if (ledger && typeof ledger.record === "function") result = ledger.record(id);
+    if (!result) {
+      engine.fire({ type: "character:save", data: { id } });
+      result = { ok: true };
+    }
+    engine.flush();
+    if (result && result.ok === false) {
+      addChronicle({
+        when: engine.now.text, type: "game:hint",
+        text: `${person.name} could not be kept: ${result.reason || "the ledger refused the record"}.`
+      });
+    } else {
+      addChronicle({
+        when: engine.now.text, type: "game:hint",
+        text: `${person.name} is now a named character. Their card and memory are ready in the Cards panel.`
+      });
+      updateCardCount();
+      fillCardCandidates();
+      renderCardList();
+    }
+    renderAll();
+  }
+
   function renderPeople() {
     const panel = $("peoplePanel");
     const loc = currentLocation();
@@ -2132,7 +2574,7 @@
       const talk = document.createElement("button");
       talk.textContent = "Converse";
       talk.disabled = busy;
-      talk.onclick = () => openDialogue(person);
+      talk.onclick = () => conversePerson(person);
       actions.append(talk);
 
       if (person.kind === "town") {
@@ -2161,6 +2603,13 @@
       actions.append(tradeButton);
 
       if (person.kind === "wild") {
+        const keep = document.createElement("button");
+        keep.textContent = "Keep";
+        keep.title = "Make this NPC persistent and create a character card and memory record.";
+        keep.disabled = busy || !person.character;
+        keep.onclick = () => keepNpc(person);
+        actions.append(keep);
+
         const attack = document.createElement("button");
         attack.textContent = "Attack";
         attack.className = "danger";
@@ -2392,12 +2841,33 @@
     const activityText = view.activity && view.activity.activity ? ` · ${view.activity.activity}` : "";
     $("dialogueMeta").textContent = `${view.voiceLabel} voice · ${view.relation.label}${factionText ? ` · ${factionText}` : ""}${activityText} · level ${view.npc.level}`;
     $("dialogueLine").textContent = view.line;
+    const budget = $("dialogueBudget");
+    const left = Number.isFinite(Number(view.socialLeft)) ? Number(view.socialLeft) : 0;
+    const maxPatience = Number.isFinite(Number(view.socialMax)) ? Number(view.socialMax) : 5;
+    budget.textContent = `Social patience ${left}/${maxPatience} · ${view.willingnessLabel || "Open"}. ${left <= 0 ? view.resetNote : "Meaningful requests and relationship actions use patience."}`;
+    budget.classList.toggle("low", left <= 2);
+    const blocked = $("dialogueBlocked");
+    blocked.innerHTML = "";
+    const blockedList = Array.isArray(view.blocked) ? view.blocked : [];
+    blocked.classList.toggle("hidden", !blockedList.length);
+    if (blockedList.length) {
+      const title = document.createElement("p"); title.textContent = "Unavailable right now";
+      const ul = document.createElement("ul");
+      for (const entry of blockedList) {
+        const li = document.createElement("li");
+        const label = document.createElement("strong"); label.textContent = entry.label + ": ";
+        li.append(label, document.createTextNode(entry.reason));
+        ul.append(li);
+      }
+      blocked.append(title, ul);
+    }
     const options = $("dialogueOptions");
     options.innerHTML = "";
     for (const option of view.options) {
       const button = document.createElement("button");
       button.textContent = option.label;
       if (option.kind === "attack" || option.label.toLowerCase().includes("threaten")) button.classList.add("danger");
+      if (option.socialCost > 0) button.title = "Uses 1 social patience.";
       button.onclick = () => {
         const result = dialogue.choose(option.key);
         engine.flush();
@@ -2459,7 +2929,7 @@
       };
       options.append(button);
     }
-    $("dialogueHint").textContent = "Conversation shifts with personality, voice and relation.";
+    $("dialogueHint").textContent = "Spoken lines are quoted. Meaningful actions consume patience; patience resets on the next game day.";
   }
 
   function openTrade(person) {
@@ -2794,7 +3264,14 @@
         const current = Math.max(0, Math.round(Number(c.stats && c.stats.hpCurrent) || 0));
         const amount = Math.min(raw, Math.max(0, current - 1));
         if (amount > 0 && mainCharacter && typeof mainCharacter.applyCombatDamage === "function") {
-          mainCharacter.applyCombatDamage({ targetId: c.id, targetName: c.name, amount, part: "torso", partAmount: amount });
+          // Never let a pre-combat opening hit remove the torso. A 0 HP snapshot is
+          // rejected by combat.start, which would leave the duel unopened and the
+          // page locked at 0 HP. Leave at least 1 local HP on the torso.
+          const torso = c.body && c.body.parts ? c.body.parts.torso : null;
+          const partAmount = torso ? Math.min(amount, Math.max(0, Number(torso.hp || 0) - 1)) : amount;
+          const damage = { targetId: c.id, targetName: c.name, amount, part: "torso", partAmount };
+          if (partAmount <= 0) damage.part = "";
+          mainCharacter.applyCombatDamage(damage);
           engine.fire({
             type: "ambush:opening",
             text: `${npc.name} strikes before you can react. You take ${amount} damage.`,
@@ -3022,6 +3499,25 @@
     const yourTurn = s.active && s.turn === "player";
     const moves = $("duelMoves");
     moves.innerHTML = "";
+    const body = range && range.body ? range.body : null;
+    const bodyAllows = (part) => {
+      if (!part || !body) return true;
+      if (part === "bothArms") return body.bothArms;
+      if (part === "rightArm" || part === "leftArm" || part === "arms") return body.anyArm;
+      if (part === "legs") return body.canMove;
+      return true;
+    };
+    const bodyReason = (part) => {
+      if (!body || bodyAllows(part)) return "";
+      if (part === "bothArms") return "You need both arms for that.";
+      if (part === "legs") return "Your legs cannot carry you.";
+      return "You have no usable arm.";
+    };
+    const bodyNotes = [];
+    if (body && !body.anyArm) bodyNotes.push("You have no usable arm.");
+    else if (body && body.needsTwoHands && !body.bothArms) bodyNotes.push("Your weapon needs both arms; you are down to one.");
+    if (body && !body.canMove) bodyNotes.push("Your legs cannot carry you.");
+    if (body && !body.canDodge) bodyNotes.push("You cannot dodge without both legs.");
     if (duelSubmenu === "skills" || duelSubmenu === "items" || duelSubmenu === "weapon") {
       const list = duelSubmenu === "skills"
         ? (combat && combat.availableSkills ? combat.availableSkills() : [])
@@ -3039,14 +3535,16 @@
       for (const entry of list) {
         const button = document.createElement("button");
         if (duelSubmenu === "skills") {
+          const reason = bodyReason(entry.bodyPart) || (range && !range.canReach ? "Out of reach. Advance first." : "");
           button.textContent = entry.name;
-          button.title = `${entry.description || ""} (${entry.skill} ${entry.minSkill}+, cooldown ${entry.cooldown})`;
-          button.disabled = !yourTurn;
+          button.title = reason || `${entry.description || ""} (${entry.skill} ${entry.minSkill}+, cooldown ${entry.cooldown})`;
+          button.disabled = !yourTurn || !!reason;
           button.onclick = () => duelSkill(entry.id);
         } else if (duelSubmenu === "weapon") {
+          const reason = bodyReason(entry.bodyPart) || (range && !range.canReach ? "Out of reach. Advance first." : "");
           button.textContent = entry.name;
-          button.title = `${entry.description || ""} (x${entry.multiplier}, armor pierce ${entry.armorPiercing}%, cooldown ${entry.cooldown || 0})`;
-          button.disabled = !yourTurn || (range && !range.canReach);
+          button.title = reason || `${entry.description || ""} (x${entry.multiplier}, armor pierce ${entry.armorPiercing}%, cooldown ${entry.cooldown || 0})`;
+          button.disabled = !yourTurn || !!reason;
           button.onclick = () => duelWeaponAttack(entry.id);
         } else {
           const count = (s.player.items && s.player.items[entry.key]) || 0;
@@ -3063,23 +3561,30 @@
         back.onclick = () => { duelSubmenu = null; renderAll(); };
         moves.append(back);
       }
-      $("duelStatus").textContent = yourTurn ? `Choose a ${duelSubmenu === "skills" ? "skill" : duelSubmenu === "weapon" ? "weapon art" : "battle item"}.` : "";
+      $("duelStatus").textContent = yourTurn
+        ? `Choose a ${duelSubmenu === "skills" ? "skill" : duelSubmenu === "weapon" ? "weapon art" : "battle item"}.${bodyNotes.length ? " " + bodyNotes.join(" ") : ""}`
+        : "";
     } else {
       const actionDefs = (window.CombatData && Array.isArray(CombatData.actions)) ? CombatData.actions : [];
       const outOfRange = !!(range && !range.canReach);
       for (let i = 0; i < actionDefs.length; i++) {
         const action = actionDefs[i];
         const button = document.createElement("button");
+        const bodyPart = action.id === "attack" || action.id === "weapon" ? (body && body.needsTwoHands ? "bothArms" : "rightArm")
+          : action.id === "advance" || action.id === "retreat" ? "legs"
+            : action.id === "dodge" ? "legs" : "";
+        const reason = bodyReason(bodyPart);
         button.textContent = `${i + 1}. ${action.name}`;
-        button.title = action.description || "";
+        button.title = reason || action.description || "";
         button.disabled = !yourTurn
+          || !!reason
           || ((action.id === "attack" || action.id === "weapon") && outOfRange)
           || (action.id === "advance" && range && range.distance <= 1)
           || (action.id === "retreat" && range && (range.distance >= range.maxDistance || range.retreatsLeft <= 0));
-        if ((action.id === "attack" || action.id === "weapon") && outOfRange) button.title = "Out of reach. Advance first.";
-        if (action.id === "advance" && range && range.distance <= 1) button.title = "Already at close quarters.";
-        if (action.id === "retreat" && range && range.retreatsLeft <= 0) button.title = "No retreats left.";
-        if (action.id === "retreat" && range && range.distance >= range.maxDistance) button.title = "The arena edge is behind you.";
+        if (!reason && (action.id === "attack" || action.id === "weapon") && outOfRange) button.title = "Out of reach. Advance first.";
+        if (!reason && action.id === "advance" && range && range.distance <= 1) button.title = "Already at close quarters.";
+        if (!reason && action.id === "retreat" && range && range.retreatsLeft <= 0) button.title = "No retreats left.";
+        if (!reason && action.id === "retreat" && range && range.distance >= range.maxDistance) button.title = "The arena edge is behind you.";
         button.onclick = () => duelMove(action.id);
         moves.append(button);
       }
@@ -3106,7 +3611,7 @@
       }
       const eventText = s.lastEvent ? ` · ${s.lastEvent.name}` : "";
       $("duelStatus").textContent = s.active
-        ? (s.turn === "player" ? `Distance ${range ? range.distance : s.distance}. Choose a move.${eventText}` : `${s.enemy.name} is acting…`)
+        ? (s.turn === "player" ? `Distance ${range ? range.distance : s.distance}. Choose a move.${eventText}${bodyNotes.length ? " " + bodyNotes.join(" ") : ""}` : `${s.enemy.name} is acting…`)
         : "";
     }
 
@@ -3140,8 +3645,7 @@
 
   $("duelClose").onclick = () => {
     duelOverlayOpen = false;
-    const main = engine.modules.get("mainCharacter");
-    if (main && typeof main.state === "function" && main.state() === "incapacitated") main.revive(0, 0.25);
+    recoverFromDefeat();
     engine.flush();
     renderAll();
   };
@@ -3182,6 +3686,8 @@
     const s = engine.state.modules.combat || {};
     if (event.key === "Escape" && !s.active) {
       duelOverlayOpen = false;
+      recoverFromDefeat();
+      engine.flush();
       renderAll();
       return;
     }
@@ -3523,7 +4029,11 @@
       const move = document.createElement("button");
       move.textContent = "Change row";
       move.onclick = () => { act("battle:action", { action: "move" }); renderAll(); };
-      actions.append(attack, block, dodge, move);
+      const wait = document.createElement("button");
+      wait.textContent = "Wait";
+      wait.title = "Pass this turn so the battle can continue.";
+      wait.onclick = () => { act("battle:action", { action: "wait" }); renderAll(); };
+      actions.append(attack, block, dodge, move, wait);
     } else {
       const span = document.createElement("span");
       span.className = "muted small";
@@ -3665,6 +4175,9 @@
     renderBattle();
     const modalOpen = !$("dialogueOverlay").classList.contains("hidden") ||
       !$("tradeOverlay").classList.contains("hidden") ||
+      !$("aiOverlay").classList.contains("hidden") ||
+      !$("cardsOverlay").classList.contains("hidden") ||
+      !$("convoOverlay").classList.contains("hidden") ||
       !$("eventOverlay").classList.contains("hidden") ||
       !$("incidentOverlay").classList.contains("hidden") ||
       !$("battleOverlay").classList.contains("hidden") ||
@@ -3735,6 +4248,20 @@
     await driveTravel();
   }
 
+  const yieldToBrowser = (ms = 160) => new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => setTimeout(finish, 0));
+    }
+  });
+
   async function driveTravel() {
     if (drivingTravel) return;
     drivingTravel = true;
@@ -3745,15 +4272,18 @@
       for (;;) {
         const journey = engine.state.modules.travel;
         if (!journey || !journey.active || journey.paused) break;
+        renderTravel();
+        await yieldToBrowser();
+        if (!journey.active || journey.paused) break;
         if (journey.elapsedMinutes < journey.durationMinutes) {
           engine.step(1);
           engine.flush();
         }
         act("travel:advance", { minutes: travelModule.minutesPerCheck });
         const after = engine.state.modules.travel;
+        renderTravel();
         if (!after.active) { completed = after.lastCompleted; break; }
         if (after.paused) break;
-        renderTravel();
       }
     } finally {
       if (engine.now.tickMinutes !== originalTick) engine.setTickMinutes(originalTick);
@@ -3857,13 +4387,18 @@
 
   // ---------- death / jail ----------
   function hideStoryOverlays() {
-    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay"]) {
+    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay"]) {
       const el = $(id);
       if (el) el.classList.add("hidden");
     }
     document.body.classList.remove("modal-open");
   }
-  $("battleClose").onclick = () => { battleOverlayOpen = false; renderAll(); };
+  $("battleClose").onclick = () => {
+    battleOverlayOpen = false;
+    recoverFromDefeat();
+    engine.flush();
+    renderAll();
+  };
   $("gameOverLoad").onclick = () => $("loadGame").click();
   $("gameOverNew").onclick = () => $("newGame").click();
   $("jailPay").onclick = () => {
@@ -3897,19 +4432,2448 @@
     renderHud(); renderCharacter(); renderScene(); renderSurvival();
     if (engine.now.tick > 0 && engine.now.tick % 30 === 0) autosave("tick");
   });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:waited", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "dialogue:socialUsed", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
     engine.on(`event:${name}`, renderAll);
   }
+  for (const name of ["npc:cardSaved", "npc:cardRemoved"]) {
+    engine.on(`event:${name}`, () => {
+      updateCardCount();
+      if (cardIsOpen()) renderCardList();
+    });
+  }
+  engine.on("event:character:saved", (event) => {
+    const snapshot = event && event.data && event.data.character;
+    if (!snapshot || !npcModule || !cardFactory) return;
+    const live = (engine.state.modules.characters.named || {})[snapshot.id] || snapshot;
+    const location = live.locationId ? (engine.state.modules.locations.locations || {})[live.locationId] : null;
+    const publicFactions = factions && typeof factions.publicView === "function"
+      ? factions.publicView(snapshot.id) : null;
+    const result = npcModule.registerSavedNpc(live, {
+      locationName: location ? location.name : "",
+      factions: publicFactions,
+      playerName: character() ? character().name : "",
+      refreshCard: true
+    });
+    if (result && result.ok) {
+      updateCardCount();
+      fillCardCandidates();
+      if (cardIsOpen()) renderCardList();
+    }
+  });
   ["reset", "load"].forEach((name) => engine.on(name, () => {
     hideStoryOverlays();
+    duelOverlayOpen = false;
+    battleOverlayOpen = false;
+    cardSelectedId = null;
+    convoSelectedId = null;
+    convoLastExchange = null;
+    convoLastRecalled = [];
+    updateCardCount();
+    recoverFromDefeat();
+    if (npcModule && typeof npcModule.syncTempNpcs === "function") {
+      const chars = engine.state.modules.characters || { temp: {} };
+      const locs = engine.state.modules.locations || {};
+      npcModule.syncTempNpcs({
+        ids: Object.keys(chars.temp || {}),
+        locationId: locs.currentId || ""
+      });
+    }
     rebuildChronicle();
     pendingImage = null;
     ensureWorld().catch((error) => console.warn("[game] could not prepare the world", error));
   }));
 
+  // ---------- AI provider + local runtime (service layer, not a game module) ----------
+  const localLlmRuntime = window.NpcLlmRuntime || null;
+  const apiLlmRuntime = window.NpcApiRuntime || null;
+  const llmCatalog = window.NpcModelCatalog || null;
+  const PROVIDER_KEY = "npc_ai_provider_v1";
+  let llmProvider = (function () {
+    try { return localStorage.getItem(PROVIDER_KEY) === "api" ? "api" : "local"; }
+    catch (_error) { return "local"; }
+  })();
+  let llmRuntime = llmProvider === "api" ? apiLlmRuntime : localLlmRuntime;
+  let llmHardware = null;
+  let llmCache = null;
+  let llmGenerating = false;
+  let llmPendingFallback = null;
+  let llmAction = false;
+  let llmCustomModels = [];
+
+  function llmIsOpen() {
+    const overlay = $("aiOverlay");
+    return !!overlay && !overlay.classList.contains("hidden");
+  }
+
+  function formatLlmBytes(bytes) {
+    const value = Number(bytes);
+    if (!Number.isFinite(value) || value < 0) return "—";
+    if (value === 0) return "0 MB";
+    if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toFixed(1)} GB`;
+    if (value >= 1024 ** 2) return `${Math.round(value / 1024 ** 2)} MB`;
+    return `${Math.round(value / 1024)} KB`;
+  }
+
+  function cleanLlmStats(text) {
+    return String(text || "").replace(/NaN/g, "—");
+  }
+
+  function llmIsApi() {
+    return llmProvider === "api";
+  }
+
+  function llmProviderLabel() {
+    return llmIsApi() ? "API" : "local";
+  }
+
+  function llmProviderPhrase() {
+    return llmIsApi() ? "the configured API" : "this device";
+  }
+
+  function llmSelectedModel() {
+    if (!llmCatalog || llmProvider !== "local") return null;
+    const select = $("aiModel");
+    const key = select ? select.value : "";
+    if (key && key.startsWith("custom:")) {
+      return llmCustomModels.find((model) => model.key === key) || null;
+    }
+    if (key && key !== "auto") return llmCatalog.modelByKey(key);
+    const hardware = (localLlmRuntime && localLlmRuntime.status().hardware) || llmHardware || {};
+    const recommended = llmCatalog.recommend(hardware);
+    return recommended.key ? llmCatalog.modelByKey(recommended.key) : null;
+  }
+
+  function fillLlmModels() {
+    const select = $("aiModel");
+    if (!select || !llmCatalog) return;
+    const status = localLlmRuntime ? localLlmRuntime.status() : null;
+    const previous = select.value || (status && status.selectedKey) || "";
+    const hardware = (status && status.hardware) || llmHardware || {};
+    const recommended = llmCatalog.recommend(hardware);
+    const cachedKeys = new Set(Object.keys(llmCache || {}).filter((key) => llmCache[key]));
+    const downloadedOnly = !!($("aiDownloadedOnly") && $("aiDownloadedOnly").checked);
+    const downloadedCatalog = llmCatalog.modelList.filter((model) => cachedKeys.has(model.key));
+    const availableCatalog = llmCatalog.modelList.filter((model) => !cachedKeys.has(model.key));
+    const customDownloaded = llmCustomModels.filter((model) => cachedKeys.has(model.key));
+    const customAvailable = llmCustomModels.filter((model) => !cachedKeys.has(model.key));
+    select.innerHTML = "";
+    const addGroup = (label, models, cachedGroup) => {
+      if (!models.length) return;
+      const group = document.createElement("optgroup");
+      group.label = label;
+      for (const model of models) {
+        const option = document.createElement("option");
+        const cached = cachedGroup || cachedKeys.has(model.key) ? " \u00b7 downloaded" : "";
+        const size = model.downloadMB ? ` \u2014 ${llmCatalog.formatSizeMB(model.downloadMB)}` : "";
+        option.value = model.key;
+        option.textContent = `${model.label}${size}${cached}`;
+        group.append(option);
+      }
+      select.append(group);
+    };
+    if (downloadedOnly) {
+      addGroup("Downloaded on this device", downloadedCatalog, true);
+      addGroup("Custom models downloaded on this device", customDownloaded, true);
+    } else {
+      addGroup("Downloaded on this device", downloadedCatalog, true);
+      addGroup("Available to download", availableCatalog, false);
+      addGroup("Custom models", customAvailable, false);
+      addGroup("Custom models downloaded on this device", customDownloaded, true);
+    }
+    if (!select.options.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = downloadedOnly ? "No downloaded models found" : "No models available";
+      option.disabled = true;
+      select.append(option);
+    }
+    const values = Array.from(select.options).map((option) => option.value).filter(Boolean);
+    const fallback = (downloadedCatalog[0] && downloadedCatalog[0].key)
+      || (customDownloaded[0] && customDownloaded[0].key)
+      || (recommended.key || "")
+      || values[0]
+      || "";
+    select.value = values.includes(previous) ? previous : fallback;
+    const note = $("aiDownloadedNote");
+    if (note) {
+      note.textContent = cachedKeys.size
+        ? `${cachedKeys.size} model${cachedKeys.size === 1 ? "" : "s"} downloaded on this device. Choose one explicitly, or pick any catalogue/custom model.`
+        : "No models are downloaded on this device yet. Choose a catalogue model or add a custom local model.";
+    }
+  }
+
+  function renderLlm() {
+    const isApi = llmProvider === "api";
+    const status = llmRuntime ? llmRuntime.status() : null;
+    const localStatus = localLlmRuntime ? localLlmRuntime.status() : null;
+    const hardware = (localStatus && localStatus.hardware) || llmHardware;
+    const dot = $("aiDot");
+    if (dot) {
+      dot.dataset.state = status ? status.state : "error";
+      dot.title = isApi
+        ? (status ? `AI API: ${status.state}` : "API runtime unavailable")
+        : (status ? `Local AI: ${status.state}` : "Local AI runtime unavailable");
+    }
+    const panelLabel = $("aiPanelLabel");
+    if (panelLabel) panelLabel.textContent = isApi ? "AI API" : "Local AI";
+    const panelButton = $("aiPanelButton");
+    if (panelButton) panelButton.title = isApi ? "AI API provider status" : "Local AI engine status";
+    $("aiProvider").value = isApi ? "api" : "local";
+    $("aiProviderNote").textContent = isApi
+      ? "API mode: prompts, cards and memory context are sent to the configured server. This is not offline."
+      : "Local inference stays on this device. No prompts leave the machine.";
+    const detectStatus = $("aiDetectStatus");
+    if (detectStatus && !detectStatus.textContent && !isApi) {
+      detectStatus.textContent = "Using Ollama or LM Studio? Press Detect local model servers.";
+    }
+    $("aiLocalBlock").classList.toggle("hidden", isApi);
+    $("aiApiBlock").classList.toggle("hidden", !isApi);
+    $("aiLocalActions").classList.toggle("hidden", isApi);
+
+    $("aiWebgpu").textContent = !hardware ? "Checking…" : hardware.webgpu
+      ? (hardware.adapter ? (hardware.fallbackAdapter ? "Software adapter" : "Available") : "No adapter")
+      : "Unavailable";
+    $("aiDevice").textContent = hardware && hardware.adapterInfo
+      ? ([hardware.adapterInfo.vendor, hardware.adapterInfo.architecture, hardware.adapterInfo.device]
+        .filter(Boolean).join(" · ") || hardware.adapterInfo.description || "WebGPU adapter")
+      : (hardware && hardware.adapter ? "WebGPU adapter" : "—");
+    $("aiMemory").textContent = hardware && hardware.deviceMemoryGB
+      ? `${hardware.deviceMemoryGB} GB (reported)` : "Not reported";
+    $("aiStorage").textContent = hardware && hardware.storage && hardware.storage.quotaBytes
+      ? `${formatLlmBytes(hardware.storage.usageBytes)} / ${formatLlmBytes(hardware.storage.quotaBytes)}`
+      : "Not reported";
+
+    const recommended = hardware && llmCatalog ? llmCatalog.recommend(hardware) : null;
+    $("aiHardwareNote").textContent = !hardware
+      ? "Open this panel to check what this device can run."
+      : (hardware.reason || (recommended ? recommended.reason : "Hardware has not been checked."));
+
+    const customModel = localStatus && localStatus.model && localStatus.model.custom ? localStatus.model : null;
+    const model = customModel || llmSelectedModel();
+    if (isApi) {
+      $("aiModelNote").textContent = "";
+    } else if (!model) {
+      $("aiModelNote").textContent = "Local inference is unavailable, so no model can be selected. Deterministic dialogue remains fully playable.";
+    } else if (model.custom) {
+      const cachedLabel = llmCache && llmCache[model.key] ? "Cached on this device." : "Cache status unknown until loaded.";
+      $("aiModelNote").textContent = `Custom model · ${model.modelId} · ${model.capability || "standard"} capability · ${model.vramMB ? `~${llmCatalog.formatSizeMB(model.vramMB)} GPU memory · ` : ""}${model.license || "check the source"}. ${model.summary} ${cachedLabel}`;
+    } else {
+      const cachedLabel = llmCache && llmCache[model.key] ? "Cached on this device." : "Not cached yet.";
+      const warnings = llmCatalog.compatibility(model, hardware || {}, hardware && hardware.storage).warnings;
+      $("aiModelNote").textContent = `${model.parameters} parameters · ${model.capability || "standard"} capability · about ${llmCatalog.formatSizeMB(model.downloadMB)} download · ~${llmCatalog.formatSizeMB(model.vramMB)} GPU memory · ${model.minRamGB} GB+ RAM · ${model.license}. ${model.summary} ${cachedLabel}${warnings.length ? ` Note: ${warnings.join(" ")}` : ""}`;
+    }
+
+    const progress = status ? status.progress : 0;
+    const percent = status && status.state === "ready" ? 100 : Math.max(0, Math.min(100, progress || 0));
+    $("aiProgressFill").style.width = `${percent}%`;
+    $("aiProgressPct").textContent = `${percent}%`;
+    $("aiStateText").textContent = status ? status.progressText : "The AI runtime did not load on this page.";
+
+    const error = status && status.error;
+    $("aiError").hidden = !error;
+    if (error) {
+      const recovery = error.code === "unsupported"
+        ? " Use a Chromium-based browser with WebGPU enabled (Chrome/Edge 113+) or choose a local/API provider that works. The game and written dialogue still work."
+        : error.code === "initialization_failed"
+          ? " Completed files stay in the browser cache, so a retry does not start from zero. You can also choose a smaller model."
+          : error.code === "api_config" || error.code === "api_failed"
+            ? " Check the base URL, model name and key. Local mode remains available."
+            : "";
+      $("aiError").textContent = `${error.message}${recovery}`;
+    }
+
+    const loading = !!(status && status.state === "loading");
+    const busy = !!(status && status.busy);
+    const ready = !!(status && status.ready);
+    const noWebgpu = !!(hardware && !hardware.webgpu);
+    $("aiProvider").disabled = loading || busy;
+    $("aiLoad").textContent = loading ? "Loading…" : (ready ? "Reload model" : "Load local model");
+    $("aiLoad").disabled = !localLlmRuntime || loading || busy || noWebgpu;
+    $("aiCancel").disabled = !llmRuntime || (!loading && !busy);
+    $("aiCancel").textContent = loading ? "Stop loading" : (busy ? "Stop response" : "Stop");
+    $("aiUnload").disabled = !localLlmRuntime || !(localStatus && localStatus.ready) || loading;
+    $("aiGenerate").disabled = !llmRuntime || !ready || busy || loading;
+    $("aiGenerateHint").textContent = busy
+      ? (isApi ? "Waiting for the configured API…" : "Generating on this device — the interface stays responsive.")
+      : ready ? (isApi ? "Runs on the configured API endpoint." : "Runs locally in a background worker.") : "Connect a provider first.";
+    $("aiModel").disabled = isApi || !llmCatalog || loading || busy;
+    $("aiTestTitle").textContent = isApi ? "Test API inference" : "Test local inference";
+    $("aiPrivacy").textContent = isApi
+      ? "API mode sends the test prompt, character cards and retrieved NPC memories to the endpoint you configured. No request is made until you connect and generate. Use only a server you trust."
+      : "Runs on this device. On first use the model weights download once and are cached by the browser; prompts, dialogue and NPC memory are never uploaded. If the engine is unavailable or fails, the existing deterministic dialogue keeps working.";
+
+    const cached = !!(model && llmCache && llmCache[model.key]);
+    $("aiForget").disabled = isApi || !localLlmRuntime || !cached || loading || busy || (localStatus && localStatus.readyKey === model.key);
+    $("aiFallback").classList.toggle("hidden", !llmPendingFallback || isApi);
+    if (llmPendingFallback && llmCatalog) {
+      const fallback = llmCatalog.modelByKey(llmPendingFallback);
+      $("aiFallback").textContent = fallback ? `Try ${fallback.label}` : "Try smaller model";
+    }
+    $("aiApiConnect").disabled = !apiLlmRuntime || (isApi && busy);
+    $("aiApiDisconnect").disabled = !apiLlmRuntime || !(isApi && ready);
+    $("aiApiTest").disabled = !apiLlmRuntime || !$("aiApiBase").value.trim() || !$("aiApiModel").value.trim();
+    $("aiApiStatus").textContent = isApi && status
+      ? (status.ready ? `Connected to ${status.config.model}.` : (status.error ? status.error.message : "Not connected. Configure the endpoint and press Connect API."))
+      : "";
+  }
+
+  async function refreshLlmCache() {
+    if (!localLlmRuntime || !llmCatalog) return;
+    if (llmProvider === "api") {
+      llmCache = null;
+      return;
+    }
+    const localStatus = localLlmRuntime.status();
+    const hardware = localStatus.hardware || llmHardware;
+    if (!hardware || !hardware.webgpu) { llmCache = null; return; }
+    try {
+      llmCache = await localLlmRuntime.cacheStatus();
+      if (localStatus.model && localStatus.model.custom) {
+        llmCache[localStatus.model.key] = await localLlmRuntime.customCacheStatus(localStatus.model);
+      }
+      for (const model of llmCustomModels) {
+        if (llmCache[model.key]) continue;
+        try {
+          if (await localLlmRuntime.customCacheStatus(model)) llmCache[model.key] = true;
+        } catch (_error) { /* a broken custom definition must not hide the others */ }
+      }
+    } catch (error) {
+      llmCache = null;
+      console.warn("[npc-ai] could not inspect the model cache", error);
+    }
+    fillLlmModels();
+  }
+
+  async function loadLlmModel() {
+    if (!localLlmRuntime || llmAction || llmProvider === "api") return;
+    llmAction = true;
+    llmPendingFallback = null;
+    $("aiOutput").textContent = "";
+    $("aiError").hidden = true;
+    try {
+      const result = await localLlmRuntime.initialize($("aiModel").value);
+      if (!result.ok && result.fallback) llmPendingFallback = result.fallback;
+      await refreshLlmCache();
+    } catch (error) {
+      $("aiError").textContent = error.message || String(error);
+      $("aiError").hidden = false;
+    } finally {
+      llmAction = false;
+      renderLlm();
+    }
+  }
+
+  async function openLlmPanel() {
+    $("aiOverlay").classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    fillLlmModels();
+    refreshCustomModels();
+    fillApiFields();
+    renderLlm();
+    renderModelFolderState();
+    if (!localLlmRuntime) return;
+    try {
+      llmHardware = await localLlmRuntime.detectHardware();
+      fillLlmModels();
+      renderLlm();
+      if (llmProvider === "local" && llmHardware.webgpu) {
+        await refreshLlmCache();
+        renderLlm();
+      }
+    } catch (error) {
+      $("aiError").textContent = `Could not probe this device: ${error.message || error}`;
+      $("aiError").hidden = false;
+    }
+  }
+
+  function closeLlmPanel() {
+    $("aiOverlay").classList.add("hidden");
+    document.body.classList.remove("modal-open");
+  }
+
+  $("aiPanelButton").onclick = () => {
+    if (llmIsOpen()) closeLlmPanel();
+    else openLlmPanel();
+  };
+  $("aiClose").onclick = closeLlmPanel;
+  $("aiLoad").onclick = () => { loadLlmModel(); };
+  $("aiCancel").onclick = () => {
+    if (!llmRuntime) return;
+    llmRuntime.cancel();
+  };
+  $("aiUnload").onclick = async () => {
+    if (!localLlmRuntime || llmAction) return;
+    llmAction = true;
+    try {
+      await localLlmRuntime.unload();
+      await refreshLlmCache();
+    } finally {
+      llmAction = false;
+      renderLlm();
+    }
+  };
+  $("aiRecheck").onclick = async () => {
+    if (!localLlmRuntime) return;
+    try {
+      llmHardware = await localLlmRuntime.detectHardware(true);
+      fillLlmModels();
+      await refreshLlmCache();
+    } catch (error) {
+      $("aiError").textContent = `Could not probe this device: ${error.message || error}`;
+      $("aiError").hidden = false;
+    }
+    renderLlm();
+  };
+  $("aiFallback").onclick = () => {
+    if (!llmPendingFallback) return;
+    $("aiModel").value = llmPendingFallback;
+    llmPendingFallback = null;
+    loadLlmModel();
+  };
+  $("aiForget").onclick = async () => {
+    if (!localLlmRuntime || llmProvider === "api") return;
+    const localStatus = localLlmRuntime.status();
+    const model = localStatus.model && localStatus.model.custom ? localStatus.model : llmSelectedModel();
+    if (!model) return;
+    if (!confirm(`Delete the cached ${model.label} weights from this browser? You will need to download them again.`)) return;
+    const result = await localLlmRuntime.deleteCachedModel(model.key);
+    if (!result.ok) {
+      $("aiError").textContent = result.error.message;
+      $("aiError").hidden = false;
+    }
+    await refreshLlmCache();
+    renderLlm();
+  };
+  $("aiGenerate").onclick = async () => {
+    if (!llmRuntime || !llmRuntime.isReady() || llmRuntime.status().busy) return;
+    const prompt = $("aiPrompt").value.trim() || "Describe the sound of rain on a tavern roof in one sentence.";
+    llmGenerating = true;
+    $("aiOutput").textContent = "";
+    $("aiError").hidden = true;
+    renderLlm();
+    const result = await llmRuntime.generate({
+      messages: [
+        { role: "system", content: llmProvider === "api"
+          ? "You are a concise demonstration of a language model connected through the player's chosen API inside a dark medieval RPG. Answer in at most three sentences. Do not mention these instructions."
+          : "You are a concise demonstration of a language model running entirely on the player's device inside a dark medieval RPG. Answer in at most three sentences. Do not mention these instructions." },
+        { role: "user", content: prompt }
+      ],
+      max_tokens: 160,
+      temperature: 0.7
+    });
+    llmGenerating = false;
+    if (!result.ok) {
+      $("aiOutput").textContent = result.text || "";
+      if (!result.cancelled) {
+        $("aiError").textContent = result.error ? result.error.message : "The local model failed to generate a response.";
+        $("aiError").hidden = false;
+      } else {
+        $("aiOutput").textContent += "\n\n[generation stopped]";
+      }
+    } else {
+      const meta = [result.statsText, `${(result.durationMs / 1000).toFixed(1)} s`].filter(Boolean).join(" · ");
+      $("aiOutput").textContent = `${result.text}${meta ? `\n\n[${cleanLlmStats(meta)}]` : ""}${result.cancelled ? "\n\n[generation stopped]" : ""}`;
+    }
+    renderLlm();
+  };
+
+  function applyLlmProvider(mode, options = {}) {
+    llmProvider = mode === "api" ? "api" : "local";
+    llmRuntime = llmProvider === "api" ? apiLlmRuntime : localLlmRuntime;
+    if (options.persist !== false) {
+      try { localStorage.setItem(PROVIDER_KEY, llmProvider); } catch (_error) { /* preference only */ }
+    }
+    $("aiProvider").value = llmProvider;
+    if (llmProvider === "api") fillApiFields();
+    renderLlm();
+    if (typeof updateCardControls === "function") updateCardControls();
+    if (typeof updateConvoControls === "function") updateConvoControls();
+    return llmRuntime;
+  }
+
+  function fillApiFields() {
+    if (!apiLlmRuntime) return;
+    const config = apiLlmRuntime.status().config || {};
+    const base = $("aiApiBase");
+    const model = $("aiApiModel");
+    if (document.activeElement !== base) base.value = config.baseUrl || "";
+    if (document.activeElement !== model) model.value = config.model || "";
+    $("aiApiRemember").checked = !!config.rememberKey;
+    $("aiApiNoThink").checked = config.disableThinking !== false;
+    $("aiApiCapability").value = config.capability || "advanced";
+    $("aiApiKey").value = "";
+    $("aiApiKey").placeholder = config.hasKey ? "Key is set — leave blank to keep" : "Optional";
+  }
+
+  function apiPayloadFromFields() {
+    const payload = {
+      baseUrl: $("aiApiBase").value.trim(),
+      model: $("aiApiModel").value.trim(),
+      rememberKey: $("aiApiRemember").checked,
+      disableThinking: $("aiApiNoThink").checked,
+      capability: $("aiApiCapability").value
+    };
+    const key = $("aiApiKey").value.trim();
+    if (key) payload.apiKey = key;
+    return payload;
+  }
+
+  const LOCAL_API_CANDIDATES = [
+    { label: "Ollama", baseUrl: "http://127.0.0.1:11434/v1" },
+    { label: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1" },
+    { label: "llama.cpp", baseUrl: "http://127.0.0.1:8080/v1" },
+    { label: "Local OpenAI-compatible server", baseUrl: "http://127.0.0.1:8000/v1" }
+  ];
+
+  async function fetchLocalModels(baseUrl) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 1800) : null;
+    try {
+      const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/models`, {
+        signal: controller ? controller.signal : undefined,
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) return [];
+      const data = await response.json();
+      const list = Array.isArray(data.data) ? data.data
+        : Array.isArray(data.models) ? data.models
+          : Array.isArray(data) ? data : [];
+      return list
+        .map((entry) => entry && (entry.id || entry.name || entry.model))
+        .filter((id) => typeof id === "string" && id.trim())
+        .map((id) => id.trim());
+    } catch (_error) {
+      return [];
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function populateApiModels(models, source) {
+    const select = $("aiApiModelPick");
+    const input = $("aiApiModel");
+    if (!select) return;
+    const previous = input ? input.value.trim() : "";
+    select.innerHTML = "";
+    const blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = models.length ? "Choose a detected model..." : "No models detected";
+    select.append(blank);
+    for (const id of models) {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = id;
+      select.append(option);
+    }
+    const preferred = models.find((id) => /qwen/i.test(id)) || models[0] || "";
+    select.value = models.includes(previous) ? previous : preferred;
+    if (input) input.value = select.value || previous;
+    if (source) $("aiApiStatus").textContent = `${models.length} model(s) at ${source.baseUrl}.`;
+  }
+
+  async function discoverLocalApis(options = {}) {
+    const status = $("aiDetectStatus");
+    if (status) status.textContent = "Scanning Ollama, LM Studio and local OpenAI-compatible servers...";
+    const found = await new Promise((resolve) => {
+      let pending = LOCAL_API_CANDIDATES.length;
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      for (const candidate of LOCAL_API_CANDIDATES) {
+        fetchLocalModels(candidate.baseUrl).then((models) => {
+          if (models.length) {
+            finish([{ ...candidate, models }]);
+            return;
+          }
+          pending -= 1;
+          if (pending === 0) finish([]);
+        }).catch(() => {
+          pending -= 1;
+          if (pending === 0) finish([]);
+        });
+      }
+    });
+    if (!found.length) {
+      if (status) status.textContent = "No local OpenAI-compatible server found. Start Ollama/LM Studio or enter the base URL manually.";
+      if ($("aiApiStatus")) $("aiApiStatus").textContent = "No models detected. Check that Ollama is running and CORS allows this page.";
+      return { ok: false, found: [] };
+    }
+    const primary = found[0];
+    if (options.switchToApi !== false) applyLlmProvider("api");
+    $("aiApiBase").value = primary.baseUrl;
+    if ($("aiApiNoThink")) $("aiApiNoThink").checked = true;
+    populateApiModels(primary.models, primary);
+    if (status) status.textContent = `Found ${primary.models.length} model(s) at ${primary.baseUrl}. Choose one and press Connect API.`;
+    if ($("aiApiStatus")) $("aiApiStatus").textContent = `Detected ${primary.models.length} model(s) at ${primary.baseUrl}.`;
+    return { ok: true, found };
+  }
+
+  const MODEL_FOLDERS_KEY = "npc_ai_model_folders_v1";
+  const MODEL_SERVER_KEY = "npc_ai_model_server_v1";
+  function defaultModelServer() {
+    return location.protocol === "http:" || location.protocol === "https:"
+      ? location.origin
+      : "http://127.0.0.1:8765";
+  }
+  let modelServer = (function () {
+    try { return localStorage.getItem(MODEL_SERVER_KEY) || defaultModelServer(); }
+    catch (_error) { return defaultModelServer(); }
+  })();
+  let modelFolders = (function () {
+    try {
+      const raw = JSON.parse(localStorage.getItem(MODEL_FOLDERS_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter((entry) => typeof entry === "string" && entry.trim()) : [];
+    } catch (_error) {
+      return [];
+    }
+  })();
+  let folderModels = [];
+
+  function saveModelFolders() {
+    try { localStorage.setItem(MODEL_FOLDERS_KEY, JSON.stringify(modelFolders)); } catch (_error) { /* preference only */ }
+  }
+
+  function saveModelServer() {
+    try { localStorage.setItem(MODEL_SERVER_KEY, modelServer); } catch (_error) { /* preference only */ }
+  }
+
+  function folderStatus(message) {
+    const node = $("aiFolderStatus");
+    if (node) node.textContent = message || "";
+  }
+
+  function renderFolderModelNote() {
+    const note = $("aiFolderNote");
+    const select = $("aiFolderModel");
+    if (!note || !select) return;
+    const model = folderModels[Number(select.value)];
+    if (!model) { note.textContent = ""; return; }
+    if (model.kind === "ollama") {
+      note.textContent = "Ollama model. Use selected connects API mode to the local Ollama server on port 11434.";
+    } else if (model.kind === "mlc") {
+      note.textContent = model.wasmUrl
+        ? "MLC folder found with a wasm library. Use selected creates and loads a custom WebLLM model."
+        : "MLC folder found, but no .wasm library. Add the library URL in the custom model fields.";
+    } else if (model.kind === "gguf") {
+      note.textContent = "GGUF file found. WebLLM cannot load GGUF directly; load it in Ollama or LM Studio, then use Detect local model servers.";
+    } else {
+      note.textContent = "";
+    }
+  }
+
+  function fillFolderModels() {
+    const select = $("aiFolderModel");
+    if (!select) return;
+    select.innerHTML = "";
+    if (!folderModels.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No models scanned yet";
+      select.append(option);
+      renderFolderModelNote();
+      return;
+    }
+    folderModels.forEach((model, index) => {
+      const option = document.createElement("option");
+      const size = model.size ? ` \u00b7 ${formatLlmBytes(model.size)}` : "";
+      option.value = String(index);
+      option.textContent = `${String(model.kind || "model").toUpperCase()} \u00b7 ${model.name}${size}`;
+      select.append(option);
+    });
+    select.value = "0";
+    renderFolderModelNote();
+  }
+
+  function renderModelFolderState() {
+    if ($("aiFolderServer")) $("aiFolderServer").value = modelServer;
+    if (modelFolders.length) {
+      const block = $("aiFoldersBlock");
+      if (block) block.open = true;
+      folderStatus(`${modelFolders.length} folder${modelFolders.length === 1 ? "" : "s"} saved. Press Scan folders.`);
+      if ($("aiFolderPath") && !$("aiFolderPath").value) $("aiFolderPath").value = modelFolders[0];
+    } else {
+      folderStatus("Add a folder path, or use the Ollama folder shortcut.");
+    }
+    fillFolderModels();
+  }
+
+  async function scanModelFolders() {
+    const block = $("aiFoldersBlock");
+    if (block) block.open = true;
+    const serverInput = $("aiFolderServer");
+    modelServer = (serverInput && serverInput.value.trim() ? serverInput.value.trim() : defaultModelServer()).replace(/\/+$/, "");
+    if (serverInput) serverInput.value = modelServer;
+    saveModelServer();
+    if (!modelFolders.length) { folderStatus("Add a folder first."); return; }
+    folderStatus(`Scanning ${modelFolders.length} folder${modelFolders.length === 1 ? "" : "s"} via ${modelServer}...`);
+    const results = await Promise.all(modelFolders.map(async (folder) => {
+      try {
+        const response = await fetch(`${modelServer}/api/models/scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ folder })
+        });
+        if (!response.ok) {
+          let detail = "";
+          try { const data = await response.json(); detail = data && data.error ? data.error : ""; } catch (_error) { detail = ""; }
+          return { folder, error: detail || `HTTP ${response.status}`, status: response.status };
+        }
+        return await response.json();
+      } catch (error) {
+        return { folder, error: error.message || String(error), network: true };
+      }
+    }));
+    const models = [];
+    const errors = [];
+    for (const result of results) {
+      if (result && result.ok && Array.isArray(result.models)) models.push(...result.models);
+      else errors.push(result && result.error ? `${result.folder}: ${result.error}` : `${result.folder}: scan failed`);
+    }
+    folderModels = models;
+    fillFolderModels();
+    if (!models.length) {
+      const networkFailure = results.some((result) => result && result.network);
+      const needsServer = networkFailure || errors.some((entry) => /HTTP 404/.test(entry) && !/folder not found/i.test(entry));
+      folderStatus(needsServer
+        ? `Could not reach the local model server at ${modelServer}. Run "npm.cmd run serve" and open http://127.0.0.1:8765/, or set the server URL above.`
+        : (errors.length ? `No models found. ${errors[0]}` : "No models found in those folders."));
+      return;
+    }
+    const counts = models.reduce((acc, model) => {
+      acc[model.kind] = (acc[model.kind] || 0) + 1;
+      return acc;
+    }, {});
+    folderStatus(`Found ${models.length} model${models.length === 1 ? "" : "s"}: ${Object.entries(counts).map(([kind, count]) => `${count} ${kind}`).join(", ")}.`);
+  }
+
+  async function useFolderModel() {
+    const select = $("aiFolderModel");
+    const model = select ? folderModels[Number(select.value)] : null;
+    if (!model) { folderStatus("Scan and select a model first."); return; }
+    if (model.kind === "ollama") {
+      applyLlmProvider("api");
+      $("aiApiBase").value = "http://127.0.0.1:11434/v1";
+      $("aiApiModel").value = model.apiModel || model.name;
+      $("aiApiNoThink").checked = true;
+      const result = apiLlmRuntime.initialize(apiPayloadFromFields());
+      if (!result.ok) {
+        $("aiError").textContent = result.error ? result.error.message : "Could not connect to Ollama.";
+        $("aiError").hidden = false;
+        renderLlm();
+        return;
+      }
+      renderLlm();
+      $("aiApiStatus").textContent = `Using Ollama model ${model.name}.`;
+      folderStatus(`Connected API mode to Ollama model ${model.name}.`);
+      return;
+    }
+    if (model.kind === "mlc") {
+      if (!model.serveUrl) { folderStatus("That MLC folder could not be served."); return; }
+      if (!model.wasmUrl) {
+        $("aiError").textContent = "MLC model found, but the folder has no .wasm library. Add the model library URL in the custom model fields.";
+        $("aiError").hidden = false;
+        return;
+      }
+      const absolute = (url) => (/^https?:/i.test(url) ? url : `${modelServer}${url}`);
+      const saved = localLlmRuntime.saveCustomModel({
+        label: model.name,
+        modelId: model.modelId || model.name,
+        modelUrl: absolute(model.serveUrl),
+        modelLibUrl: absolute(model.wasmUrl),
+        capability: "standard"
+      });
+      if (!saved.ok) {
+        $("aiError").textContent = saved.error ? saved.error.message : "Could not save the MLC model definition.";
+        $("aiError").hidden = false;
+        return;
+      }
+      refreshCustomModels();
+      applyLlmProvider("local");
+      $("aiCustomSelect").value = saved.model.key;
+      fillCustomFields(saved.model);
+      folderStatus(`Loading MLC model ${model.name}...`);
+      const result = await localLlmRuntime.initialize(saved.model);
+      if (!result.ok) {
+        $("aiError").textContent = result.error ? result.error.message : "The MLC model failed to load.";
+        $("aiError").hidden = false;
+        folderStatus("MLC model load failed.");
+        return;
+      }
+      await refreshLlmCache();
+      renderLlm();
+      folderStatus(`Loaded MLC model ${model.name}.`);
+      return;
+    }
+    $("aiError").textContent = "GGUF files cannot be loaded by WebLLM directly. Load the file in Ollama or LM Studio, then use Detect local model servers.";
+    $("aiError").hidden = false;
+    folderStatus("GGUF detected. Use Ollama/LM Studio and Detect local model servers.");
+  }
+
+  function refreshCustomModels() {
+    if (!localLlmRuntime) return;
+    llmCustomModels = localLlmRuntime.customModels();
+    const select = $("aiCustomSelect");
+    const previous = select.value;
+    select.innerHTML = "";
+    const blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "New custom model…";
+    select.append(blank);
+    for (const model of llmCustomModels) {
+      const option = document.createElement("option");
+      option.value = model.key;
+      option.textContent = `${model.label} — ${model.modelId}`;
+      select.append(option);
+    }
+    select.value = llmCustomModels.some((model) => model.key === previous) ? previous : "";
+    fillLlmModels();
+  }
+
+  function fillCustomFields(model) {
+    $("aiCustomLabel").value = model ? model.label : "";
+    $("aiCustomId").value = model ? model.modelId : "";
+    $("aiCustomModel").value = model ? model.modelUrl : "";
+    $("aiCustomLib").value = model ? model.modelLibUrl : "";
+    $("aiCustomVram").value = model && model.vramMB ? model.vramMB : "";
+    $("aiCustomCapability").value = model && model.capability ? model.capability : "standard";
+    $("aiCustomStatus").textContent = model
+      ? `${model.key}${model.vramMB ? ` · ~${model.vramMB} MB GPU` : ""}`
+      : "Enter a WebLLM model id and URLs, then save or load it.";
+  }
+
+  function customModelFromFields() {
+    return {
+      label: $("aiCustomLabel").value.trim(),
+      modelId: $("aiCustomId").value.trim(),
+      modelUrl: $("aiCustomModel").value.trim(),
+      modelLibUrl: $("aiCustomLib").value.trim(),
+      vramMB: $("aiCustomVram").value ? Number($("aiCustomVram").value) : null,
+      capability: $("aiCustomCapability").value
+    };
+  }
+
+  async function loadCustomLlmModel() {
+    if (!localLlmRuntime || llmAction) return;
+    const spec = customModelFromFields();
+    const saved = localLlmRuntime.saveCustomModel(spec);
+    if (!saved.ok) {
+      $("aiCustomStatus").textContent = saved.error.message;
+      return;
+    }
+    refreshCustomModels();
+    $("aiCustomSelect").value = saved.model.key;
+    fillCustomFields(saved.model);
+    applyLlmProvider("local");
+    llmAction = true;
+    llmPendingFallback = null;
+    $("aiError").hidden = true;
+    $("aiCustomStatus").textContent = `Loading ${saved.model.label}…`;
+    try {
+      const result = await localLlmRuntime.initialize(saved.model);
+      if (!result.ok) throw new Error(result.error ? result.error.message : "The custom model failed to load.");
+      $("aiCustomStatus").textContent = `${saved.model.label} is ready.`;
+      await refreshLlmCache();
+    } catch (error) {
+      $("aiError").textContent = error.message || String(error);
+      $("aiError").hidden = false;
+      $("aiCustomStatus").textContent = "Custom model load failed.";
+    } finally {
+      llmAction = false;
+      renderLlm();
+    }
+  }
+
+  $("aiProvider").onchange = () => applyLlmProvider($("aiProvider").value);
+  $("aiDetectLocal").onclick = () => discoverLocalApis({ switchToApi: true });
+  $("aiApiDiscover").onclick = () => discoverLocalApis({ switchToApi: true });
+  $("aiApiModelPick").onchange = () => {
+    const picked = $("aiApiModelPick").value;
+    if (picked) $("aiApiModel").value = picked;
+    renderLlm();
+  };
+  $("aiDownloadedOnly").onchange = () => {
+    fillLlmModels();
+    renderLlm();
+  };
+  $("aiRefreshDownloaded").onclick = async () => {
+    await refreshLlmCache();
+    fillLlmModels();
+    renderLlm();
+  };
+  $("aiFolderAdd").onclick = () => {
+    const folder = $("aiFolderPath").value.trim();
+    if (!folder) { folderStatus("Enter a folder path first."); return; }
+    if (!modelFolders.includes(folder)) modelFolders.push(folder);
+    saveModelFolders();
+    $("aiFolderPath").value = folder;
+    scanModelFolders();
+  };
+  $("aiFolderOllama").onclick = () => {
+    const folder = "~/.ollama/models";
+    if (!modelFolders.includes(folder)) modelFolders.push(folder);
+    saveModelFolders();
+    $("aiFolderPath").value = folder;
+    scanModelFolders();
+  };
+  $("aiFolderScan").onclick = () => scanModelFolders();
+  $("aiFolderClear").onclick = () => {
+    modelFolders = [];
+    folderModels = [];
+    saveModelFolders();
+    fillFolderModels();
+    folderStatus("Cleared saved model folders.");
+  };
+  $("aiFolderUse").onclick = () => useFolderModel();
+  $("aiFolderModel").onchange = () => renderFolderModelNote();
+  $("aiApiConnect").onclick = () => {
+    if (!apiLlmRuntime) return;
+    const result = apiLlmRuntime.initialize(apiPayloadFromFields());
+    if (!result.ok) {
+      $("aiError").textContent = result.error ? result.error.message : "The API configuration is invalid.";
+      $("aiError").hidden = false;
+      renderLlm();
+      return;
+    }
+    $("aiError").hidden = true;
+    applyLlmProvider("api");
+    fillApiFields();
+    renderLlm();
+  };
+  $("aiApiDisconnect").onclick = () => {
+    if (!apiLlmRuntime) return;
+    apiLlmRuntime.disconnect();
+    $("aiApiStatus").textContent = "Disconnected. Configuration is kept.";
+    renderLlm();
+  };
+  $("aiApiTest").onclick = async () => {
+    if (!apiLlmRuntime) return;
+    const saved = apiLlmRuntime.saveConfig(apiPayloadFromFields());
+    if (!saved.ok) {
+      $("aiApiStatus").textContent = saved.error.message;
+      return;
+    }
+    $("aiApiStatus").textContent = "Testing the endpoint…";
+    const result = await apiLlmRuntime.testConnection();
+    $("aiApiStatus").textContent = result.ok
+      ? `Endpoint responded (HTTP ${result.status}). Configuration retained; press Connect API to use it.`
+      : `Endpoint test failed${result.error ? `: ${result.error.message}` : "."}`;
+  };
+  $("aiCustomSelect").onchange = () => {
+    const model = llmCustomModels.find((entry) => entry.key === $("aiCustomSelect").value);
+    fillCustomFields(model || null);
+  };
+  $("aiCustomSave").onclick = () => {
+    if (!localLlmRuntime) return;
+    const saved = localLlmRuntime.saveCustomModel(customModelFromFields());
+    if (!saved.ok) {
+      $("aiCustomStatus").textContent = saved.error.message;
+      return;
+    }
+    refreshCustomModels();
+    $("aiCustomSelect").value = saved.model.key;
+    fillCustomFields(saved.model);
+    $("aiCustomStatus").textContent = `Saved ${saved.model.label}. Press Load custom model to use it.`;
+  };
+  $("aiCustomLoad").onclick = () => { loadCustomLlmModel(); };
+  $("aiCustomDelete").onclick = () => {
+    if (!localLlmRuntime) return;
+    const key = $("aiCustomSelect").value;
+    if (!key) {
+      $("aiCustomStatus").textContent = "Select a saved custom model first.";
+      return;
+    }
+    const model = llmCustomModels.find((entry) => entry.key === key);
+    if (!confirm(`Forget the custom model definition ${model ? model.label : key}? Cached weights are not deleted here.`)) return;
+    const result = localLlmRuntime.deleteCustomModel(key);
+    if (!result.ok) {
+      $("aiCustomStatus").textContent = result.error.message;
+      return;
+    }
+    refreshCustomModels();
+    fillCustomFields(null);
+    $("aiCustomStatus").textContent = "Custom model definition removed.";
+  };
+  for (const id of ["aiApiBase", "aiApiModel", "aiApiKey", "aiApiRemember", "aiCustomId", "aiCustomModel", "aiCustomLib"]) {
+    $(id).addEventListener("input", () => renderLlm());
+  }
+
+  window.addEventListener("npcai:chunk", (event) => {
+    if (!llmGenerating) return;
+    const detail = event.detail || {};
+    $("aiOutput").textContent = detail.text || "";
+  });
+  for (const name of ["npcai:state", "npcai:progress", "npcai:ready", "npcai:error", "npcai:generated", "npcai:generationFailed", "npcai:generationCancelled", "npcai:cancelled", "npcai:unloaded"]) {
+    window.addEventListener(name, () => renderLlm());
+  }
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && convoIsOpen()) {
+      event.preventDefault();
+      closeConvoPanel();
+      return;
+    }
+    if (event.key === "Escape" && cardIsOpen()) {
+      event.preventDefault();
+      closeCardsPanel();
+      return;
+    }
+    if (event.key === "Escape" && llmIsOpen()) {
+      event.preventDefault();
+      closeLlmPanel();
+    }
+  });
+
+  // ---------- NPC character cards (Phase 2) ----------
+  const cardFactory = window.NpcCharacterCards || null;
+  const memoryFactory = window.NpcMemory || null;
+  const contextFactory = window.NpcContext || null;
+  const responseValidator = window.NpcResponseValidator || null;
+  const capabilityFactory = window.NpcCapabilities || null;
+  let cardCandidateMap = new Map();
+  let cardSelectedId = null;
+  let cardBusy = false;
+  let cardStreaming = false;
+
+  function cardIsOpen() {
+    const overlay = $("cardsOverlay");
+    return !!overlay && !overlay.classList.contains("hidden");
+  }
+
+  function cardSiteName(key) {
+    const sites = (window.MapData && MapData.world && MapData.world.locations) || [];
+    const site = sites.find((entry) => entry.key === key);
+    return site ? site.name : (key || "");
+  }
+
+  function cardCandidates() {
+    const out = [];
+    const seen = new Set();
+    const add = (entry) => {
+      if (!entry || !entry.id || seen.has(entry.id)) return;
+      seen.add(entry.id);
+      out.push(entry);
+    };
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    for (const [bucket, list] of [["named", state.named || {}], ["temp", state.temp || {}]]) {
+      for (const character of Object.values(list)) {
+        if (!character || !character.id) continue;
+        if (character.state && character.state !== "alive") continue;
+        add({
+          id: character.id,
+          name: character.name || character.id,
+          role: character.role || character.occupation || (character.archetype && character.archetype.label) || "Wanderer",
+          place: character.locationId || "",
+          source: bucket === "named" ? "Named NPC" : "Temporary NPC",
+          character
+        });
+      }
+    }
+    const townNpcs = (window.TownData && Array.isArray(TownData.npcs)) ? TownData.npcs : [];
+    for (const npc of townNpcs) {
+      add({
+        id: npc.id,
+        name: npc.name,
+        role: npc.title || "Local",
+        place: npc.site || "",
+        source: "Greywatch",
+        townNpc: npc
+      });
+    }
+    out.sort((a, b) => String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)));
+    return out;
+  }
+
+  function currentCardCandidate() {
+    const select = $("cardNpcSelect");
+    return select ? cardCandidateMap.get(select.value) || null : null;
+  }
+
+  function cardContextFor(candidate) {
+    if (!candidate) throw new Error("Choose an existing NPC first.");
+    let npcCharacter = candidate.character || null;
+    if (!npcCharacter) {
+      const state = engine.state.modules.characters || { named: {}, temp: {} };
+      npcCharacter = (state.named || {})[candidate.id] || (state.temp || {})[candidate.id] || null;
+    }
+    const profile = candidate.townNpc && town && typeof town.npcProfile === "function"
+      ? town.npcProfile(candidate.id) : null;
+    let locationName = "";
+    if (profile) locationName = profile.place || cardSiteName(profile.siteKey);
+    else if (npcCharacter && npcCharacter.locationId) {
+      const loc = (engine.state.modules.locations.locations || {})[npcCharacter.locationId];
+      locationName = loc ? loc.name : "";
+    }
+    const factionView = factions && typeof factions.publicView === "function"
+      ? factions.publicView(candidate.id)
+      : (profile && profile.factions) || [];
+    const player = engine.state.modules.mainCharacter && engine.state.modules.mainCharacter.character;
+    return cardFactory.buildSnapshot({
+      id: candidate.id,
+      character: npcCharacter,
+      profile,
+      townNpc: candidate.townNpc || null,
+      locationName,
+      factions: factionView,
+      playerName: player ? player.name : ""
+    });
+  }
+
+  function fillCardCandidates() {
+    const select = $("cardNpcSelect");
+    if (!select) return;
+    const previous = select.value;
+    select.innerHTML = "";
+    const candidates = cardCandidates();
+    cardCandidateMap = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+    if (!candidates.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No NPCs are available in this save yet";
+      select.append(option);
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    for (const candidate of candidates) {
+      const option = document.createElement("option");
+      const place = candidate.place ? ` · ${candidate.source === "Greywatch" ? cardSiteName(candidate.place) : candidate.source}` : ` · ${candidate.source}`;
+      option.value = candidate.id;
+      option.textContent = `${candidate.name} — ${candidate.role}${place}`;
+      select.append(option);
+    }
+    select.value = cardCandidateMap.has(previous) ? previous : candidates[0].id;
+  }
+
+  function cardChip(label, className) {
+    const chip = document.createElement("span");
+    chip.className = `card-chip ${className || ""}`.trim();
+    chip.textContent = label;
+    return chip;
+  }
+
+  function cardEntryChips(entries, emptyText = "None") {
+    const wrap = document.createElement("div");
+    wrap.className = "card-chips";
+    if (!entries || !entries.length) {
+      const empty = document.createElement("span");
+      empty.className = "muted small";
+      empty.textContent = emptyText;
+      wrap.append(empty);
+      return wrap;
+    }
+    for (const entry of entries) {
+      if (!entry || !entry.value) continue;
+      const source = entry.source === "game" ? "game" : (entry.source === "user" ? "user" : "inferred");
+      wrap.append(cardChip(entry.value, source));
+    }
+    return wrap;
+  }
+
+  function cardSheetRow(label, content) {
+    const row = document.createElement("div");
+    row.className = "card-sheet-row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const value = document.createElement("span");
+    if (content instanceof Node) value.append(content);
+    else value.textContent = content || "—";
+    row.append(name, value);
+    return row;
+  }
+
+  function cardEntryLines(entries) {
+    return (entries || []).map((entry) => entry && entry.value).filter(Boolean).join("\n");
+  }
+
+  function cardLines(value) {
+    return String(value || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  }
+
+  function renderCardSheet(card) {
+    const sheet = $("cardSheet");
+    sheet.innerHTML = "";
+    const behavior = Object.entries(card.personality.behavior || {}).map(([key, value]) => `${key} ${value}`);
+    const generation = card.generation || {};
+    const modelText = generation.fallback
+      ? "Basic card (game facts only; no model interpretation)"
+      : `${generation.modelLabel || generation.modelKey || "Local model"} · ${generation.generatedAt || card.updatedAt || ""}`;
+    const rows = [
+      ["Role", card.role.value],
+      ["Level", String(card.facts.level)],
+      ["Relation", `${card.facts.relation.band} (${card.facts.relation.value})`],
+      ["Location", card.facts.location.value || "Unknown"],
+      ["Factions", cardEntryChips(card.facts.factions, "None known")],
+      ["Archetype", card.personality.archetype ? card.personality.archetype.value : "Not established"],
+      ["Established traits", cardEntryChips(card.personality.traits, "None established")],
+      ["Behavior", behavior.length ? behavior.join(" · ") : "Not established"],
+      ["Game background", card.background.value || "Not established in game data"],
+      ["Inferred background", card.inferred_background.value || "None"],
+      ["Speech style", card.personality.speech_style.value || "None"],
+      ["Values", cardEntryChips(card.personality.values)],
+      ["Motivations", cardEntryChips(card.personality.motivations)],
+      ["Behavior rules", cardEntryChips(card.personality.behavior_rules)],
+      ["Fears", cardEntryChips(card.personality.fears)],
+      ["Weaknesses", cardEntryChips(card.personality.weaknesses)],
+      ["Inferred traits", cardEntryChips(card.inferred_traits)],
+      ["Sample lines", cardEntryChips(card.voice.sample_lines)],
+      ["Known topics", cardEntryChips(card.voice.known_topics, "None")],
+      ["History", card.history.length ? card.history.slice(-3).map((entry) => entry.summary).join(" · ") : "Nothing recorded"],
+      ["Generated", modelText]
+    ];
+    for (const [label, content] of rows) sheet.append(cardSheetRow(label, content));
+  }
+
+  function fillCardEditors(card) {
+    $("cardEditBackground").value = card.inferred_background.value || "";
+    $("cardEditSpeech").value = card.personality.speech_style.value || "";
+    $("cardEditValues").value = cardEntryLines(card.personality.values);
+    $("cardEditMotivations").value = cardEntryLines(card.personality.motivations);
+    $("cardEditRules").value = cardEntryLines(card.personality.behavior_rules);
+    $("cardEditFears").value = cardEntryLines(card.personality.fears);
+    $("cardEditWeaknesses").value = cardEntryLines(card.personality.weaknesses);
+    $("cardEditTraits").value = cardEntryLines(card.inferred_traits);
+    $("cardEditSamples").value = cardEntryLines(card.voice.sample_lines);
+    $("cardJsonView").textContent = cardFactory.exportJson(card);
+    $("cardEditError").hidden = true;
+    $("cardEditNote").textContent = `${card.generation.fallback ? "Basic card" : "Model-assisted card"} · updated ${card.updatedAt || "—"}. Game facts cannot be edited here.`;
+  }
+
+  function updateCardControls() {
+    const candidate = currentCardCandidate();
+    const card = cardSelectedId && npcModule ? npcModule.get(cardSelectedId) : null;
+    const ready = !!(llmRuntime && llmRuntime.isReady());
+    const aiBusy = !!(llmRuntime && llmRuntime.status().busy);
+    $("cardGenerate").textContent = llmIsApi() ? "Generate with API" : "Generate with local AI";
+    $("cardGenerate").disabled = cardBusy || !candidate || !ready || aiBusy;
+    $("cardGenerate").title = ready
+      ? (llmIsApi() ? "Send this NPC's facts and prompt to the configured API to build the card." : "Ask the loaded local model to build this card.")
+      : (llmIsApi() ? "Connect the API provider in the AI panel first." : "Load a local model in the AI panel first.");
+    const warning = $("cardProviderWarning");
+    if (warning) {
+      warning.classList.toggle("hidden", !llmIsApi());
+      warning.textContent = llmIsApi()
+        ? "API mode: card facts and prompts will be sent to the configured server. Local mode keeps them on this device."
+        : "";
+    }
+    $("cardFallback").disabled = cardBusy || !candidate;
+    $("cardFallback").textContent = card ? "Refresh facts (no AI)" : "Create basic card (no AI)";
+    $("cardRefresh").disabled = cardBusy;
+    $("cardSave").disabled = cardBusy || !card;
+    $("cardConverse").disabled = !card || !convoModule;
+    $("cardExport").disabled = !card;
+    $("cardDelete").disabled = cardBusy || !card;
+  }
+
+  function renderCardList() {
+    const list = $("cardList");
+    list.innerHTML = "";
+    const cards = npcModule ? npcModule.list() : [];
+    if (!cards.length) {
+      const li = document.createElement("li");
+      li.className = "card-empty";
+      li.textContent = "No cards yet. Choose an NPC above and make one.";
+      list.append(li);
+    } else {
+      for (const card of cards) {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.className = card.id === cardSelectedId ? "active" : "";
+        const title = document.createElement("strong");
+        title.textContent = card.name;
+        const meta = document.createElement("small");
+        meta.textContent = `${card.role.value || "Unknown role"} · level ${card.facts.level} · ${card.facts.relation.band}${card.generation.fallback ? " · basic" : ""}`;
+        button.append(title, meta);
+        button.onclick = () => selectCard(card.id, { force: true });
+        li.append(button);
+        list.append(li);
+      }
+    }
+    $("cardsSub").textContent = cards.length
+      ? `${cards.length} saved card${cards.length === 1 ? "" : "s"}. Cards are part of this save and survive reloading.`
+      : "Cards are part of this save and survive reloading.";
+    updateCardCount();
+  }
+
+  function selectCard(id, options = {}) {
+    if (!npcModule || !cardFactory) return;
+    if (!options.force && id === cardSelectedId) return;
+    const card = npcModule.get(id);
+    if (!card) return;
+    cardSelectedId = id;
+    $("cardDetail").classList.remove("hidden");
+    $("cardDetailName").textContent = card.name;
+    $("cardDetailMeta").textContent = `${card.role.value} · level ${card.facts.level} · ${card.facts.relation.band} ${card.facts.relation.value} · ${card.facts.location.value || "location unknown"}`;
+    renderCardSheet(card);
+    fillCardEditors(card);
+    renderCardList();
+    if (cardCandidateMap.has(id)) $("cardNpcSelect").value = id;
+    updateCardControls();
+  }
+
+  function updateCardCount() {
+    const count = npcModule ? npcModule.count() : 0;
+    const pill = $("cardCount");
+    if (pill) pill.textContent = String(count);
+    const button = $("cardPanelButton");
+    if (button) button.title = `NPC character cards (${count} saved)`;
+  }
+
+  function cardGenStatus(message) {
+    $("cardGenStatus").textContent = message;
+  }
+
+  function cardGenError(message) {
+    $("cardGenError").hidden = !message;
+    $("cardGenError").textContent = message || "";
+  }
+
+  function cardEditError(message) {
+    $("cardEditError").hidden = !message;
+    $("cardEditError").textContent = message || "";
+  }
+
+  async function generateCard(fallback) {
+    if (cardBusy || !npcModule || !cardFactory) return;
+    const candidate = currentCardCandidate();
+    if (!candidate) { cardGenError("Choose an existing NPC first."); return; }
+    let snapshot;
+    try {
+      snapshot = cardContextFor(candidate);
+    } catch (error) {
+      cardGenError(error.message);
+      return;
+    }
+    if (!fallback && (!llmRuntime || !llmRuntime.isReady())) {
+      cardGenError(llmIsApi()
+        ? "Connect the API provider in the AI panel first, or create a basic card without AI."
+        : "Load a local model in the AI panel first, or create a basic card without AI.");
+      return;
+    }
+    cardBusy = true;
+    cardStreaming = !fallback;
+    cardGenError("");
+    updateCardControls();
+    let data = null;
+    let generation = { fallback: !!fallback };
+    try {
+      if (!fallback) {
+        const prompt = cardFactory.buildPrompt(snapshot);
+        cardGenStatus(`Generating a card for ${candidate.name} ${llmIsApi() ? "through the configured API" : "on this device"}…`);
+        const formats = [
+          { label: "strict JSON schema", responseFormat: prompt.responseFormat },
+          { label: "JSON mode", responseFormat: { type: "json_object" } },
+          { label: "plain text JSON", responseFormat: undefined }
+        ];
+        let result = null;
+        for (let attempt = 0; attempt < formats.length; attempt += 1) {
+          const format = formats[attempt];
+          const request = {
+            messages: prompt.messages,
+            max_tokens: 520,
+            temperature: 0.35
+          };
+          if (format.responseFormat) request.response_format = format.responseFormat;
+          result = await llmRuntime.generate(request);
+          if (result.ok) break;
+          if (result.cancelled) throw new Error("Card generation was stopped.");
+          const message = result.error && result.error.message ? result.error.message : "";
+          if (attempt < formats.length - 1 && /grammar|schema|json|response.?format/i.test(message)) {
+            cardGenStatus(`The model rejected ${format.label}; retrying in ${formats[attempt + 1].label}…`);
+            continue;
+          }
+          throw new Error(message || "The local model failed to generate a card.");
+        }
+        if (!result || !result.ok) throw new Error(result && result.error ? result.error.message : "The local model failed to generate a card.");
+        data = cardFactory.parseResponse(result.text);
+        generation = {
+          modelKey: result.model ? result.model.key : (llmRuntime.status().readyKey || null),
+          modelId: result.model ? result.model.modelId : (llmRuntime.status().model ? llmRuntime.status().model.modelId : null),
+          modelLabel: result.model ? result.model.label : (llmRuntime.status().model ? llmRuntime.status().model.label : null),
+          generatedAt: new Date().toISOString(),
+          fallback: false
+        };
+      } else {
+        cardGenStatus(`Refreshing ${candidate.name} from game facts without a model…`);
+      }
+      const existing = npcModule.get(candidate.id);
+      const built = cardFactory.createCard({ snapshot, data, existing, generation, now: engine.now });
+      if (!built.ok) throw new Error(built.errors.join(" "));
+      const saved = npcModule.save(built.card);
+      if (!saved.ok) throw new Error(saved.errors.join(" "));
+      engine.flush();
+      selectCard(saved.card.id, { force: true });
+      cardGenStatus(`${saved.card.name}'s card saved. ${fallback ? "Game facts only." : "Model interpretation is marked as unverified."}`);
+    } catch (error) {
+      cardGenError(error.message || String(error));
+      cardGenStatus("No card was saved. Game facts were not changed.");
+    } finally {
+      cardBusy = false;
+      cardStreaming = false;
+      updateCardControls();
+      renderCardList();
+    }
+  }
+
+  function saveCardEdits() {
+    if (!npcModule || !cardFactory || !cardSelectedId) return;
+    const card = npcModule.get(cardSelectedId);
+    if (!card) return;
+    cardEditError("");
+    let snapshot = null;
+    const candidate = cardCandidateMap.get(cardSelectedId);
+    if (candidate) {
+      try { snapshot = cardContextFor(candidate); } catch (_error) { snapshot = null; }
+    }
+    const edits = {
+      inferredBackground: $("cardEditBackground").value,
+      speechStyle: $("cardEditSpeech").value,
+      values: cardLines($("cardEditValues").value),
+      motivations: cardLines($("cardEditMotivations").value),
+      behaviorRules: cardLines($("cardEditRules").value),
+      fears: cardLines($("cardEditFears").value),
+      weaknesses: cardLines($("cardEditWeaknesses").value),
+      inferredTraits: cardLines($("cardEditTraits").value),
+      sampleLines: cardLines($("cardEditSamples").value)
+    };
+    const edited = cardFactory.applyUserEdits(card, edits, { snapshot, now: engine.now });
+    if (!edited.ok) { cardEditError(edited.errors.join(" ")); return; }
+    const saved = npcModule.save(edited.card);
+    if (!saved.ok) { cardEditError(saved.errors.join(" ")); return; }
+    engine.flush();
+    selectCard(saved.card.id, { force: true });
+    cardGenStatus(`Edits to ${saved.card.name}'s card saved.`);
+  }
+
+  function openCardsPanel() {
+    $("cardsOverlay").classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    if (!cardFactory) cardGenError("The character-card manager did not load.");
+    fillCardCandidates();
+    renderCardList();
+    const last = npcModule && npcModule.last();
+    if (last && npcModule.has(last.id)) {
+      selectCard(last.id, { force: true });
+    } else if (cardSelectedId && npcModule && npcModule.has(cardSelectedId)) {
+      selectCard(cardSelectedId, { force: true });
+    } else {
+      $("cardDetail").classList.add("hidden");
+      cardSelectedId = null;
+    }
+    cardGenError("");
+    cardGenStatus(currentCardCandidate()
+      ? "Choose Generate to let the loaded model interpret this NPC, or create a basic card from game facts."
+      : "No NPCs are available yet. Spawn or meet someone first.");
+    updateCardControls();
+  }
+
+  function closeCardsPanel() {
+    $("cardsOverlay").classList.add("hidden");
+    document.body.classList.remove("modal-open");
+  }
+
+  $("cardPanelButton").onclick = () => {
+    if (cardIsOpen()) closeCardsPanel();
+    else openCardsPanel();
+  };
+  $("cardsClose").onclick = closeCardsPanel;
+  $("cardRefresh").onclick = () => {
+    fillCardCandidates();
+    renderCardList();
+    cardGenError("");
+    cardGenStatus("NPC list refreshed.");
+    updateCardControls();
+  };
+  $("cardNpcSelect").onchange = () => {
+    const candidate = currentCardCandidate();
+    cardGenError("");
+    if (candidate && npcModule && npcModule.has(candidate.id)) {
+      selectCard(candidate.id, { force: true });
+      cardGenStatus(`Showing ${candidate.name}'s saved card.`);
+    } else {
+      cardSelectedId = null;
+      $("cardDetail").classList.add("hidden");
+      cardGenStatus(candidate ? `No card yet for ${candidate.name}. Generate one or create a basic card.` : "No NPC selected.");
+      updateCardControls();
+    }
+  };
+  $("cardGenerate").onclick = () => { generateCard(false); };
+  $("cardFallback").onclick = () => { generateCard(true); };
+  $("cardSave").onclick = saveCardEdits;
+  $("cardDelete").onclick = () => {
+    if (!npcModule || !cardSelectedId) return;
+    const card = npcModule.get(cardSelectedId);
+    if (!card) return;
+    if (!confirm(`Delete ${card.name}'s character card? The NPC and game save are not changed.`)) return;
+    const removed = npcModule.remove(cardSelectedId);
+    if (removed.ok) {
+      engine.flush();
+      cardSelectedId = null;
+      $("cardDetail").classList.add("hidden");
+      renderCardList();
+      cardGenStatus(`${removed.name}'s card was deleted.`);
+      updateCardControls();
+    }
+  };
+  $("cardExport").onclick = () => {
+    if (!npcModule || !cardSelectedId) return;
+    const text = npcModule.exportCard(cardSelectedId);
+    const card = npcModule.get(cardSelectedId);
+    if (!text || !card) return;
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `npc-card-${String(card.id).replace(/[^a-z0-9_-]+/gi, "_")}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    cardGenStatus(`${card.name}'s card exported.`);
+  };
+
+  window.addEventListener("npcai:chunk", (event) => {
+    if (!cardStreaming) return;
+    const detail = event.detail || {};
+    cardGenStatus(`Receiving card JSON… ${String(detail.text || "").length} characters.`);
+  });
+  for (const name of ["npcai:ready", "npcai:state", "npcai:error", "npcai:unloaded"]) {
+    window.addEventListener(name, () => {
+      if (cardIsOpen()) updateCardControls();
+      else updateCardCount();
+    });
+  }
+
+  // ---------- AI Conversation module UI (Phase 3) ----------
+  let convoSelectedId = null;
+  let convoBusy = false;
+  let convoLastExchange = null;
+  let convoLastRecalled = [];
+  let convoFallbackPerson = null;
+  let convoMemoryStreaming = false;
+  let convoMemoryChars = 0;
+
+  function convoIsOpen() {
+    const overlay = $("convoOverlay");
+    return !!overlay && !overlay.classList.contains("hidden");
+  }
+
+  function convoCards() {
+    return npcModule ? npcModule.list() : [];
+  }
+
+  function convoCard() {
+    return convoSelectedId && npcModule ? npcModule.get(convoSelectedId) : null;
+  }
+
+  function personForNpc(id) {
+    if (!id) return null;
+    return peopleHere().find((person) => person.id === id) || null;
+  }
+
+  function convoFallbackTarget() {
+    return convoFallbackPerson || (convoSelectedId ? personForNpc(convoSelectedId) : null);
+  }
+
+  function ensureCardForPerson(person) {
+    if (!person || !npcModule || !cardFactory) return null;
+    const existing = npcModule.get(person.id);
+    if (existing) return existing;
+    fillCardCandidates();
+    let candidate = cardCandidateMap.get(person.id);
+    if (!candidate) {
+      const loc = currentLocation();
+      candidate = {
+        id: person.id,
+        name: person.name,
+        role: person.title || person.role || "Wanderer",
+        place: loc ? loc.name : "",
+        source: person.kind === "town" ? "Greywatch" : "Temporary NPC",
+        character: person.character || null,
+        townNpc: person.kind === "town" && window.TownData && Array.isArray(TownData.npcs)
+          ? TownData.npcs.find((npc) => npc.id === person.id) || null
+          : null
+      };
+    }
+    try {
+      const snapshot = cardContextFor(candidate);
+      const built = cardFactory.createCard({ snapshot, existing: null, generation: { fallback: true }, now: engine.now });
+      if (!built.ok) return null;
+      const saved = npcModule.save(built.card);
+      engine.flush();
+      return saved.ok ? npcModule.get(saved.card.id) : null;
+    } catch (error) {
+      console.warn("[npc-ai] could not create a basic card for conversation", error);
+      return null;
+    }
+  }
+
+  function fallbackConvoToDialogue(reason) {
+    const person = convoFallbackTarget();
+    if (!person) return false;
+    closeConvoPanel();
+    openDialogue(person);
+    addChronicle({
+      when: engine.now.text,
+      type: "game:hint",
+      text: `AI conversation unavailable${reason ? `: ${reason}` : ""}. Using standard dialogue.`
+    });
+    return true;
+  }
+
+  async function conversePerson(person) {
+    if (!person) return;
+    if (!llmRuntime || !llmRuntime.isReady()) {
+      openDialogue(person);
+      return;
+    }
+    const card = ensureCardForPerson(person);
+    if (!card) {
+      openDialogue(person);
+      return;
+    }
+    convoFallbackPerson = person;
+    openConvoPanel(card.id, { person });
+  }
+
+  function npcRelationFor(id) {
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    const character = (state.named || {})[id] || (state.temp || {})[id] || null;
+    if (character && character.relation) return character.relation;
+    if (town && typeof town.npcProfile === "function") {
+      const profile = town.npcProfile(id);
+      if (profile && profile.relation) return profile.relation;
+    }
+    return { value: 0, type: "neutral" };
+  }
+
+  function npcLocationIdFor(id) {
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    const character = (state.named || {})[id] || (state.temp || {})[id] || null;
+    return character && character.locationId ? character.locationId : null;
+  }
+
+  function npcFactionsFor(id) {
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    const character = (state.named || {})[id] || (state.temp || {})[id] || null;
+    if (character && character.factions) {
+      const list = Array.isArray(character.factions.public) ? character.factions.public : [];
+      return list.map((entry) => ({ key: entry.key || entry.id || "", label: entry.label || entry.key || "" })).filter((entry) => entry.key);
+    }
+    if (town && typeof town.npcProfile === "function") {
+      const profile = town.npcProfile(id);
+      if (profile && Array.isArray(profile.factions)) {
+        return profile.factions.map((entry) => ({ key: entry.key || entry.id || "", label: entry.label || entry.key || "" })).filter((entry) => entry.key);
+      }
+    }
+    return [];
+  }
+
+  function npcSiteKeyFor(id) {
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    const character = (state.named || {})[id] || (state.temp || {})[id] || null;
+    if (character && character.siteKey) return character.siteKey;
+    if (town && typeof town.npcProfile === "function") {
+      const profile = town.npcProfile(id);
+      if (profile && profile.siteKey) return profile.siteKey;
+    }
+    return "";
+  }
+
+  function npcTownIdFor(id) {
+    if (town && typeof town.npcProfile === "function") {
+      const profile = town.npcProfile(id);
+      if (profile && profile.townId) return profile.townId;
+    }
+    return "";
+  }
+
+  function npcExists(id) {
+    const state = engine.state.modules.characters || { named: {}, temp: {} };
+    if ((state.named || {})[id] || (state.temp || {})[id]) return true;
+    return !!(town && typeof town.npcProfile === "function" && town.npcProfile(id));
+  }
+
+  // The model never writes state. This derives one bounded social outcome from the
+  // player's own line and applies it through the existing engine events. Every successful
+  // exchange spends one point of the shared daily patience; ordinary friendly exchanges
+  // still move the relation slightly instead of doing nothing.
+  function applyConvoSocial(card, playerLine, npcReply, checked) {
+    if (!memoryFactory || !dialogue || !card || typeof memoryFactory.proposalFromRules !== "function") return null;
+    if (!npcExists(card.id)) {
+      return { delta: 0, cost: 0, kind: "absent", sentiment: 0, budget: null, blocked: "absent" };
+    }
+    const proposal = memoryFactory.proposalFromRules({
+      playerLine,
+      npcReply,
+      npcName: card.name,
+      playerName: playerName(),
+      now: engine.now
+    });
+    const kind = proposal.kind || "other";
+    const sentiment = proposal.opinion ? Math.round(Number(proposal.opinion.sentiment) || 0) : 0;
+    const budget = dialogue.socialStatus(card.id);
+    if (!budget.ok || budget.left <= 0) {
+      return { delta: 0, cost: 0, kind, sentiment, budget, blocked: "no_patience" };
+    }
+    const lower = `${playerLine || ""}`.toLowerCase();
+    const negativeCue = /\b(hate|idiot|fool|liar|thief|kill|hurt|threat|stupid|ugly|useless|shut up|get out|leave now)\b/.test(lower);
+    const positiveCue = /\b(thank|thanks|please|help|kind|friend|appreciate|welcome|glad|good|well|honest|trust|safe|warm|smile)\b/.test(lower);
+    let delta = kind === "threat" ? -3
+      : kind === "insult" || kind === "theft" ? -2
+        : kind === "help" ? 2
+          : kind === "promise" ? 1
+            : (negativeCue ? -1 : 1);
+    if (!negativeCue && positiveCue && delta === 1) delta = 1;
+    delta = Math.max(-3, Math.min(3, Math.round(delta)));
+    const consumed = dialogue.consumeSocial(card.id, 1, `AI conversation: ${kind}`);
+    if (!consumed.ok) {
+      return { delta: 0, cost: 0, kind, sentiment, budget: consumed, blocked: consumed.reason || "no_patience" };
+    }
+    const townId = npcTownIdFor(card.id);
+    if (delta) {
+      engine.fire({
+        type: "dialogue:relation",
+        data: { id: card.id, townId, delta, reason: "AI conversation" }
+      });
+    }
+    if (kind === "threat") {
+      engine.fire({
+        type: "mainCharacter:adjustReputation",
+        data: { amount: -2, reason: `threatened ${card.name} in conversation` }
+      });
+      const factionDeltas = npcFactionsFor(card.id).map((faction) => ({ key: faction.key, amount: -1 }));
+      const siteKey = npcSiteKeyFor(card.id);
+      if (factionDeltas.length || siteKey) {
+        engine.fire({
+          type: "dialogue:outcome",
+          data: {
+            npcId: card.id, npcName: card.name, topic: "ai_threat", delta,
+            factionDeltas, siteKey, locationDelta: siteKey ? -1 : 0
+          }
+        });
+      }
+    } else if (kind === "insult") {
+      engine.fire({
+        type: "mainCharacter:adjustReputation",
+        data: { amount: -1, reason: `insulted ${card.name} in conversation` }
+      });
+    }
+    engine.flush();
+    const social = {
+      delta, cost: 1, kind, sentiment,
+      budgetLeft: consumed.left,
+      budgetMax: consumed.max,
+      reason: proposal.event || ""
+    };
+    if (convoModule && typeof convoModule.social === "function") convoModule.social(social);
+    return { ...social, budget: consumed, blocked: "" };
+  }
+
+  function playerName() {
+    const player = engine.state.modules.mainCharacter && engine.state.modules.mainCharacter.character;
+    return player ? player.name : "";
+  }
+
+  function fillConvoCards() {
+    const select = $("convoCardSelect");
+    if (!select) return;
+    const previous = select.value || convoSelectedId;
+    const cards = convoCards();
+    select.innerHTML = "";
+    if (!cards.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Create a character card first";
+      select.append(option);
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    for (const card of cards) {
+      const option = document.createElement("option");
+      option.value = card.id;
+      option.textContent = `${card.name} — ${card.role.value || "unknown role"}`;
+      select.append(option);
+    }
+    select.value = cards.some((card) => card.id === previous) ? previous : cards[0].id;
+  }
+
+  function ensureConvoMemory(card) {
+    if (!memoryFactory || !npcModule || !card) return null;
+    let memory = npcModule.getMemory(card.id);
+    if (!memory) {
+      memory = memoryFactory.createRecord({
+        npcId: card.id,
+        npcName: card.name,
+        playerName: playerName(),
+        relation: npcRelationFor(card.id),
+        now: engine.now
+      });
+    } else {
+      memoryFactory.updateRelationship(memory, npcRelationFor(card.id), engine.now);
+      memoryFactory.updatePlayerName(memory, playerName());
+      memory.npc_name = card.name;
+    }
+    const saved = npcModule.saveMemory(memory);
+    engine.flush();
+    return saved.ok ? npcModule.getMemory(card.id) : memory;
+  }
+
+  function renderConvoChat() {
+    const chat = $("convoChat");
+    if (!chat) return;
+    chat.innerHTML = "";
+    const card = convoCard();
+    const history = convoModule ? convoModule.history() : [];
+    if (!history.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = "No conversation yet. Ask something, or start with a greeting.";
+      chat.append(empty);
+    } else {
+      for (const message of history) {
+        const bubble = document.createElement("div");
+        bubble.className = `msg ${message.role === "user" ? "player" : "npc"}`;
+        const who = document.createElement("span");
+        who.className = "who";
+        who.textContent = message.role === "user"
+          ? "You"
+          : `${card ? card.name : "NPC"}${message.meta && message.meta.emotion ? ` · ${message.meta.emotion}` : ""}`;
+        bubble.append(who, document.createTextNode(message.content));
+        chat.append(bubble);
+      }
+    }
+    if (convoBusy) {
+      const bubble = document.createElement("div");
+      bubble.className = "msg npc";
+      const who = document.createElement("span");
+      who.className = "who";
+      who.textContent = card ? card.name : "NPC";
+      bubble.append(who, document.createTextNode("…"));
+      chat.append(bubble);
+    }
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function convoMemoryItem(memory, text, meta) {
+    const li = document.createElement("li");
+    const strong = document.createElement("strong");
+    strong.textContent = text;
+    const small = document.createElement("small");
+    small.textContent = meta;
+    li.append(strong, small);
+    return li;
+  }
+
+  function renderConvoMemory() {
+    const list = $("convoMemoryList");
+    if (!list) return;
+    list.innerHTML = "";
+    const card = convoCard();
+    const memory = card && npcModule ? npcModule.getMemory(card.id) : null;
+    if (!card) {
+      $("convoMemorySummary").textContent = "No card selected.";
+      return;
+    }
+    if (!memory) {
+      $("convoMemorySummary").textContent = `${card.name} has no memory record yet. Starting a conversation creates one.`;
+      const li = document.createElement("li");
+      li.className = "muted small";
+      li.textContent = "No lasting memories.";
+      list.append(li);
+      return;
+    }
+    const open = memory.commitments.filter((entry) => entry.status === "open").length;
+    const mood = memory.emotional_state && memory.emotional_state.mood ? memory.emotional_state.mood : "neutral";
+    const stale = memory.summarySource === "llm" && memory.summaryStale ? " · summary stale" : "";
+    $("convoMemorySummary").textContent = `Memory: ${memory.episodic_memories.length} event${memory.episodic_memories.length === 1 ? "" : "s"} · ${memory.knowledge.length} fact${memory.knowledge.length === 1 ? "" : "s"} · ${open} open commitment${open === 1 ? "" : "s"} · mood ${mood} · regards the player as ${memory.player_relationship.band} (${memory.player_relationship.value})${stale}.`;
+    const episodes = memory.episodic_memories.slice().sort((a, b) => b.timestamp - a.timestamp).slice(0, 6);
+    if (memory.summary) {
+      list.append(convoMemoryItem(
+        memory,
+        memory.summary,
+        `summary · ${memory.summarySource}${memory.summaryModel ? ` · ${memory.summaryModel}` : ""}${memory.summaryStale ? " · stale" : ""}`
+      ));
+    }
+    if (!episodes.length) {
+      const li = document.createElement("li");
+      li.className = "muted small";
+      li.textContent = "No lasting memories yet.";
+      list.append(li);
+    } else {
+      for (const entry of episodes) {
+        list.append(convoMemoryItem(
+          memory,
+          entry.event,
+          `${entry.kind} · importance ${entry.importance} · ${entry.source}${entry.at ? ` · ${entry.at}` : ""}${entry.tags.length ? ` · ${entry.tags.join(", ")}` : ""}`
+        ));
+      }
+    }
+    for (const entry of memory.knowledge.slice(-3)) {
+      list.append(convoMemoryItem(memory, entry.fact, `knowledge · ${entry.source} · confidence ${entry.confidence}`));
+    }
+    for (const entry of memory.commitments.filter((item) => item.status === "open").slice(-3)) {
+      list.append(convoMemoryItem(memory, entry.text, `open ${entry.type} · importance ${entry.importance}`));
+    }
+  }
+
+  function renderConvoRecalled() {
+    const node = $("convoRecalled");
+    if (!node) return;
+    node.textContent = convoLastRecalled.length
+      ? `Recalled for the last message: ${convoLastRecalled.join(" · ")}`
+      : "";
+  }
+
+  function renderConvoSocial() {
+    const node = $("convoSocial");
+    if (!node) return;
+    const card = convoCard();
+    if (!card || !dialogue || typeof dialogue.socialStatus !== "function") {
+      node.textContent = "";
+      return;
+    }
+    const budget = dialogue.socialStatus(card.id);
+    const status = convoModule && typeof convoModule.status === "function" ? convoModule.status() : null;
+    const last = status && status.lastSocial ? status.lastSocial : null;
+    const lastText = last && last.delta
+      ? ` Last exchange: ${last.delta > 0 ? "+" : ""}${last.delta} relation.`
+      : (last && last.cost ? " Last exchange: no relationship change." : "");
+    node.textContent = `Daily social patience ${budget.left}/${budget.max} today.${lastText}`;
+    node.classList.toggle("low", budget.left <= 2);
+  }
+
+  function updateConvoControls() {
+    const card = convoCard();
+    const ready = !!(llmRuntime && llmRuntime.isReady());
+    const aiBusy = !!(llmRuntime && llmRuntime.status().busy);
+    $("convoAsk").disabled = !card || !ready || convoBusy || aiBusy;
+    $("convoAsk").title = ready
+      ? (llmIsApi() ? "Generate a reply through the configured API." : "Generate a local in-character reply.")
+      : (llmIsApi() ? "Connect the API provider in the AI panel first." : "Load a local model in the AI panel first.");
+    $("convoSub").textContent = llmIsApi()
+      ? "API dialogue. Cards and memory context are sent to the configured server."
+      : "On-device dialogue. Cards stay authoritative; memories belong to this NPC alone.";
+    const warning = $("convoProviderWarning");
+    if (warning) {
+      warning.classList.toggle("hidden", !llmIsApi());
+      warning.textContent = llmIsApi()
+        ? "API mode: prompts, card facts and retrieved memories will be sent to the configured server."
+        : "";
+    }
+    $("convoRemember").disabled = !card || convoBusy || !convoLastExchange;
+    $("convoStop").disabled = !convoBusy;
+    $("convoNew").disabled = convoBusy;
+    $("convoBase").disabled = !card || convoBusy || !convoFallbackTarget();
+    $("convoSummarize").disabled = !card || convoBusy;
+    $("convoSummarizePlain").disabled = !card || convoBusy;
+    $("convoCardSelect").disabled = !convoCards().length || convoBusy;
+    renderConvoSocial();
+  }
+
+  function startConvoForCard(cardId) {
+    if (!convoModule || !npcModule || !memoryFactory) return;
+    const card = npcModule.get(cardId);
+    if (!card) return;
+    convoSelectedId = cardId;
+    if (!convoFallbackPerson || convoFallbackPerson.id !== cardId) convoFallbackPerson = personForNpc(cardId);
+    const active = convoModule.active();
+    if (!active || active.npcId !== cardId) {
+      convoModule.start({ npcId: cardId, npcName: card.name, cardId }, 0);
+      engine.flush();
+      convoLastExchange = null;
+      convoLastRecalled = [];
+      $("convoStatus").textContent = "Conversation started.";
+      $("convoError").hidden = true;
+    } else {
+      $("convoStatus").textContent = "Conversation resumed.";
+      $("convoError").hidden = true;
+    }
+    if (cardCandidateMap.has(cardId)) cardSelectedId = cardId;
+    fillConvoCards();
+    $("convoCardSelect").value = cardId;
+    ensureConvoMemory(card);
+    renderConvoChat();
+    renderConvoMemory();
+    renderConvoRecalled();
+    updateConvoControls();
+  }
+
+  function openConvoPanel(cardId, options = {}) {
+    $("convoOverlay").classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    convoFallbackPerson = options.person || (cardId ? personForNpc(cardId) : null);
+    fillConvoCards();
+    const active = convoModule ? convoModule.active() : null;
+    const preferred = cardId || (active && active.npcId) || convoSelectedId || (npcModule && npcModule.last() ? npcModule.last().id : null);
+    if (preferred && npcModule && npcModule.has(preferred)) {
+      startConvoForCard(preferred);
+    } else {
+      if (active && convoModule) {
+        convoModule.close(0, "card_missing");
+        engine.flush();
+      }
+      convoSelectedId = null;
+      $("convoCardSelect").disabled = true;
+      $("convoMemorySummary").textContent = "Create a character card in the Cards panel first.";
+      renderConvoChat();
+      renderConvoMemory();
+      updateConvoControls();
+    }
+    $("convoError").hidden = true;
+  }
+
+  function closeConvoPanel() {
+    $("convoOverlay").classList.add("hidden");
+    document.body.classList.remove("modal-open");
+  }
+
+  function resetConvo() {
+    if (!convoSelectedId) return;
+    const card = convoCard();
+    if (!card) return;
+    if (convoBusy && llmRuntime) llmRuntime.cancel();
+    convoModule.close(0, "new");
+    engine.flush();
+    startConvoForCard(card.id);
+    $("convoStatus").textContent = "New conversation.";
+  }
+
+  function convoContextForMemory(card, memory, line) {
+    if (!memory) return [];
+    return memoryFactory.contextLines(memory, line, {
+      limit: 6,
+      nowTick: engine.now.tick
+    });
+  }
+
+  async function generateConvoReply(card, line, memory) {
+    const status = llmRuntime.status();
+    const activeModel = status.model || { capability: "standard" };
+    const profile = capabilityFactory
+      ? capabilityFactory.forModel(activeModel)
+      : { key: "standard", maxHistory: 8, maxMemories: 6, maxTokens: 300, structured: false, maxDialogueChars: 1400 };
+    const context = contextFactory
+      ? contextFactory.buildContext({
+          card,
+          memory,
+          history: convoModule.history(),
+          query: line,
+          model: activeModel,
+          capability: profile.key,
+          nowTick: engine.now.tick
+        })
+      : {
+          capability: profile,
+          messages: cardFactory.voiceMessages(card, convoModule.history(), {
+            limit: profile.maxHistory,
+            memories: convoContextForMemory(card, memory, line)
+          }),
+          retrieved: memoryFactory.retrieve(memory, line, { limit: profile.maxMemories, nowTick: engine.now.tick }),
+          maxTokens: profile.maxTokens,
+          structured: false,
+          evidence: {}
+        };
+    let result = await llmRuntime.generate({
+      messages: context.messages,
+      max_tokens: context.maxTokens,
+      temperature: profile.key === "advanced" ? 0.82 : 0.72
+    });
+    let checked = null;
+    if (result.ok) {
+      checked = responseValidator
+        ? responseValidator.parse(result.text, context)
+        : { ok: true, dialogue: result.text, emotion: "neutral", intensity: 0, claims: [], memoryProposals: [], actionProposals: [], structured: false, warnings: [] };
+    }
+    if (result.ok && checked && !checked.ok) {
+      const corrected = context.messages.slice();
+      corrected[0] = {
+        role: "system",
+        content: `${context.messages[0].content}\n\nCORRECTION FOR THIS REPLY: Your previous draft offered work, a quest, a reward or an item, or failed validation. You do not know of any such opportunity. Reply again, in character, without inventing or offering one.`
+      };
+      const retry = await llmRuntime.generate({
+        messages: corrected,
+        max_tokens: context.maxTokens,
+        temperature: profile.key === "advanced" ? 0.78 : 0.7
+      });
+      if (retry.ok) {
+        const rechecked = responseValidator
+          ? responseValidator.parse(retry.text, context)
+          : { ok: true, dialogue: retry.text, emotion: "neutral", intensity: 0, claims: [], memoryProposals: [], actionProposals: [], structured: false, warnings: [] };
+        if (rechecked.ok) {
+          result = retry;
+          checked = rechecked;
+        }
+      }
+    }
+    return { result, checked, recalled: context.retrieved || [], context, profile };
+  }
+
+  async function rememberExchange() {
+    const exchange = convoLastExchange;
+    const card = convoCard();
+    if (!exchange || !card || !memoryFactory || !npcModule) return;
+    const memory = npcModule.getMemory(card.id) || ensureConvoMemory(card);
+    if (!memory) return;
+    convoBusy = true;
+    convoMemoryStreaming = true;
+    convoMemoryChars = 0;
+    $("convoError").hidden = true;
+    $("convoStatus").textContent = "Extracting one memory... 0 characters received.";
+    updateConvoControls();
+    try {
+      let proposal = null;
+      if (llmRuntime && llmRuntime.isReady()) {
+        try {
+          const prompt = memoryFactory.buildProposalPrompt({
+            card,
+            memory,
+            playerLine: exchange.playerLine,
+            npcReply: exchange.npcReply
+          });
+          const formats = [prompt.responseFormat, { type: "json_object" }, undefined];
+          let result = null;
+          for (let attempt = 0; attempt < formats.length; attempt += 1) {
+            const request = { messages: prompt.messages, max_tokens: 360, temperature: 0.3 };
+            if (formats[attempt]) request.response_format = formats[attempt];
+            result = await llmRuntime.generate(request);
+            if (result.ok) break;
+            if (result.cancelled) throw new Error("Memory extraction was stopped.");
+            const message = result.error && result.error.message ? result.error.message : "";
+            if (attempt < formats.length - 1 && /grammar|schema|json|response.?format/i.test(message)) continue;
+            throw new Error(message || "The local model failed to extract a memory.");
+          }
+          if (result && result.ok) {
+            const parsed = memoryFactory.parseProposal(result.text);
+            if (parsed.ok) proposal = parsed.proposal;
+          }
+        } catch (error) {
+          console.warn("[npc-memory] model proposal failed; using the deterministic classifier", error);
+        }
+      }
+      const deterministic = memoryFactory.proposalFromRules({
+        playerLine: exchange.playerLine,
+        npcReply: exchange.npcReply,
+        npcName: card.name,
+        playerName: playerName(),
+        now: engine.now
+      });
+      if (!proposal || (!proposal.remember && deterministic.remember && deterministic.importance >= 4)) {
+        proposal = deterministic;
+      }
+      if (!proposal || !proposal.remember) {
+        $("convoStatus").textContent = "Nothing specific worth storing from that exchange.";
+        return;
+      }
+      const applied = memoryFactory.applyProposal(memory, proposal, {
+        now: engine.now,
+        playerName: playerName(),
+        npcName: card.name,
+        relation: npcRelationFor(card.id),
+        locationId: npcLocationIdFor(card.id)
+      });
+      if (!applied.added) {
+        $("convoStatus").textContent = applied.reason === "duplicate" ? "That memory is already stored." : "Nothing new was added.";
+        return;
+      }
+      const saved = npcModule.saveMemory(applied.memory);
+      if (!saved.ok) throw new Error(saved.errors.join(" "));
+      convoModule.noteMemory(applied.episodeId);
+      engine.flush();
+      convoLastExchange = null;
+      $("convoStatus").textContent = `Remembered (${applied.episode.kind}, importance ${applied.episode.importance}).`;
+      renderConvoMemory();
+      updateConvoControls();
+    } catch (error) {
+      $("convoError").textContent = error.message || String(error);
+      $("convoError").hidden = false;
+      $("convoStatus").textContent = "No memory was stored.";
+    } finally {
+      convoMemoryStreaming = false;
+      convoBusy = false;
+      renderConvoChat();
+      updateConvoControls();
+    }
+  }
+
+  async function askConvo() {
+    if (convoBusy || !convoSelectedId || !convoModule || !cardFactory || !memoryFactory) return;
+    if (!llmRuntime || !llmRuntime.isReady()) {
+      const message = llmIsApi()
+        ? "Connect the API provider in the AI panel first."
+        : "Load a local model in the AI panel first.";
+      if (convoFallbackTarget()) {
+        fallbackConvoToDialogue(message);
+        return;
+      }
+      $("convoError").textContent = message;
+      $("convoError").hidden = false;
+      return;
+    }
+    const card = convoCard();
+    const input = $("convoInput");
+    const line = input.value.trim();
+    if (!card || !line) return;
+    const memory = ensureConvoMemory(card);
+    if (!memory) return;
+    $("convoError").hidden = true;
+    convoModule.add({ role: "user", content: line });
+    engine.flush();
+    input.value = "";
+    convoBusy = true;
+    convoLastRecalled = [];
+    $("convoStatus").textContent = llmIsApi() ? "Generating through the configured API..." : "Generating locally...";
+    renderConvoChat();
+    renderConvoRecalled();
+    updateConvoControls();
+    try {
+      const { result, checked, recalled, profile } = await generateConvoReply(card, line, memory);
+      convoLastRecalled = recalled.map((entry) => entry.text).slice(0, 3);
+      let replyText = "";
+      if (!result.ok) {
+        if (!result.cancelled) throw new Error(result.error ? result.error.message : "The model failed to answer.");
+        replyText = "[response stopped]";
+        convoModule.add({ role: "assistant", content: replyText, meta: { stopped: true } });
+      } else if (checked && !checked.ok) {
+        replyText = "*They pause, then give a small shake of the head.* \"I can't speak to that. Ask someone whose business it is.\"";
+        convoModule.add({ role: "assistant", content: replyText, meta: { blocked: true } });
+        $("convoError").textContent = "A model draft was blocked because it offered work or a reward the card does not support.";
+        $("convoError").hidden = false;
+      } else {
+        replyText = checked.dialogue || "...";
+        convoModule.add({
+          role: "assistant",
+          content: replyText,
+          meta: {
+            emotion: checked.emotion || "neutral",
+            intensity: checked.intensity || 0,
+            structured: checked.structured,
+            claims: checked.verifiedClaims.map((claim) => ({ claim: claim.claim, evidence: claim.evidence })),
+            unverifiedClaims: checked.unverifiedClaims.length,
+            memoryProposals: checked.memoryProposals.length,
+            actionProposals: checked.actionProposals
+          }
+        });
+      }
+      engine.flush();
+      const social = checked && checked.ok ? applyConvoSocial(card, line, replyText, checked) : null;
+      const socialNote = social
+        ? (social.blocked === "absent"
+          ? " No live relation changed because that NPC is not present."
+          : social.blocked === "no_patience"
+            ? " No patience left for a meaningful exchange today."
+            : (social.delta
+              ? ` ${card.name} ${social.delta > 0 ? "warms to" : "cools toward"} you (${social.delta > 0 ? "+" : ""}${social.delta} relation).`
+              : (social.cost ? " Patience spent; no relationship change." : ""))
+              + (social.kind === "threat" ? " Reputation and local standing suffer." : social.kind === "insult" ? " Reputation suffers." : ""))
+        : "";
+      const latest = npcModule.getMemory(card.id) || memory;
+      memoryFactory.updateRelationship(latest, npcRelationFor(card.id), engine.now);
+      memoryFactory.updatePlayerName(latest, playerName());
+      if (checked && checked.ok && checked.emotion) {
+        memoryFactory.setEmotion(latest, {
+          mood: checked.emotion,
+          intensity: checked.intensity,
+          cause: checked.cause || (checked.structured ? "Recent conversation." : "")
+        }, engine.now);
+      }
+      npcModule.saveMemory(latest);
+      engine.flush();
+      convoLastExchange = { playerLine: line, npcReply: replyText, at: engine.now.text, tick: engine.now.tick };
+      const deterministic = memoryFactory.proposalFromRules({
+        playerLine: line,
+        npcReply: replyText,
+        npcName: card.name,
+        playerName: playerName(),
+        now: engine.now
+      });
+      let remembered = false;
+      if (deterministic.remember && deterministic.importance >= 6) {
+        const applied = memoryFactory.applyProposal(latest, deterministic, {
+          now: engine.now,
+          playerName: playerName(),
+          npcName: card.name,
+          relation: npcRelationFor(card.id),
+          locationId: npcLocationIdFor(card.id)
+        });
+        if (applied.added) {
+          npcModule.saveMemory(applied.memory);
+          convoModule.noteMemory(applied.episodeId);
+          engine.flush();
+          convoLastExchange = null;
+          remembered = true;
+          $("convoStatus").textContent = `Remembered automatically (${applied.episode.kind}, importance ${applied.episode.importance}).${socialNote}`;
+        }
+      }
+      if (!remembered && checked && checked.ok && checked.memoryProposals.length) {
+        const proposal = checked.memoryProposals.find((entry) => entry.importance >= 6);
+        if (proposal) {
+          const applied = memoryFactory.applyProposal(latest, proposal, {
+            now: engine.now,
+            playerName: playerName(),
+            npcName: card.name,
+            relation: npcRelationFor(card.id),
+            locationId: npcLocationIdFor(card.id)
+          });
+          if (applied.added) {
+            npcModule.saveMemory(applied.memory);
+            convoModule.noteMemory(applied.episodeId);
+            engine.flush();
+            convoLastExchange = null;
+            remembered = true;
+            $("convoStatus").textContent = `Remembered from structured output (${applied.episode.kind}, importance ${applied.episode.importance}).${socialNote}`;
+          }
+        }
+      }
+      if (!remembered) {
+        const warnings = checked && checked.warnings && checked.warnings.length
+          ? ` \u00b7 ${checked.warnings.length} validator note${checked.warnings.length === 1 ? "" : "s"}` : "";
+        $("convoStatus").textContent = `Recalled ${recalled.length} memor${recalled.length === 1 ? "y" : "ies"} \u00b7 ${checked && checked.emotion ? checked.emotion : "neutral"} (${profile.label})${warnings}.${socialNote} Use Remember last exchange to store this.`;
+      }
+      renderConvoChat();
+      renderConvoMemory();
+      renderConvoRecalled();
+      renderConvoSocial();
+    } catch (error) {
+      if (convoFallbackTarget()) {
+        fallbackConvoToDialogue(error.message || String(error));
+      } else {
+        $("convoError").textContent = error.message || String(error);
+        $("convoError").hidden = false;
+        $("convoStatus").textContent = "The reply failed; the deterministic dialogue path is unchanged.";
+      }
+    } finally {
+      convoBusy = false;
+      renderConvoChat();
+      updateConvoControls();
+    }
+  }
+
+  async function summarizeConvoMemory(useModel) {
+    const card = convoCard();
+    if (!card || !memoryFactory || !npcModule || convoBusy) return;
+    const memory = npcModule.getMemory(card.id) || ensureConvoMemory(card);
+    if (!memory) return;
+    convoBusy = true;
+    $("convoError").hidden = true;
+    $("convoStatus").textContent = useModel ? "Summarizing memory with the active model…" : "Rebuilding the deterministic summary…";
+    updateConvoControls();
+    try {
+      if (useModel) {
+        if (!llmRuntime || !llmRuntime.isReady()) throw new Error("Connect a provider first.");
+        const status = llmRuntime.status();
+        const profile = capabilityFactory ? capabilityFactory.forModel(status.model || {}) : { summaryMaxTokens: 320 };
+        const prompt = memoryFactory.buildSummaryPrompt(memory, { maxTokens: profile.summaryMaxTokens });
+        const result = await llmRuntime.generate({
+          messages: prompt.messages,
+          max_tokens: profile.summaryMaxTokens,
+          temperature: 0.32
+        });
+        if (!result.ok) throw new Error(result.error ? result.error.message : "The model failed to summarize.");
+        const guard = cardFactory && typeof cardFactory.validateVoiceReply === "function"
+          ? cardFactory.validateVoiceReply(result.text) : { ok: true, text: result.text };
+        if (!guard.ok) throw new Error("The model summary contained an unsupported offer and was rejected.");
+        memoryFactory.applyModelSummary(memory, guard.text || result.text, {
+          model: status.model ? status.model.label : "AI",
+          now: engine.now
+        });
+      } else {
+        memoryFactory.refreshSummary(memory, { force: true });
+        memory.summarySource = "deterministic";
+      }
+      const saved = npcModule.saveMemory(memory);
+      if (!saved.ok) throw new Error(saved.errors.join(" "));
+      engine.flush();
+      $("convoStatus").textContent = useModel ? "Memory summary rewritten by the model." : "Deterministic summary rebuilt.";
+      renderConvoMemory();
+    } catch (error) {
+      $("convoError").textContent = error.message || String(error);
+      $("convoError").hidden = false;
+      $("convoStatus").textContent = "The summary was not changed.";
+    } finally {
+      convoBusy = false;
+      updateConvoControls();
+    }
+  }
+
+  $("convoPanelButton").onclick = () => {
+    if (convoIsOpen()) closeConvoPanel();
+    else openConvoPanel();
+  };
+  $("convoClose").onclick = closeConvoPanel;
+  $("cardConverse").onclick = () => {
+    if (!cardSelectedId) return;
+    const id = cardSelectedId;
+    closeCardsPanel();
+    openConvoPanel(id);
+  };
+  $("convoCardSelect").onchange = () => {
+    const id = $("convoCardSelect").value;
+    if (id) startConvoForCard(id);
+  };
+  $("convoNew").onclick = resetConvo;
+  $("convoBase").onclick = () => {
+    if (!fallbackConvoToDialogue("requested")) {
+      $("convoError").textContent = "That NPC is not present here; standard dialogue needs them in the current scene.";
+      $("convoError").hidden = false;
+    }
+  };
+  $("convoAsk").onclick = askConvo;
+  $("convoRemember").onclick = rememberExchange;
+  $("convoSummarize").onclick = () => summarizeConvoMemory(true);
+  $("convoSummarizePlain").onclick = () => summarizeConvoMemory(false);
+  $("convoStop").onclick = () => { if (llmRuntime) llmRuntime.cancel(); };
+  $("convoInput").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      askConvo();
+    }
+  });
+  window.addEventListener("npcai:chunk", (event) => {
+    if (!convoMemoryStreaming) return;
+    const detail = event.detail || {};
+    convoMemoryChars += String(detail.delta || "").length;
+    $("convoStatus").textContent = `Extracting one memory... ${convoMemoryChars} characters received.`;
+  });
+  window.addEventListener("npcai:ready", () => { if (convoIsOpen()) updateConvoControls(); });
+  window.addEventListener("npcai:state", () => { if (convoIsOpen()) updateConvoControls(); });
+  for (const name of ["npc:memorySaved", "npc:memoryRemoved"]) {
+    engine.on(`event:${name}`, () => {
+      if (convoIsOpen()) {
+        renderConvoMemory();
+        updateConvoControls();
+      }
+    });
+  }
+  engine.on("event:character:tempCleared", (event) => {
+    const ids = (event && event.data && event.data.ids) || [];
+    if (!convoSelectedId || !ids.includes(convoSelectedId)) return;
+    if (convoModule) convoModule.close(0, "temporary_left");
+    convoSelectedId = null;
+    convoFallbackPerson = null;
+    convoLastExchange = null;
+    convoLastRecalled = [];
+    if (convoIsOpen()) closeConvoPanel();
+    engine.flush();
+    renderConvoChat();
+    updateConvoControls();
+  });
+
   // ---------- boot ----------
   rebuildChronicle();
   setScreen(false);
+  fillLlmModels();
+  refreshCustomModels();
+  fillApiFields();
+  renderLlm();
+  renderModelFolderState();
+  fillCardCandidates();
+  renderCardList();
+  updateCardControls();
+  fillConvoCards();
+  updateConvoControls();
 })();
 </script>
 </body>
