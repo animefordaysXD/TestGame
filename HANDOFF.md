@@ -18,7 +18,45 @@ user-selected local models or OpenAI-compatible API endpoints. A separate `war/`
 deterministic squad battles with an ASCII command page (`war.html`); it is not registered in
 the main game.
 
-**Latest pass (Dec 2026):** Phase 5 advanced NPC intelligence. Added `basic`/`standard`/
+**Latest pass (Dec 2026):** Travel popup and full 2D world map. Travel no longer renders in
+the scene: a modal opens from any **Travel** button or the new **World map** button, shows
+the 2D ASCII world map, route list, progress, stage text and event choices, cannot be closed
+while the party is moving, and stays open on arrival so another road can be chosen. The map
+is generated from the authored routes in `map/data.js` with coordinates for all 22 sites in
+`map/ascii.js`, so it cannot drift from the travel graph; biome texture is decorative only.
+The scene keeps a local interior drawing when one exists; the world map lives in the travel popup.
+Travel
+yields were slowed to 280 ms per 5-minute check so the progress bar is readable. Verified in
+the browser: World map opened from Reedwater Ford with 22 clickable sites and direct-road
+listing; clicking a connected token started a journey; the popup showed 44% progress,
+destination highlight, hidden Close and stage text; an event paused the journey and its
+choice resolved; arrival kept the popup open at Dustglass Waste. No console errors. Full
+suite: 63 Node test files pass, including the expanded ASCII-map test. The same pass also
+removed the persistent multi-column layout: the main screen is now the scene column only,
+with top-bar **Character**, **Journal**, **Chronicle** and **Menu** buttons opening drawers
+or a menu popup. Character sheet, journal/company/roads/party/ledger and chronicle are no
+longer always on screen. Browser QA confirmed each button opens its drawer, switching closes
+the previous one, backdrop/Escape closes, the menu hides when a tool opens, and no console
+errors appeared.
+
+**Previous pass (Dec 2026):** Tactical battle and first-hour UX. Battle v0.2 adds a
+pre-battle formation/reach preview, companion orders (focus fire, strike now, defend the
+player, protect an ally, hold position), battle items, retreat and surrender, enemy morale
+yields, role/archetype/mob default weapons, and weapon-skill accuracy/damage. Party
+companions without a weapon match carry a club, and unarmed/dagger/club/natural weapons
+reach the front rank at distance 2. The tactical AI follows orders first, then personality
+(cautious/aggressive/compassionate) before default target selection. The Companions panel
+now lists battle party, town allies and tamed beasts with explicit roles, and recruitment
+labels/reasons explain which system the NPC joins. Actions show current→projected costs,
+why they are unavailable, and ask for confirmation when health is at risk. The tutorial is
+now nine first-hour steps (create, arrive, act, tavern, talk, quest, danger, companion,
+battle) with a visible **First steps** panel. Browser QA confirmed travel progress renders
+mid-journey (33%, stage text), dialogue patience/cost chips, the pre-battle reach matrix,
+orders persisting on a companion, bandage use consuming stock and healing, and retreat
+ending the battle as **Withdrawn** without a defeat. Full suite: 63 Node test files pass,
+including `battle-tactics.test.cjs`.
+
+**Previous pass (Dec 2026):** Phase 5 advanced NPC intelligence. Added `basic`/`standard`/
 `advanced` model capability profiles: stronger models get richer context, longer token
 budgets and optional structured JSON, while small models stay short/plain. Added a context
 builder that sends only card facts, retrieved memories, recent history and an evidence index
@@ -1003,10 +1041,18 @@ UI Import save file
   scale it, but no rule levels characters up or derives stats from level.
 - NPC relations and behavior are stored. Dialogue and crime read relation bands; behavior
   axes influence defeat intent (cruel/merciful) but no full social AI reads them yet.
-- Combat is one-on-one but no longer player-first: DEX/initiative orders turns, ambushes can
-  give the enemy round 1, called shots and body-part health apply, and the enemy scores
-  targets from its profile. There is still no flee action, grid positioning or multi-enemy
-  encounter.
+- Combat is one-on-one in the legacy duel and five-per-side in tactical battles. Neither
+  uses a grid: tactical positioning is front/back rows only, and there are no mounts or
+  per-action movement beyond changing row. Tactical battles can be retreated from; the
+  legacy duel has no flee action.
+- Companion orders spend the player's turn. Companions have no separate ability bar yet:
+  their actions are weapon attacks plus the ordered behaviour. Weapons come from role/mob
+  defaults or the snapshot, not from per-companion equipment management.
+- The tutorial checklist and the Journal objectives overlap in the opening: the Journal is
+  the story chain, the tutorial is the mechanics checklist. Both are stored and can be
+  ignored; neither gates play.
+- Enemy yield is a morale roll based on HP, nature and cautious/aggressive behaviour. It
+  resolves as `subdued`, so it does not count as a kill for the Journal or quests.
 - Equipment is main-character-only. Armor targets body parts and one weapon can be carried.
   NPC equipment is abstracted into loot profiles; NPCs do not simulate worn gear per part.
 - Rarity and type affect stats, labels and find filters. `equipment:add`/`remove` are used by

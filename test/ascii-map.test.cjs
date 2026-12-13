@@ -64,6 +64,30 @@ for (const point of ascii.points) {
   assert.ok(site, `${point.site} exists in map/data.js`);
 }
 
+// ----- full world map ------------------------------------------------------
+assert.ok(MapAsciiData.world, "map/ascii.js defines a world drawing");
+const world = map.worldAsciiMap();
+assert.ok(world, "the map module exposes the world ASCII map");
+assert.equal(world.region, "world");
+assert.equal(world.title, MapAsciiData.world.title);
+assert.ok(world.width >= 60 && world.height >= 20, "the world map is large enough for all regions");
+assert.equal(world.rows.length, world.height);
+for (const row of world.rows) assert.equal(row.length, world.width, "world rows are padded to one width");
+assert.equal(world.points.length, siteKeys.size, "every authored site appears on the world map");
+const worldGlyphs = new Set();
+for (const point of world.points) {
+  assert.ok(siteKeys.has(point.site), `${point.site} is a real site`);
+  assert.equal(point.present, true, `${point.site} is drawn`);
+  assert.ok(point.id, `${point.site} resolves to a location id`);
+  assert.ok(worldGlyphs.has(point.glyph) === false, `world glyph ${point.glyph} is unique`);
+  worldGlyphs.add(point.glyph);
+  assert.ok(world.rows.some((row) => row.includes(`[${point.glyph}]`)), `world grid contains [${point.glyph}] for ${point.site}`);
+}
+assert.ok(world.rows.some((row) => /[-|+]/.test(row)), "world map draws roads");
+const worldLegend = world.legend.map((entry) => entry.glyph).join("");
+assert.match(worldLegend, /@/, "world legend marks the player");
+assert.match(worldLegend, /\[ \]/, "world legend marks places");
+
 // ----- local site maps ------------------------------------------------------
 for (const site of ["greywatch_temple", "greywatch_docks", "wanderers_camp", "old_watchtower", "reedwater_ford", "salt_mine"]) {
   const local = map.siteAsciiMap(site);

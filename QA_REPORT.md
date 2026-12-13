@@ -530,3 +530,77 @@ slice.
 - Existing coverage confirms invalid model output, corrupted memory, legacy saves, duplicate
   records, long conversation history, worker failure and missing WebGPU behavior.
 - Full suite: 62 test files passing.
+
+
+## Tactical combat, companions and first-hour UX (2026-12-13)
+
+- Battle v0.2: pre-battle formation/reach preview; companion orders (focus, strike now,
+  defend, protect, hold); battle items; retreat; gated surrender; enemy morale yields;
+  role/archetype/mob default weapons; weapon-skill accuracy/damage. Unarmed, dagger, club
+  and natural weapons reach the front rank at distance 2, so no front-line fighter is
+  unable to attack.
+- Preview API returns cleaned fighters, distances, weapon reach and a reach matrix without
+  mutating battle state. The overlay shows it before Begin battle and during the fight.
+- Companions are now labelled by system: battle party (fights in tactical battles), town
+  ally (passive guard armor, stays behind) and tamed beast (active guard bonus only while
+  active). Recruitment buttons and disabled reasons say which one the player is choosing.
+- Actions show current to projected costs, a clear unavailable reason, and confirm when the
+  HP cost would leave the party badly wounded or incapacitated.
+- Tutorial is nine first-hour steps and has a visible **First steps** panel. The existing
+  five-step Journal story chain is unchanged.
+- New test: `test/battle-tactics.test.cjs` covers default weapons, preview reach, commands,
+  item use, retreat, surrender, enemy yield and weapon-skill damage. `test/tutorial.test.cjs`
+  now covers all nine steps.
+- Browser QA: travel progress updated mid-journey (33%, stage text); dialogue showed 5/5
+  patience and per-option cost chips; a temporary party battle opened the preview matrix;
+  Begin battle rendered Strike/Direct/Item/Other action groups; a focus order persisted on
+  Carter and was displayed; a bandage was consumed and healed; Retreat closed the battle as
+  **Withdrawn** with no defeat and no console errors. The test save was restored afterwards.
+- Full suite: 63 Node test files passing (`npm.cmd test`, exit 0).
+
+
+## Travel popup and 2D world map (2026-12-13)
+
+- Travel moved from the inline scene panel to a modal. It opens from any Travel button or
+  the scene's World map button; Close is disabled while the journey is moving; the popup
+  stays open on arrival so another road can be chosen.
+- Added `MapAsciiData.world` with coordinates and unique glyphs for all 22 authored sites.
+  `map.worldAsciiMap()` paints biome texture, derives every road from `MapData.world.routes`,
+  and places tokens; it cannot drift from the travel graph. The scene shows a local site
+  drawing when available; the world map lives in the travel popup.
+- The travel popup shows the map, current site, direct-road buttons, progress bar, stage text, event text and choices. Travel yields at 280 ms per 5-minute check so progress is
+  readable.
+- Expanded `test/ascii-map.test.cjs`: all 22 sites appear once, glyphs are unique, rows are
+  padded, every point resolves to a location id, every token is drawn, roads exist and the
+  legend marks the player/places.
+- Browser QA: World map opened from Reedwater Ford with 22 map points and two direct roads;
+  clicking Blackfen Marsh started the popup journey; clicking the Dustglass Waste token
+  showed 44% progress, 20/45 min, destination highlight, hidden Close and stage text; a road
+  event paused the journey and "Help them" resolved; arrival kept the popup open at Dustglass
+  Waste with new road choices. No console errors.
+- Full suite: 63 Node test files passing.
+
+
+## Focused single-column UI (2026-12-14)
+
+- The persistent character column, journal/company column and chronicle column are hidden
+  from the main screen. The game grid is now one column containing the scene and its
+  contextual panels/actions.
+- Top-bar navigation: **Character**, **Journal**, **Chronicle** and **Menu**. Character
+  opens the existing sheet (stats, survival, body, companions, inventory, items); Journal
+  opens the local site map, town quests/standing, quests, first steps, journal, roads,
+  known places, battle party and ledger;
+  Chronicle opens the event log. Each drawer has a Close button, a backdrop click closes it,
+  Escape closes it, and switching drawers replaces the open one.
+- Save, Export, Load, New game, Local AI, Cards, Converse AI and the Debug link moved into
+  the Menu popup. Menu items close the menu before their overlay/action opens.
+- Opening a story overlay (dialogue, trade, AI, cards, converse, event, incident, travel,
+  battle, duel, game over, jail) automatically closes an open drawer so it cannot cover the
+  overlay.
+- The scene now puts Actions directly under the scene/town text, before People, Threats and
+  Remains, so the main verb is visible without scrolling.
+- Browser QA: default page showed only the scene column plus top bar; Character showed the
+  stats sheet; Journal showed the local map, quests/journal/roads/party; backdrop closed the drawer;
+  Chronicle opened; Menu opened and Save closed it with a "Saved ..." status; Local AI
+  closed the Menu and opened the AI panel; Escape/backdrop close worked. No console errors.
+- Full suite: 63 Node test files passing.

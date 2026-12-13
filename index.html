@@ -190,6 +190,7 @@
   .action-card strong { color: #eadcc4; font-weight: 500; }
   .action-card p { color: var(--muted); font-size: .78rem; margin: 0; }
   .action-card .meta-line { color: var(--dim); font-size: .7rem; }
+  .action-card .meta-line.warn { color: #d8a84e; margin-top: 4px; }
   .action-card button { align-self: flex-start; }
 
   .enemy-panel { border: 1px solid #4a2525; background: rgba(67, 24, 24, .18); border-radius: 4px; padding: 10px 12px; margin-bottom: 14px; }
@@ -271,9 +272,13 @@
   .combat-log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 160px; overflow: auto; font-size: .8rem; color: var(--muted); }
   .combat-log li { padding: 4px 0; border-top: 1px solid var(--line-soft); }
 
-  .travel-panel { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; margin: 10px 0 16px; background: rgba(176, 138, 79, .05); }
   .travel-bar { height: 5px; background: #211a13; border-radius: 4px; overflow: hidden; margin: 8px 0; }
   .travel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6d4c22, #b08a4f); width: 0; }
+  .travel-modal { width: min(1040px, 100%); }
+  .travel-map-scroll { max-height: 46vh; overflow: auto; border: 1px solid var(--line-soft); border-radius: 4px; padding: 8px; background: rgba(0, 0, 0, .18); }
+  .travel-map-scroll .ascii-map { font-size: 10px; }
+  #travelRoadList button { font-size: .74rem; }
+  #travelProgress + .ascii-map-head { margin-top: 10px; }
 
   .town-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 4px 0 16px; background: rgba(176, 138, 79, .06); }
   .ascii-map-panel { border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 6px 0 16px; background: linear-gradient(180deg, rgba(176, 138, 79, .08), rgba(10, 9, 8, .55)); }
@@ -287,6 +292,7 @@
   .ascii-point:hover:not(:disabled) { color: #fff4dc; background: rgba(176, 138, 79, .28); }
   .ascii-point.current { color: #f5d999; background: rgba(176, 138, 79, .18); cursor: default; }
   .ascii-point.far { color: #7a6e5f; }
+  .ascii-point.destination { color: #f0b45a; background: rgba(176, 138, 79, .24); box-shadow: 0 0 0 1px rgba(176, 138, 79, .45) inset; }
   .ascii-point:disabled { cursor: default; opacity: .55; }
   .ascii-map-legend { margin: 8px 0 2px; color: var(--dim); font: .7rem/1.5 ui-monospace, "Consolas", monospace; }
   .ascii-map-legend b { color: var(--bronze); font-weight: 600; }
@@ -386,9 +392,26 @@
   .battle-side { display: flex; flex-direction: column; gap: 6px; }
   .battle-side .fighter { border: 1px solid var(--line-soft); border-radius: 5px; padding: 6px 8px; background: rgba(255,255,255,.03); }
   .battle-side .fighter.down { opacity: .45; text-decoration: line-through; }
+  .battle-side .fighter.yielded { opacity: .7; border-style: dashed; }
   .battle-side .fighter.active { border-color: #b08a4f; box-shadow: 0 0 0 1px rgba(176,138,79,.35) inset; }
   .battle-side .fighter small { display: block; color: var(--muted, #9b8b74); }
   .battle-vs { align-self: center; font: 600 1.1rem Georgia, serif; color: #b08a4f; }
+  .battle-preview { margin: 10px 0; }
+  .battle-preview table { width: 100%; border-collapse: collapse; font-size: .72rem; }
+  .battle-preview th, .battle-preview td { border-top: 1px solid var(--line-soft); padding: 3px 5px; text-align: center; color: var(--dim); }
+  .battle-preview th:first-child, .battle-preview td:first-child { text-align: left; color: var(--parchment); }
+  .battle-preview .reach { color: #7fb069; }
+  .battle-preview .no-reach { color: #b46a5a; }
+  .battle-preview .battle-hint { color: var(--dim); font-size: .7rem; margin: 4px 0 0; }
+  .battle-order-panel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .battle-order-panel select, .battle-order-panel button { font-size: .74rem; }
+  .battle-group-label { color: var(--dim); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; width: 100%; }
+  .tutorial-list { list-style: none; margin: 6px 0 0; padding: 0; }
+  .tutorial-list li { display: flex; gap: 6px; padding: 3px 0; color: var(--dim); font-size: .74rem; line-height: 1.35; }
+  .tutorial-list li.done { color: #7fb069; }
+  .tutorial-list li.current { color: var(--parchment); }
+  .tutorial-list li .mark { flex: 0 0 12px; color: inherit; }
+  .tutorial-list li small { display: block; color: var(--dim); font-size: .69rem; margin-top: 2px; }
   body.modal-open { overflow: hidden; }
   .story-modal { width: min(640px, 100%); border: 1px solid #5a4428; border-radius: 6px; background: radial-gradient(600px 220px at 50% -10%, rgba(176, 138, 79, .16), transparent), #14100c; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); padding: 18px; }
   .story-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px; }
@@ -403,6 +426,7 @@
   .dialogue-options button.danger { border-color: #61302e; color: #d9a0a0; }
   .dialogue-budget { margin: 0 0 8px; color: var(--muted); font-size: .78rem; letter-spacing: .02em; }
   .dialogue-budget.low { color: #d8a84e; }
+  .dialogue-cost { color: var(--dim); font-size: .68rem; font-weight: 400; }
   .dialogue-blocked { margin: 0 0 10px; padding: 7px 9px; border: 1px solid #3b2c1c; border-radius: 4px; background: rgba(255,255,255,.025); }
   .dialogue-blocked p { margin: 0 0 5px; color: #b9a582; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
   .dialogue-blocked ul { margin: 0; padding-left: 16px; }
@@ -900,8 +924,7 @@
   .action-card button { margin-top: 2px; }
 
   .enemy-panel { border-color: #5a2d2a; border-radius: 2px; background: rgba(67, 24, 24, .16); }
-  .travel-panel, .town-panel, .people-panel, .ascii-map-panel { border-radius: 2px; border-color: rgba(125, 97, 54, .38); }
-  .travel-panel { background: rgba(176, 138, 79, .05); }
+  .town-panel, .people-panel, .ascii-map-panel { border-radius: 2px; border-color: rgba(125, 97, 54, .38); }
   .town-panel { background: linear-gradient(180deg, rgba(176, 138, 79, .08), rgba(10, 9, 8, .4)); }
   .people-panel { background: rgba(0, 0, 0, .2); }
   .ascii-map-panel { background: linear-gradient(180deg, rgba(176, 138, 79, .09), rgba(9, 8, 7, .6)); }
@@ -1011,6 +1034,47 @@
     .creator-fields { grid-template-columns: 1fr; }
   }
 
+  /* ---------- focused main screen: side panels are drawers ---------- */
+  .game-grid { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
+  .character-panel, .side-panel, .log-panel { display: none; }
+  .drawer-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(5, 4, 3, .78); backdrop-filter: blur(3px); }
+  .panel.drawer-open {
+    display: block; position: fixed; z-index: 70; top: max(74px, 6vh); left: 50%;
+    transform: translateX(-50%); width: min(980px, calc(100vw - 28px));
+    max-height: calc(100vh - 96px); overflow: auto; padding: 18px 20px 22px;
+    background: linear-gradient(180deg, rgba(26, 21, 16, .99), rgba(16, 13, 10, .99));
+    border: 1px solid #5a4428; border-radius: 6px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  }
+  .character-panel.drawer-open { width: min(760px, calc(100vw - 28px)); }
+  .side-panel.drawer-open { width: min(980px, calc(100vw - 28px)); }
+  .log-panel.drawer-open { width: min(760px, calc(100vw - 28px)); }
+  .drawer-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--line-soft); padding-bottom: 10px; margin-bottom: 12px;
+    position: sticky; top: -18px; z-index: 2;
+    background: linear-gradient(180deg, #1a1510 70%, transparent);
+  }
+  .drawer-head h2 { margin: 0; font: 600 1.15rem Georgia, serif; color: #eadcc4; }
+  .drawer-close {
+    appearance: none; border: 1px solid var(--line); background: rgba(0, 0, 0, .25);
+    color: var(--muted); border-radius: 3px; padding: 5px 11px; font-size: .72rem;
+    letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+  }
+  .drawer-close:hover { color: #f0e3ca; border-color: var(--bronze-soft); }
+  .log-panel .log-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .menu-modal { width: min(560px, 100%); }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .menu-grid button, .menu-grid a {
+    display: flex; justify-content: center; align-items: center; gap: 6px; text-align: center;
+    font-size: .76rem; padding: 9px 10px; border: 1px solid var(--line); border-radius: 3px;
+    background: rgba(0, 0, 0, .25); color: var(--ink); text-decoration: none;
+  }
+  .menu-grid button:hover, .menu-grid a:hover { border-color: var(--bronze-soft); color: #f0e3ca; }
+  .menu-grid .danger { color: #c47d7d; }
+  @media (max-width: 760px) {
+    .panel.drawer-open { top: 70px; max-height: calc(100vh - 82px); }
+    .menu-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body class="landing">
@@ -1082,20 +1146,16 @@
       <span>Gold <strong id="hudGold">—</strong></span>
     </div>
     <div class="hud-actions">
-      <button id="aiPanelButton" class="hud-ai" title="Local AI engine status"><span class="ai-dot" id="aiDot" data-state="idle"></span> <span id="aiPanelLabel">Local AI</span></button>
-      <button id="cardPanelButton" class="hud-ai" title="NPC character cards">Cards <span class="count-pill" id="cardCount">0</span></button>
-      <button id="convoPanelButton" class="hud-ai" title="Card-aware AI conversation">Converse AI</button>
-      <button id="saveGame">Save</button>
-      <button id="exportGame">Export</button>
-      <button id="loadGame">Load</button>
-      <button id="newGame" class="danger">New game</button>
-      <a href="debug.html">Debug</a>
-      <span id="saveStatus" class="muted small" aria-live="polite"></span>
+      <button id="sheetButton" title="Character sheet">Character</button>
+      <button id="journalButton" title="Quests, journal and company">Journal</button>
+      <button id="chronicleButton" title="Event chronicle">Chronicle</button>
+      <button id="menuButton" class="primary" title="Save, load and tools">Menu</button>
     </div>
   </header>
 
   <main class="game-grid">
-    <aside class="panel character-panel">
+    <aside class="panel character-panel" id="characterPanel">
+      <div class="drawer-head"><h2>Character</h2><button type="button" class="drawer-close" data-close-drawer="character-panel">Close</button></div>
       <div class="portrait-slot">
         <img id="charPortrait" alt="Character portrait">
         <span class="portrait-frame" aria-hidden="true"></span>
@@ -1141,6 +1201,7 @@
 
       <div class="section-rule"><span>Companions</span></div>
       <ul class="companion-list" id="companionList"></ul>
+      <p class="muted small" id="companionHint"></p>
 
       <div class="section-rule"><span>Inventory</span></div>
       <p class="muted small" id="inventorySummary"></p>
@@ -1152,20 +1213,13 @@
     <section class="panel scene-panel">
       <div class="scene-head">
         <div><p id="sceneRegion">The road</p><h2 id="sceneName">The Greyreach</h2></div>
-        <button id="lookAround">Look around</button>
+        <div class="bar">
+          <button id="lookAround">Look around</button>
+          <button id="worldMap">World map</button>
+        </div>
       </div>
       <p class="scene-meta" id="sceneMeta"></p>
       <p class="scene-text" id="sceneText"></p>
-
-      <div id="asciiMapPanel" class="ascii-map-panel hidden">
-        <div class="ascii-map-head">
-          <h3 id="asciiMapTitle">Greywatch</h3>
-          <span id="asciiMapSub"></span>
-        </div>
-        <div class="ascii-map-scroll"><div id="asciiMap" class="ascii-map"></div></div>
-        <p class="ascii-map-legend" id="asciiMapLegend"></p>
-        <p class="muted small" id="asciiMapHint">Click a place to travel.</p>
-      </div>
 
       <div id="townPanel" class="town-panel hidden">
         <div class="town-head">
@@ -1175,11 +1229,10 @@
         <p id="townText"></p>
         <p class="muted small" id="townMessage"></p>
         <div class="bar" id="townServices"></div>
-        <h4>Quests</h4>
-        <ul class="quest-list" id="townQuests"></ul>
-        <div class="section-rule"><span>Standing</span></div>
-        <ul class="faction-list" id="factionList"></ul>
       </div>
+
+      <div class="section-rule"><span>Actions</span></div>
+      <div class="action-grid" id="actionList"></div>
 
       <div id="peoplePanel" class="people-panel hidden">
         <div class="people-head"><h3>People here</h3><span id="peopleCount"></span></div>
@@ -1197,25 +1250,35 @@
         <ul class="people-list" id="remainsList"></ul>
         <p class="muted small" id="remainsHint"></p>
       </div>
-
-      <div id="travelPanel" class="travel-panel hidden">
-        <div class="route-main"><strong id="travelLabel">Travel</strong><span id="travelNumbers"></span></div>
-        <div class="travel-bar"><i id="travelFill"></i></div>
-        <p class="muted small" id="travelText"></p>
-        <p class="small" id="travelStage"></p>
-        <div class="bar" id="travelOptions"></div>
-        <div class="bar"><button id="travelContinue">Continue</button><button id="travelCancel" class="danger">Turn back</button></div>
-      </div>
-
-      <div class="section-rule"><span>Actions</span></div>
-      <div class="action-grid" id="actionList"></div>
     </section>
 
-    <aside class="panel side-panel">
+    <aside class="panel side-panel" id="sidePanel">
+      <div class="drawer-head"><h2>Journal &amp; Company</h2><button type="button" class="drawer-close" data-close-drawer="side-panel">Close</button></div>
+      <div id="asciiMapPanel" class="ascii-map-panel hidden">
+        <div class="ascii-map-head">
+          <h3 id="asciiMapTitle">Greywatch</h3>
+          <span id="asciiMapSub"></span>
+        </div>
+        <div class="ascii-map-scroll"><div id="asciiMap" class="ascii-map"></div></div>
+        <p class="ascii-map-legend" id="asciiMapLegend"></p>
+        <p class="muted small" id="asciiMapHint">Click a place to travel.</p>
+      </div>
+      <div id="townJournalBlock" class="hidden">
+        <div class="section-rule"><span>Town quests</span></div>
+        <ul class="quest-list" id="townQuests"></ul>
+        <div class="section-rule"><span>Standing</span></div>
+        <ul class="faction-list" id="factionList"></ul>
+      </div>
       <div class="side-group">
 
       <div class="section-rule first"><span>Quests</span></div>
       <ul class="quest-list" id="questLog"></ul>
+
+      <div class="section-rule"><span>First steps</span></div>
+      <div id="tutorialPanel" class="tutorial-panel hidden">
+        <ol class="tutorial-list" id="tutorialList"></ol>
+        <p class="muted small" id="tutorialHint"></p>
+      </div>
 
       <div class="section-rule"><span>Journal</span></div>
       <ol class="journal" id="journal"></ol>
@@ -1228,7 +1291,7 @@
 
       <div class="section-rule"><span>Known places</span></div>
       <ul class="known-list" id="knownPlaces"></ul>
-      <div class="section-rule"><span>Party</span></div>
+      <div class="section-rule"><span>Battle party</span></div>
       <ul class="known-list" id="partyList"></ul>
       <p class="muted small" id="partyHint"></p>
       <div class="section-rule"><span>Ledger</span></div>
@@ -1237,14 +1300,36 @@
       </div>
     </aside>
 
-    <section class="panel log-panel">
+    <section class="panel log-panel" id="logPanel">
       <div class="log-head">
         <h2>Chronicle</h2>
-        <span class="log-ornament" aria-hidden="true">✦</span>
+        <button type="button" class="drawer-close" data-close-drawer="log-panel">Close</button>
       </div>
       <ol class="chronicle" id="chronicle"></ol>
     </section>
   </main>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+</div>
+
+<div id="menuOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="story-modal menu-modal">
+    <div class="story-head">
+      <div><p class="eyebrow">Game</p><h2 id="menuTitle">Menu</h2></div>
+      <button type="button" class="drawer-close" id="menuClose">Close</button>
+    </div>
+    <div class="menu-grid">
+      <button id="aiPanelButton" class="hud-ai" title="Local AI engine status"><span class="ai-dot" id="aiDot" data-state="idle"></span> <span id="aiPanelLabel">Local AI</span></button>
+      <button id="cardPanelButton" class="hud-ai" title="NPC character cards">Cards <span class="count-pill" id="cardCount">0</span></button>
+      <button id="convoPanelButton" class="hud-ai" title="Card-aware AI conversation">Converse AI</button>
+      <button id="saveGame">Save</button>
+      <button id="exportGame">Export</button>
+      <button id="loadGame">Load</button>
+      <button id="newGame" class="danger">New game</button>
+      <a href="debug.html">Debug sandbox</a>
+    </div>
+    <p id="saveStatus" class="muted small" aria-live="polite"></p>
+    <p class="muted small">The main screen keeps the scene and actions. Character, journal and chronicle open from the top bar.</p>
+  </div>
 </div>
 
 <div id="duelOverlay" class="duel-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duelTitle">
@@ -1664,6 +1749,35 @@
     </div>
   </div>
 
+  <div id="travelOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="travelTitle">
+    <div class="story-modal travel-modal">
+      <div class="story-head">
+        <div>
+          <p class="eyebrow">The Road</p>
+          <h2 id="travelTitle">Travel</h2>
+        </div>
+        <span class="story-meta" id="travelNumbers"></span>
+      </div>
+      <div id="travelProgress" class="hidden">
+        <p class="muted small" id="travelLabel"></p>
+        <div class="travel-bar"><i id="travelFill"></i></div>
+        <p class="muted small" id="travelText"></p>
+        <p class="small" id="travelStage"></p>
+      </div>
+      <div class="ascii-map-head"><h3 id="travelMapTitle">The Greyreach</h3><span id="travelMapSub"></span></div>
+      <div class="ascii-map-scroll travel-map-scroll"><div id="travelMap" class="ascii-map"></div></div>
+      <p class="ascii-map-legend" id="travelMapLegend"></p>
+      <div class="bar" id="travelOptions"></div>
+      <div class="bar" id="travelRoadList"></div>
+      <div class="bar">
+        <button id="travelContinue">Continue</button>
+        <button id="travelCancel" class="danger">Turn back</button>
+        <button id="travelClose">Close</button>
+      </div>
+      <p class="muted small" id="travelHint"></p>
+    </div>
+  </div>
+
   <div id="battleOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="battleTitle">
     <div class="story-modal">
       <p class="eyebrow">Tactical Battle</p>
@@ -1675,6 +1789,7 @@
         <div class="battle-side" id="battleEnemies"></div>
       </div>
       <p class="muted small" id="battleOrder"></p>
+      <div id="battlePreview" class="battle-preview hidden"></div>
       <div class="bar" id="battleActions"></div>
       <ul class="quest-list" id="battleLog"></ul>
       <div class="bar"><button id="battleClose">Close</button></div>
@@ -1874,11 +1989,16 @@
   const party = engine.modules.get("party");
   const summons = engine.modules.get("summons");
   const battle = engine.modules.get("battle");
+  const tutorial = engine.modules.get("tutorial");
 
   const statDefs = CharacterStats.statDefs;
   const spendableDefs = CharacterStats.spendableDefs;
   let pendingImage = null;
   let drivingTravel = false;
+  let travelOverlayOpen = false;
+  let travelArrivalNote = "";
+  const DRAWER_PANELS = { sheet: "characterPanel", journal: "sidePanel", chronicle: "logPanel" };
+  let openDrawerName = "";
   let choosingAction = false;
   let enteringWorld = false;
 
@@ -2234,82 +2354,96 @@
     $("lookAround").disabled = dead || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
   }
 
-  function renderAsciiMap() {
-    const panel = $("asciiMapPanel");
+  function paintAsciiMap(grid, data, options = {}) {
+    if (!grid || !data) return;
     const loc = currentLocation();
-    const region = map && typeof map.asciiMap === "function" ? map.asciiMap() : null;
-    const local = loc && map && typeof map.siteAsciiMap === "function" ? map.siteAsciiMap(loc.key) : null;
-    const data = local || (region && loc && region.points.some((point) => point.site === loc.key) ? region : null);
-    if (!loc || !data) {
-      panel.classList.add("hidden");
-      return;
-    }
-    panel.classList.remove("hidden");
-    $("asciiMapTitle").textContent = data.title;
-    $("asciiMapSub").textContent = data.subtitle;
-
-    const blocked = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
-    const routes = locations.connectionsFor(loc.id);
+    const blocked = options.blocked === true;
+    const currentKey = options.currentKey || (loc && loc.key) || "";
+    const routes = loc && locations ? locations.connectionsFor(loc.id) : [];
     const routeById = new Map(routes.map((route) => [route.id, route]));
-    const pointByGlyph = new Map(data.points.map((point) => [point.glyph, point]));
-    const grid = $("asciiMap");
+    const pointByGlyph = new Map((data.points || []).map((point) => [point.glyph, point]));
     grid.innerHTML = "";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", data.title || "Map");
     grid.style.gridTemplateColumns = `repeat(${data.width}, 1ch)`;
 
-    for (const row of data.rows) {
+    for (const row of data.rows || []) {
       for (let i = 0; i < row.length;) {
         const token = row.slice(i, i + 3);
         const match = /^\[([A-Za-z])\]$/.exec(token);
         const point = match ? pointByGlyph.get(match[1].toUpperCase()) : null;
         if (point) {
-          const current = point.site === loc.key;
+          const current = point.site === currentKey;
+          const destination = options.destinationId && point.id === options.destinationId;
           const route = routeById.get(point.id);
           const button = document.createElement("button");
           button.type = "button";
           button.className = "ascii-point";
           if (current) button.classList.add("current");
           else if (!route) button.classList.add("far");
+          if (destination) button.classList.add("destination");
           button.textContent = current ? "[@]" : `[${point.glyph}]`;
-          button.disabled = current || blocked || !point.id;
+          button.disabled = current || blocked || !point.id || !route;
           const travelText = current
             ? "you are here"
             : route
               ? `${route.minutes} min along the road`
               : "no direct road from here";
-          button.title = `${point.label}${point.note ? ` — ${point.note}` : ""} (${travelText})`;
+          button.title = `${point.label}${point.note ? ` - ${point.note}` : ""} (${travelText})`;
           button.setAttribute("aria-label", `${point.label}, ${travelText}`);
           button.onclick = () => {
-            if (current) return;
-            const liveRoute = locations.connectionsFor(loc.id).find((entry) => entry.id === point.id);
+            if (current || blocked) return;
+            const liveRoute = loc && locations
+              ? locations.connectionsFor(loc.id).find((entry) => entry.id === point.id)
+              : null;
             if (!liveRoute) {
-              $("asciiMapHint").textContent = `No direct road from ${loc.name} to ${point.label}. Use Roads from here.`;
+              if (options.hintEl) options.hintEl.textContent = `No direct road from ${loc ? loc.name : "here"} to ${point.label}. Use a road from here.`;
               return;
             }
-            $("asciiMapHint").textContent = `Setting out for ${point.label}…`;
-            travelTo(liveRoute);
+            if (options.onTravel) options.onTravel(liveRoute, point);
+            else travelTo(liveRoute);
           };
           grid.append(button);
           i += 3;
           continue;
         }
         const cell = document.createElement("span");
+        cell.setAttribute("aria-hidden", "true");
         cell.textContent = row[i] === " " ? "\u00a0" : row[i];
         grid.append(cell);
         i += 1;
       }
     }
+  }
 
-    const labels = data.points.filter((point) => point.present)
+  function renderAsciiMap() {
+    const panel = $("asciiMapPanel");
+    const loc = currentLocation();
+    if (!panel || !loc) {
+      if (panel) panel.classList.add("hidden");
+      return;
+    }
+    const local = map && typeof map.siteAsciiMap === "function" ? map.siteAsciiMap(loc.key) : null;
+    const data = local;
+    if (!data) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    $("asciiMapTitle").textContent = data.title;
+    $("asciiMapSub").textContent = data.subtitle;
+    const blocked = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    paintAsciiMap($("asciiMap"), data, { currentKey: loc.key, blocked, hintEl: $("asciiMapHint") });
+    const labels = (data.points || []).filter((point) => point.present)
       .map((point) => `${point.glyph}=${point.label}`).join(" - ");
     const legend = (data.legend || []).map((entry) => `${entry.glyph}=${entry.label}`).join(" - ");
     $("asciiMapLegend").textContent = labels ? `@=you - ${labels}` : (legend || "Local map");
-    $("asciiMapHint").textContent = data.points.length
+    $("asciiMapHint").textContent = (data.points || []).length
       ? (blocked
         ? "Finish the current fight or journey before travelling."
-        : "Click a [place] to quick travel. Distant or current places stay put.")
-      : "A local map of this site. Use Roads from here to travel.";
+        : "Click a connected [place] to open travel. Use World map to plan from anywhere.")
+      : "A local map of this site. Use the World map button to travel.";
   }
-
   function enemiesHere() {
     const loc = currentLocation();
     if (!loc) return [];
@@ -2385,6 +2519,8 @@
     const loc = currentLocation();
     const venue = town && loc ? town.venueView(loc.key) : null;
     panel.classList.toggle("hidden", !venue);
+    const journalBlock = $("townJournalBlock");
+    if (journalBlock) journalBlock.classList.toggle("hidden", !venue);
     if (!venue) return;
     $("townTitle").textContent = venue.name;
     $("townTagline").textContent = venue.tagline;
@@ -2577,22 +2713,65 @@
       talk.onclick = () => conversePerson(person);
       actions.append(talk);
 
+      const inParty = !!(party && party.has && party.has(person.id));
+      const eligibility = person.character && party && typeof party.eligibility === "function"
+        ? party.eligibility(person.character.id) : null;
+      const recruitReason = (entry) => {
+        if (!entry) return "They cannot join right now.";
+        if (entry.reason === "relation") return `They need relation ${entry.needed} (currently ${entry.relation}).`;
+        if (entry.reason === "payment") return `They want ${entry.price} gold before they march.`;
+        if (entry.reason === "restricted") return entry.message || "They cannot leave their post.";
+        if (entry.reason === "full") return `Your battle party is full (${entry.max} combatants).`;
+        if (entry.reason === "state") return "They are in no state to fight.";
+        if (entry.reason === "beast") return "Tamed beasts are managed under Companions.";
+        if (entry.reason === "already") return "They already march with you.";
+        return "They cannot join right now.";
+      };
       if (person.kind === "town") {
         if (person.companion) {
           const leave = document.createElement("button");
-          leave.textContent = "Part ways";
+          leave.textContent = "Dismiss ally";
           leave.className = "danger";
           leave.disabled = busy;
+          leave.title = "They stay in town; this removes their passive guard bonus.";
           leave.onclick = () => townAction(() => town.dismissCompanion(person.id));
           actions.append(leave);
-        } else if (person.relation.value >= 50) {
-          const recruit = document.createElement("button");
-          recruit.textContent = "Recruit";
-          recruit.title = "Ask them to travel with you.";
-          recruit.disabled = busy;
-          recruit.onclick = () => townAction(() => town.recruitCompanion(person.id));
-          actions.append(recruit);
+        } else if (!inParty && person.relation.value >= 50) {
+          const ally = document.createElement("button");
+          ally.textContent = "Make town ally";
+          ally.title = "They stay in town and add a passive guard bonus (+1 armor, max +2). They do not join tactical battles.";
+          ally.disabled = busy;
+          ally.onclick = () => townAction(() => town.recruitCompanion(person.id));
+          actions.append(ally);
         }
+      }
+
+      if (inParty) {
+        const leave = document.createElement("button");
+        leave.textContent = "Leave party";
+        leave.className = "danger";
+        leave.disabled = busy;
+        leave.title = "They stop fighting in your tactical battles.";
+        leave.onclick = () => { if (party) party.dismiss(person.id); engine.flush(); renderAll(); };
+        actions.append(leave);
+      } else if (eligibility) {
+        const join = document.createElement("button");
+        join.textContent = "Join party";
+        join.disabled = busy || !eligibility.eligible;
+        join.title = eligibility.eligible
+          ? "They will fight beside you in tactical battles. Their row decides distance and reach."
+          : recruitReason(eligibility);
+        join.onclick = () => {
+          const attempt = party && party.recruit(person.character.id);
+          engine.flush();
+          if (!attempt || !attempt.ok) {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: recruitReason(attempt) });
+          } else {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${person.name} joins your battle party.` });
+          }
+          renderAll();
+        };
+        actions.append(join);
       }
 
       const tradeButton = document.createElement("button");
@@ -2621,7 +2800,7 @@
       li.append(info, actions);
       ul.append(li);
     }
-    $("peopleHint").textContent = "Converse, trade or fight. Personality changes how people speak; relation changes how they treat you.";
+    $("peopleHint").textContent = "Converse, trade or fight. Join party recruits a tactical fighter; Make town ally grants a passive guard bonus and they stay behind.";
   }
 
   function renderCompanions() {
@@ -2629,26 +2808,54 @@
     if (!list) return;
     list.innerHTML = "";
     const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
-    const townCompanions = town ? town.companions() : [];
+    const partyMembers = party ? party.members() : [];
+    const townAllies = town ? town.companions() : [];
     const beasts = taming ? taming.companions() : [];
     const activeBeast = taming && taming.active ? taming.active() : null;
-    if (!townCompanions.length && !beasts.length) {
+    const hint = $("companionHint");
+    if (!partyMembers.length && !townAllies.length && !beasts.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "No one travels with you yet. Build trust with a local, or calm a wounded beast.";
+      li.textContent = "No companions yet. Recruit a fighter into your battle party, earn a town ally, or tame a beast.";
       list.append(li);
+      if (hint) hint.textContent = "Battle party members fight in tactical battles. Town allies give a passive guard bonus. Tamed beasts help only while active.";
       return;
     }
-    for (const companion of townCompanions) {
+    for (const member of partyMembers) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = member.name;
+      const sub = document.createElement("small");
+      sub.textContent = `${member.occupation || "Companion"} · battle party · ${member.formation} row · relation ${member.relation ? member.relation.value : 0}`;
+      info.append(name, sub);
+      const actions = document.createElement("div");
+      actions.className = "people-actions";
+      const row = document.createElement("button");
+      row.textContent = member.formation === "front" ? "To back row" : "To front row";
+      row.title = "Formation decides distance in tactical battles. Melee needs the front row; bows can strike from the back.";
+      row.disabled = busy;
+      row.onclick = () => { if (party) party.setFormation(member.id, member.formation === "front" ? "back" : "front"); engine.flush(); renderAll(); };
+      const leave = document.createElement("button");
+      leave.textContent = "Leave party";
+      leave.className = "danger";
+      leave.disabled = busy;
+      leave.title = "They stop fighting in your tactical battles.";
+      leave.onclick = () => { if (party) party.dismiss(member.id); engine.flush(); renderAll(); };
+      actions.append(row, leave);
+      li.append(info, actions);
+      list.append(li);
+    }
+    for (const companion of townAllies) {
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong"); name.textContent = companion.name;
       const sub = document.createElement("small");
-      sub.textContent = `${companion.role || "Companion"} ? morale ${companion.morale}`;
+      sub.textContent = `${companion.role || "Ally"} · town ally · stays behind · passive guard armor (${town ? town.companionBonus() : 0}/2) · morale ${companion.morale}`;
       info.append(name, sub);
       const leave = document.createElement("button");
       leave.textContent = "Dismiss";
       leave.disabled = busy;
+      leave.title = "They remain in town; this removes their passive guard bonus.";
       leave.onclick = () => townAction(() => town.dismissCompanion(companion.id));
       li.append(info, leave);
       list.append(li);
@@ -2657,9 +2864,10 @@
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong");
-      name.textContent = `${beast.name}${activeBeast && activeBeast.id === beast.id ? " (active)" : ""}`;
+      const isActive = activeBeast && activeBeast.id === beast.id;
+      name.textContent = `${beast.name}${isActive ? " (active)" : ""}`;
       const sub = document.createElement("small");
-      sub.textContent = `${beast.role} ? bond ${beast.bond} ? loyalty ${beast.loyalty} ? hunger ${beast.hunger}${beast.tricks.length ? ` ? ${beast.tricks.join(", ")}` : ""}`;
+      sub.textContent = `${beast.role} · tamed · ${isActive ? "active: guard armor +1" : "stabled: no combat bonus"} · bond ${beast.bond} · loyalty ${beast.loyalty} · hunger ${beast.hunger}${beast.tricks.length ? ` · ${beast.tricks.join(", ")}` : ""}`;
       info.append(name, sub);
       const actions = document.createElement("div");
       actions.className = "people-actions";
@@ -2677,15 +2885,17 @@
         train.onclick = () => townAction(() => taming.train(beast.id, nextTrick));
         actions.append(train);
       }
-      if (activeBeast && activeBeast.id === beast.id) {
+      if (isActive) {
         const stable = document.createElement("button");
         stable.textContent = "Stable";
+        stable.title = "Keep the beast but give up its active guard bonus.";
         stable.disabled = busy;
         stable.onclick = () => townAction(() => taming.stable(beast.id));
         actions.append(stable);
       } else {
         const setActive = document.createElement("button");
         setActive.textContent = "Set active";
+        setActive.title = "One beast can be active. A guard gives +1 armor.";
         setActive.disabled = busy;
         setActive.onclick = () => townAction(() => taming.setActive(beast.id));
         actions.append(setActive);
@@ -2701,8 +2911,8 @@
       li.append(info, actions);
       list.append(li);
     }
+    if (hint) hint.textContent = "Battle party members fight in tactical battles. Town allies give a passive guard bonus. Tamed beasts help only while active.";
   }
-
   function renderRemains() {
     const panel = $("remainsPanel");
     const loc = currentLocation();
@@ -2849,11 +3059,23 @@
     const blocked = $("dialogueBlocked");
     blocked.innerHTML = "";
     const blockedList = Array.isArray(view.blocked) ? view.blocked : [];
-    blocked.classList.toggle("hidden", !blockedList.length);
-    if (blockedList.length) {
+    const recruitReason = view.npc.recruitReason || "";
+    const extraBlocked = [];
+    if (!view.npc.recruitEligible && recruitReason && !["", "missing", "beast", "already"].includes(recruitReason)) {
+      const reasonText = recruitReason === "relation" ? "They need a closer bond before they will march with you."
+        : recruitReason === "payment" ? "They expect payment before they leave."
+          : recruitReason === "restricted" ? "They cannot leave their post."
+            : recruitReason === "full" ? "Your battle party is full."
+              : recruitReason === "state" ? "They are not fit to fight."
+                : "They cannot join your battle party right now.";
+      extraBlocked.push({ label: "Ask to join", reason: reasonText });
+    }
+    const allBlocked = blockedList.concat(extraBlocked);
+    blocked.classList.toggle("hidden", !allBlocked.length);
+    if (allBlocked.length) {
       const title = document.createElement("p"); title.textContent = "Unavailable right now";
       const ul = document.createElement("ul");
-      for (const entry of blockedList) {
+      for (const entry of allBlocked) {
         const li = document.createElement("li");
         const label = document.createElement("strong"); label.textContent = entry.label + ": ";
         li.append(label, document.createTextNode(entry.reason));
@@ -2867,7 +3089,13 @@
       const button = document.createElement("button");
       button.textContent = option.label;
       if (option.kind === "attack" || option.label.toLowerCase().includes("threaten")) button.classList.add("danger");
-      if (option.socialCost > 0) button.title = "Uses 1 social patience.";
+      if (option.socialCost > 0) {
+        const cost = document.createElement("small");
+        cost.className = "dialogue-cost";
+        cost.textContent = ` · ${option.socialCost} patience`;
+        button.append(cost);
+        button.title = `${option.socialCost} social patience. Patience resets on the next game day.`;
+      }
       button.onclick = () => {
         const result = dialogue.choose(option.key);
         engine.flush();
@@ -3192,6 +3420,8 @@
       nature: c.nature || "",
       archetype: c.archetype && c.archetype.key ? c.archetype.key : "",
       role: c.role || "",
+      occupation: c.occupation || "",
+      mobKey: c.mobKey || "",
       traits: Array.isArray(c.traits) ? c.traits.slice() : [],
       behavior: c.behavior && typeof c.behavior === "object" ? { ...c.behavior } : null,
       tameable: c.tameable === true,
@@ -3236,12 +3466,12 @@
     }
     if (!seen.has(target.id)) enemies.unshift(combatSnapshot(target, formationFor(target)));
     else enemies.unshift(enemies.shift());
+    pendingBattle = {
+      allies: allies.slice(0, 5),
+      enemies: enemies.slice(0, 5),
+      targetName: target.name
+    };
     battleOverlayOpen = true;
-    act("battle:start", { allies: allies.slice(0, 5), enemies: enemies.slice(0, 5) });
-    if (!engine.state.modules.battle.active) {
-      battleOverlayOpen = false;
-      return false;
-    }
     renderAll();
     return true;
   }
@@ -3700,27 +3930,91 @@
     }
   });
 
+  const ACTION_STAT_LABELS = {
+    hpCurrent: "HP", hpMax: "Max HP", str: "STR", dex: "DEX", int: "INT",
+    cun: "CUN", cha: "CHA", wil: "WIL", reputation: "Reputation", corruption: "Corruption"
+  };
+
+  function actionBlockedReason() {
+    if (isDead()) return "You are incapacitated. Recover before taking another action.";
+    if (engine.state.modules.combat.active) return "Finish the current fight first.";
+    if (engine.state.modules.travel.active) return "Finish the current journey first.";
+    return "";
+  }
+
+  function actionCostRows(action) {
+    const c = character();
+    const stats = c && c.stats ? c.stats : {};
+    const rows = [];
+    for (const cost of action.costs || []) {
+      const delta = Math.round(Number(cost.delta) || 0);
+      if (!delta) continue;
+      const current = Number(stats[cost.stat]);
+      rows.push({
+        stat: cost.stat,
+        label: ACTION_STAT_LABELS[cost.stat] || cost.stat,
+        delta,
+        current: Number.isFinite(current) ? current : null,
+        projected: Number.isFinite(current) ? Math.max(0, current + delta) : null
+      });
+    }
+    return rows;
+  }
+
+  function actionRisk(action) {
+    const rows = actionCostRows(action);
+    if (rows.some((row) => row.stat === "hpCurrent" && row.projected !== null && row.projected <= 0)) {
+      return "This would leave you incapacitated.";
+    }
+    const c = character();
+    if (!c || !c.stats) return "";
+    const hp = Number(c.stats.hpCurrent) || 0;
+    const max = Number(c.stats.hpMax) || 1;
+    const spent = rows.filter((row) => row.stat === "hpCurrent").reduce((sum, row) => sum + Math.min(0, row.delta), 0);
+    return hp + spent <= Math.max(1, Math.round(max * 0.2))
+      ? "Risky at your current health; the cost could leave you badly wounded."
+      : "";
+  }
+
   function renderActions() {
     const s = engine.state.modules.actions || {};
     const list = Array.isArray(s.actions) ? s.actions : [];
     const box = $("actionList");
     box.innerHTML = "";
-    const blocked = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
+    const globalReason = actionBlockedReason();
     for (const action of list) {
       if (action.requiresDestination) continue; // Travel is handled by the road panel.
       const card = document.createElement("div");
       card.className = "action-card";
       const title = document.createElement("strong"); title.textContent = action.name;
       const desc = document.createElement("p"); desc.textContent = action.description;
+      const rows = actionCostRows(action);
       const bits = [];
       if (action.timeMinutes) bits.push(`${action.timeMinutes} min`);
-      for (const cost of action.costs || []) bits.push(`${cost.delta > 0 ? "+" : ""}${cost.delta} ${cost.stat}`);
-      const meta = document.createElement("div"); meta.className = "meta-line"; meta.textContent = bits.join(" · ");
+      for (const row of rows) {
+        bits.push(`${row.delta > 0 ? "+" : ""}${row.delta} ${row.label}${row.projected !== null ? ` (${row.current} → ${row.projected})` : ""}`);
+      }
+      const meta = document.createElement("div"); meta.className = "meta-line"; meta.textContent = bits.join(" · ") || "No cost listed.";
+      const risk = actionRisk(action);
+      const blocked = globalReason || (risk === "This would leave you incapacitated." ? risk : "");
       const button = document.createElement("button");
       button.textContent = "Choose";
-      button.disabled = blocked;
+      button.disabled = !!blocked;
+      button.title = blocked || (risk ? `${risk} You will be asked to confirm.` : "Resolve this action and advance time.");
       button.onclick = () => chooseAction(action);
-      card.append(title, desc, meta, button);
+      card.append(title, desc, meta);
+      if (blocked) {
+        const why = document.createElement("div");
+        why.className = "meta-line warn";
+        why.textContent = `Unavailable: ${blocked}`;
+        card.append(why);
+      } else if (risk) {
+        const warn = document.createElement("div");
+        warn.className = "meta-line warn";
+        warn.textContent = risk;
+        card.append(warn);
+      }
+      card.append(button);
       box.append(card);
     }
     if (!list.length) {
@@ -3749,6 +4043,9 @@
       const bar = document.createElement("div"); bar.className = "bar";
       const button = document.createElement("button"); button.textContent = "Travel";
       button.disabled = blocked;
+      button.title = blocked
+        ? "Finish the current fight or journey before travelling."
+        : `Travel to ${route.name}: ${route.distance} league${route.distance === 1 ? "" : "s"}, ${route.minutes} min.`;
       button.onclick = () => travelTo(route);
       bar.append(button);
       li.append(main, sub, bar);
@@ -3758,25 +4055,62 @@
 
   function renderTravel() {
     const s = engine.state.modules.travel || {};
-    const panel = $("travelPanel");
-    panel.classList.toggle("hidden", !s.active);
-    if (!s.active) return;
-    const pct = s.durationMinutes ? Math.round((s.elapsedMinutes / s.durationMinutes) * 100) : 0;
-    $("travelLabel").textContent = `${s.originName || "Here"} -> ${s.destinationName || "the road"}`;
-    const remaining = Math.max(0, (s.durationMinutes || 0) - (s.elapsedMinutes || 0));
-    $("travelNumbers").textContent = `${s.elapsedMinutes}/${s.durationMinutes} min · ${remaining} min left`;
-    $("travelFill").style.width = `${clamp(pct, 0, 100)}%`;
-    $("travelText").textContent = s.paused
-      ? `${s.lastEvent ? s.lastEvent.name + ": " : "The road interrupts you. "}${s.lastEvent ? s.lastEvent.text : ""}`
-      : `${s.distance || 0} league${s.distance === 1 ? "" : "s"} · ${s.progressPercent || pct}% complete`;
-    $("travelStage").textContent = s.stageText || "";
+    const active = !!s.active;
+    const overlay = $("travelOverlay");
+    if (!overlay) return;
+    const open = travelOverlayOpen || active;
+    overlay.classList.toggle("hidden", !open);
+    if (!open) return;
+
+    const loc = currentLocation();
+    const world = map && typeof map.worldAsciiMap === "function" ? map.worldAsciiMap() : null;
+    const busy = isDead() || !!engine.state.modules.combat.active || active;
+    const pendingChoices = active && s.paused && s.lastEvent
+      && Array.isArray(s.lastEvent.choices) && s.lastEvent.choices.length
+      && s.lastEvent.resolved !== true;
+
+    $("travelTitle").textContent = active ? "On the Road" : "Travel";
+    $("travelNumbers").textContent = active
+      ? `${s.elapsedMinutes}/${s.durationMinutes} min`
+      : (loc ? loc.name : "");
+    const progress = $("travelProgress");
+    progress.classList.toggle("hidden", !active);
+    if (active) {
+      const remaining = Math.max(0, (s.durationMinutes || 0) - (s.elapsedMinutes || 0));
+      const pct = s.durationMinutes ? Math.round((s.elapsedMinutes / s.durationMinutes) * 100) : 0;
+      $("travelLabel").textContent = `${s.originName || "Here"} -> ${s.destinationName || "the road"}`;
+      $("travelText").textContent = s.paused
+        ? `${s.lastEvent ? s.lastEvent.name + ": " : "The road interrupts you. "}${s.lastEvent ? s.lastEvent.text : ""}`
+        : `${s.distance || 0} league${s.distance === 1 ? "" : "s"} · ${s.progressPercent || pct}% complete · ${remaining} min left`;
+      $("travelFill").style.width = `${clamp(pct, 0, 100)}%`;
+      $("travelStage").textContent = s.stageText || "";
+    }
+
+    if (world) {
+      $("travelMapTitle").textContent = world.title;
+      $("travelMapSub").textContent = active ? (s.destinationName || world.subtitle) : world.subtitle;
+      paintAsciiMap($("travelMap"), world, {
+        currentKey: loc ? loc.key : "",
+        destinationId: active ? (s.destinationId || "") : "",
+        blocked: busy,
+        hintEl: $("travelHint")
+      });
+      const legend = (world.legend || []).map((entry) => `${entry.glyph}=${entry.label}`).join(" - ");
+      $("travelMapLegend").textContent = legend || "@=you - [ ]=place - + - |=roads";
+    } else {
+      $("travelMap").innerHTML = "";
+      $("travelMapTitle").textContent = "The Greyreach";
+      $("travelMapSub").textContent = "";
+      $("travelMapLegend").textContent = "";
+    }
+
     const options = $("travelOptions");
     options.innerHTML = "";
-    const pendingChoices = s.paused && s.lastEvent && Array.isArray(s.lastEvent.choices) && s.lastEvent.choices.length && s.lastEvent.resolved !== true;
     if (pendingChoices) {
       for (const choice of s.lastEvent.choices) {
         const button = document.createElement("button");
         button.textContent = choice.label;
+        button.title = choice.text || "Resolve this road event.";
         button.onclick = async () => {
           act("travel:resolve", { option: choice.key });
           await driveTravel();
@@ -3784,10 +4118,56 @@
         options.append(button);
       }
     }
-    $("travelContinue").disabled = !s.paused || pendingChoices;
-    $("travelCancel").disabled = !s.active;
-  }
 
+    const roads = $("travelRoadList");
+    roads.innerHTML = "";
+    if (!active) {
+      if (loc && locations) {
+        const routeList = locations.connectionsFor(loc.id);
+        if (routeList.length) {
+          for (const route of routeList) {
+            const button = document.createElement("button");
+            button.textContent = `${route.name} · ${route.minutes} min`;
+            button.disabled = busy;
+            button.title = busy
+              ? "Finish the current fight or journey before travelling."
+              : `Travel to ${route.name}: ${route.distance} league${route.distance === 1 ? "" : "s"}, about ${route.minutes} minutes.`;
+            button.onclick = () => travelTo(route);
+            roads.append(button);
+          }
+        } else {
+          const span = document.createElement("span");
+          span.className = "muted small";
+          span.textContent = "No road leads on from here.";
+          roads.append(span);
+        }
+      }
+    }
+
+    $("travelContinue").classList.toggle("hidden", !active);
+    $("travelContinue").disabled = !active || !s.paused || pendingChoices;
+    $("travelCancel").classList.toggle("hidden", !active);
+    $("travelCancel").disabled = !active;
+    $("travelClose").classList.toggle("hidden", active);
+    $("travelClose").disabled = active;
+
+    if (active) {
+      $("travelHint").textContent = pendingChoices
+        ? "Choose how to handle the road. The journey waits for your answer."
+        : s.paused
+          ? "The road interrupts you. Read the event, then continue when ready."
+          : "The party is moving. Progress and distance update as the journey advances.";
+    } else {
+      if (busy) {
+        $("travelHint").textContent = "Finish the current fight before travelling.";
+      } else {
+        const arrived = travelArrivalNote ? `Arrived at ${travelArrivalNote}. ` : "";
+        $("travelHint").textContent = travelArrivalNote
+          ? `${arrived}Choose another road below, or close this window.`
+          : "Click a connected [place] on the map or choose a road below. The journey keeps this window open until you arrive.";
+      }
+    }
+  }
   function renderInventory() {
     const s = engine.state.modules.equipment || { items: {}, equippedByPart: {}, equippedWeaponId: null };
     const items = Object.values(s.items || {});
@@ -3961,6 +4341,59 @@
   }
 
   let battleOverlayOpen = false;
+  let pendingBattle = null;
+
+  function renderBattleFieldPreview(info, matrix, note) {
+    const box = $("battlePreview");
+    if (!box) return;
+    const allies = (info && info.allies) || [];
+    const enemies = (info && info.enemies) || [];
+    if (!allies.length || !enemies.length) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML = "";
+    const table = document.createElement("table");
+    const head = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.textContent = "Ally · weapon reach";
+    head.append(corner);
+    for (const enemy of enemies) {
+      const th = document.createElement("th");
+      th.textContent = `${enemy.name} (${enemy.formation})`;
+      head.append(th);
+    }
+    table.append(head);
+    for (const ally of allies) {
+      const row = document.createElement("tr");
+      const first = document.createElement("td");
+      const reach = ally.weapon ? `reach ${ally.weapon.range}` : "unarmed";
+      first.textContent = `${ally.name} · ${reach}`;
+      row.append(first);
+      for (const enemy of enemies) {
+        const cell = document.createElement("td");
+        const entry = (matrix || []).find((item) => item.allyId === ally.id && item.enemyId === enemy.id);
+        if (!entry) {
+          cell.textContent = "—";
+        } else {
+          const mark = document.createElement("span");
+          mark.className = entry.canReach ? "reach" : "no-reach";
+          mark.textContent = `${entry.distance} ${entry.canReach ? "✓" : "✕"}`;
+          cell.append(mark);
+          cell.title = `${ally.name} → ${enemy.name}: distance ${entry.distance}, weapon range ${entry.range}.`;
+        }
+        row.append(cell);
+      }
+      table.append(row);
+    }
+    box.append(table);
+    const hint = document.createElement("p");
+    hint.className = "battle-hint";
+    hint.textContent = note || "Distance: front→front 2, back→front 3, front→back 4, back→back 5. ✓ means the ally can strike that enemy from their current row.";
+    box.append(hint);
+  }
 
   function renderBattle() {
     const overlay = $("battleOverlay");
@@ -3968,46 +4401,97 @@
     const state = engine.state.modules.battle || {};
     const active = !!state.active;
     const result = state.result;
-    const show = battleOverlayOpen && (active || result);
+    const previewMode = !active && !result && !!pendingBattle;
+    const show = battleOverlayOpen && (previewMode || active || result);
     overlay.classList.toggle("hidden", !show);
     if (!show) return;
     const info = battle ? battle.turnInfo() : null;
-    $("battleTitle").textContent = result ? (result.winnerSide === "allies" ? "Victory" : result.winnerSide === "enemies" ? "Defeat" : "Draw") : "Battle";
-    $("battleMeta").textContent = result
-      ? "Round " + result.round + " · allies " + result.alliesAlive + " · enemies " + result.enemiesAlive
-      : "Round " + (info ? info.round : 0) + " · " + (info && info.actor ? info.actor.name + "'s turn" : "resolving");
+    const pendingView = previewMode && battle && typeof battle.preview === "function"
+      ? battle.preview(pendingBattle)
+      : null;
+    const field = previewMode ? pendingView : info;
+    $("battleTitle").textContent = previewMode ? "Prepare for Battle"
+      : result ? (result.retreat ? "Withdrawn" : result.winnerSide === "allies" ? "Victory" : result.winnerSide === "enemies" ? "Defeat" : "Draw")
+        : "Battle";
+    $("battleMeta").textContent = previewMode
+      ? `${pendingView ? pendingView.allies.length : 0} against ${pendingView ? pendingView.enemies.length : 0} · ${pendingBattle.targetName || "the enemy"}`
+      : result
+        ? "Round " + result.round + " · allies " + result.alliesAlive + " · enemies " + result.enemiesAlive + (result.yielded ? ` · ${result.yielded} yielded` : "")
+        : "Round " + (info ? info.round : 0) + " · " + (info && info.actor ? info.actor.name + "'s turn" : "resolving");
     const allies = $("battleAllies");
     const enemies = $("battleEnemies");
     allies.innerHTML = "";
     enemies.innerHTML = "";
     const activeId = info && info.actor ? info.actor.id : "";
+    const orders = (info && info.orders) || [];
+    const allFighters = ((field && field.allies) || []).concat((field && field.enemies) || []);
+    const orderText = (fighter) => {
+      const order = orders.find((entry) => entry.id === fighter.id);
+      if (!order) return "";
+      const target = allFighters.find((entry) => entry.id === order.targetId);
+      return ` · ${order.type}${target ? ` ${target.name}` : ""}`;
+    };
     const card = (fighter, list) => {
       const div = document.createElement("div");
-      div.className = "fighter" + (fighter.state !== "active" || fighter.hp <= 0 ? " down" : "") + (fighter.id === activeId ? " active" : "");
+      const downed = fighter.hp <= 0 || fighter.state === "down";
+      div.className = "fighter" + (downed ? " down" : "") + (fighter.state === "yielded" ? " yielded" : "") + (fighter.id === activeId ? " active" : "");
       const name = document.createElement("strong"); name.textContent = fighter.name;
       const sub = document.createElement("small");
-      sub.textContent = fighter.formation + " row · " + Math.max(0, fighter.hp) + "/" + fighter.hpMax + " HP";
+      const weapon = fighter.weapon ? `${fighter.weapon.name} (reach ${fighter.weapon.range})` : "unarmed";
+      const stateLabel = fighter.state === "yielded" ? " · yielded" : "";
+      sub.textContent = `${fighter.formation} row · ${Math.max(0, fighter.hp)}/${fighter.hpMax} HP · ${weapon}${stateLabel}${orderText(fighter)}`;
       div.append(name, sub);
       list.append(div);
     };
-    for (const fighter of (info ? info.allies : [])) card(fighter, allies);
-    for (const fighter of (info ? info.enemies : [])) card(fighter, enemies);
-    $("battleOrder").textContent = info && info.order && info.order.length
-      ? "Order: " + info.order.map((entry) => entry.id === "main" ? "You" : (info.allies.concat(info.enemies).find((f) => f.id === entry.id) || {}).name || entry.id).join(" → ")
-      : "";
+    for (const fighter of ((field && field.allies) || [])) card(fighter, allies);
+    for (const fighter of ((field && field.enemies) || [])) card(fighter, enemies);
+    renderBattleFieldPreview(field, field && field.reach, previewMode
+      ? "Check who can strike whom before you commit. Rows and reach follow the weapon each fighter carries."
+      : null);
+    $("battleOrder").textContent = previewMode
+      ? "Formation is set. Begin when ready, or withdraw before the first blow."
+      : info && info.order && info.order.length
+        ? "Order: " + info.order.map((entry) => entry.id === "main" ? "You" : (info.allies.concat(info.enemies).find((f) => f.id === entry.id) || {}).name || entry.id).join(" → ")
+        : "";
     const actions = $("battleActions");
     actions.innerHTML = "";
-    if (active && info && info.turn === "player") {
+    if (previewMode) {
+      const begin = document.createElement("button");
+      begin.className = "primary";
+      begin.textContent = "Begin battle";
+      begin.onclick = () => {
+        const pending = pendingBattle;
+        pendingBattle = null;
+        if (!pending) return;
+        act("battle:start", { allies: pending.allies, enemies: pending.enemies });
+        engine.flush();
+        renderAll();
+      };
+      const withdraw = document.createElement("button");
+      withdraw.textContent = "Withdraw";
+      withdraw.onclick = () => {
+        pendingBattle = null;
+        battleOverlayOpen = false;
+        addChronicle({ when: engine.now.text, type: "game:hint", text: "You step back from the fight." });
+        renderAll();
+      };
+      actions.append(begin, withdraw);
+    } else if (active && info && info.turn === "player") {
       const targets = (info.enemies || []).filter((fighter) => fighter.state === "active" && fighter.hp > 0);
+      const targetFor = new Map((info.reach || []).map((entry) => [entry.enemyId, entry]));
+      const label = document.createElement("span");
+      label.className = "battle-group-label";
+      label.textContent = "Strike";
+      actions.append(label);
       const select = document.createElement("select");
       select.id = "battleTarget";
       for (const target of targets) {
         const option = document.createElement("option");
+        const reach = targetFor.get(target.id);
         option.value = target.id;
-        option.textContent = target.name + " (" + target.hp + " HP, " + target.formation + ")";
+        option.textContent = target.name + " (" + target.hp + " HP, " + target.formation + ")" + (reach ? (reach.canReach ? " · in reach" : ` · distance ${reach.distance}`) : "");
         select.append(option);
       }
-      actions.append(select);
       const partSelect = document.createElement("select");
       partSelect.id = "battlePart";
       for (const part of ["torso", "head", "neck", "leftArm", "rightArm", "leftLeg", "rightLeg"]) {
@@ -4015,29 +4499,165 @@
         option.value = part; option.textContent = part;
         partSelect.append(option);
       }
-      actions.append(partSelect);
       const attack = document.createElement("button");
       attack.textContent = "Attack";
       attack.disabled = !targets.length;
-      attack.onclick = () => { act("battle:action", { action: "attack", targetId: select.value, part: partSelect.value }); renderAll(); };
+      attack.title = targets.length ? "Strike the chosen target with your equipped weapon." : "No enemy is left standing.";
+      attack.onclick = () => { act("battle:action", { action: "attack", targetId: select.value, part: partSelect.value }); engine.flush(); renderAll(); };
+      actions.append(select, partSelect, attack);
+
+      const companions = (info.allies || []).filter((fighter) => fighter.id !== "main" && fighter.state === "active" && fighter.hp > 0);
+      if (companions.length) {
+        const orderLabel = document.createElement("span");
+        orderLabel.className = "battle-group-label";
+        orderLabel.textContent = "Direct a companion (uses your turn)";
+        actions.append(orderLabel);
+        const allySelect = document.createElement("select");
+        for (const ally of companions) {
+          const order = orders.find((entry) => entry.id === ally.id);
+          const option = document.createElement("option");
+          option.value = ally.id;
+          option.textContent = ally.name + (order ? ` (${order.type})` : "");
+          allySelect.append(option);
+        }
+        const orderSelect = document.createElement("select");
+        for (const [value, text] of [["focus", "Focus fire"], ["attack", "Strike now"], ["defend", "Defend you"], ["protect", "Protect ally"], ["hold", "Hold position"]]) {
+          const option = document.createElement("option");
+          option.value = value; option.textContent = text;
+          orderSelect.append(option);
+        }
+        const orderTarget = document.createElement("select");
+        const fillTargets = () => {
+          orderTarget.innerHTML = "";
+          const type = orderSelect.value;
+          const list = type === "protect" ? (info.allies || [])
+            : (type === "focus" || type === "attack") ? (info.enemies || []).filter((fighter) => fighter.state === "active" && fighter.hp > 0)
+              : [];
+          if (!list.length) {
+            const option = document.createElement("option");
+            option.value = ""; option.textContent = type === "protect" ? "You" : "No target needed";
+            orderTarget.append(option);
+            orderTarget.disabled = true;
+            return;
+          }
+          orderTarget.disabled = false;
+          for (const fighter of list) {
+            const option = document.createElement("option");
+            option.value = fighter.id;
+            option.textContent = `${fighter.name} (${fighter.hp} HP)`;
+            orderTarget.append(option);
+          }
+        };
+        orderSelect.onchange = fillTargets;
+        fillTargets();
+        const order = document.createElement("button");
+        order.textContent = "Give order";
+        order.title = "Your companion follows this order on their next turn. Giving an order spends your turn.";
+        order.onclick = () => {
+          act("battle:action", {
+            action: "command", allyId: allySelect.value,
+            order: orderSelect.value, targetId: orderTarget.disabled ? "" : orderTarget.value
+          });
+          engine.flush();
+          renderAll();
+        };
+        actions.append(allySelect, orderSelect, orderTarget, order);
+      }
+
+      const battleItems = items && typeof items.battleItems === "function" ? items.battleItems() : [];
+      if (battleItems.length) {
+        const itemLabel = document.createElement("span");
+        itemLabel.className = "battle-group-label";
+        itemLabel.textContent = "Use an item (uses your turn)";
+        actions.append(itemLabel);
+        const itemSelect = document.createElement("select");
+        for (const item of battleItems) {
+          const option = document.createElement("option");
+          option.value = item.key;
+          option.textContent = `${item.name} ×${item.count}`;
+          itemSelect.append(option);
+        }
+        const itemPart = document.createElement("select");
+        const fillParts = () => {
+          itemPart.innerHTML = "";
+          const item = battleItems.find((entry) => entry.key === itemSelect.value);
+          const allowed = item && Array.isArray(item.parts) && !item.parts.includes("*")
+            ? item.parts
+            : ["torso", "head", "neck", "leftArm", "rightArm", "leftLeg", "rightLeg"];
+          for (const part of allowed) {
+            const option = document.createElement("option");
+            option.value = part; option.textContent = part;
+            itemPart.append(option);
+          }
+          itemPart.disabled = !item || item.kind !== "heal";
+        };
+        itemSelect.onchange = fillParts;
+        fillParts();
+        const useItem = document.createElement("button");
+        useItem.textContent = "Use item";
+        useItem.onclick = () => {
+          const item = battleItems.find((entry) => entry.key === itemSelect.value);
+          if (!item) return;
+          act("battle:action", {
+            action: "item", itemKey: item.key, name: item.name, kind: item.kind,
+            heal: item.heal, partHeal: item.partHeal, damage: item.damage,
+            parts: item.parts, stopsBleeding: item.stopsBleeding, blood: item.blood,
+            part: itemPart.disabled ? "" : itemPart.value,
+            targetId: item.kind === "damage" ? select.value : ""
+          });
+          engine.flush();
+          renderAll();
+        };
+        actions.append(itemSelect, itemPart, useItem);
+      }
+
+      const utilityLabel = document.createElement("span");
+      utilityLabel.className = "battle-group-label";
+      utilityLabel.textContent = "Other actions";
+      actions.append(utilityLabel);
       const block = document.createElement("button");
       block.textContent = "Block";
-      block.onclick = () => { act("battle:action", { action: "block" }); renderAll(); };
+      block.title = "Brace so incoming blows are reduced until your next turn.";
+      block.onclick = () => { act("battle:action", { action: "block" }); engine.flush(); renderAll(); };
       const dodge = document.createElement("button");
       dodge.textContent = "Dodge";
-      dodge.onclick = () => { act("battle:action", { action: "dodge" }); renderAll(); };
+      dodge.title = "Prepare to dodge, raising your defence until your next turn.";
+      dodge.onclick = () => { act("battle:action", { action: "dodge" }); engine.flush(); renderAll(); };
       const move = document.createElement("button");
       move.textContent = "Change row";
-      move.onclick = () => { act("battle:action", { action: "move" }); renderAll(); };
+      move.title = "Swap between the front and back rows; back-row melee must close the distance.";
+      move.onclick = () => { act("battle:action", { action: "move" }); engine.flush(); renderAll(); };
       const wait = document.createElement("button");
       wait.textContent = "Wait";
       wait.title = "Pass this turn so the battle can continue.";
-      wait.onclick = () => { act("battle:action", { action: "wait" }); renderAll(); };
-      actions.append(attack, block, dodge, move, wait);
+      wait.onclick = () => { act("battle:action", { action: "wait" }); engine.flush(); renderAll(); };
+      const retreat = document.createElement("button");
+      retreat.textContent = "Retreat";
+      retreat.title = "Break off the fight. The enemy holds the field, but you are not defeated.";
+      retreat.onclick = () => {
+        if (!confirm("Withdraw from the battle? The enemy will hold the field.")) return;
+        act("battle:action", { action: "retreat" });
+        engine.flush();
+        renderAll();
+      };
+      const surrender = document.createElement("button");
+      surrender.textContent = "Surrender";
+      surrender.className = "danger";
+      surrender.disabled = !info.canSurrender;
+      surrender.title = info.canSurrender
+        ? "Yield the fight and be taken captive."
+        : "You can only surrender when the party is clearly losing.";
+      surrender.onclick = () => {
+        if (!confirm("Surrender? You will be taken captive.")) return;
+        act("battle:action", { action: "surrender" });
+        engine.flush();
+        renderAll();
+      };
+      actions.append(block, dodge, move, wait, retreat, surrender);
     } else {
       const span = document.createElement("span");
       span.className = "muted small";
-      span.textContent = active ? "The battle is resolving..." : "The battle is over.";
+      span.textContent = active ? "The battle is resolving..." : result && result.retreat ? "The party withdrew." : "The battle is over.";
       actions.append(span);
     }
     $("battleClose").disabled = active;
@@ -4050,7 +4670,6 @@
       log.append(li);
     }
   }
-
   function renderIncident() {
     const overlay = $("incidentOverlay");
     if (!overlay) return;
@@ -4094,30 +4713,40 @@
     const ul = $("partyList");
     if (!ul) return;
     ul.innerHTML = "";
+    const busy = isDead() || !!engine.state.modules.combat.active || !!engine.state.modules.travel.active;
     const members = party ? party.members() : [];
     if (!members.length) {
-      const li = document.createElement("li"); li.className = "muted small"; li.textContent = "No one travels with you yet."; ul.append(li);
+      const li = document.createElement("li");
+      li.className = "muted small";
+      li.textContent = "No battle companions. Use Ask to join in dialogue, or Join party under People here.";
+      ul.append(li);
+      $("partyHint").textContent = "Only battle party members join tactical fights. Town allies and tamed beasts are listed under Companions.";
+      return;
     }
     for (const member of members) {
       const li = document.createElement("li");
       const info = document.createElement("div");
       const name = document.createElement("strong"); name.textContent = member.name;
-      const relation = member.relation ? member.relation.value : 0;
-      const sub = document.createElement("small"); sub.textContent = (member.occupation || "Companion") + " · " + member.formation + " row · " + relation;
+      const sub = document.createElement("small");
+      sub.textContent = `${member.occupation || "Companion"} · ${member.formation} row · level ${member.level} · fights in tactical battles`;
       info.append(name, sub);
       const row = document.createElement("button");
       row.textContent = member.formation === "front" ? "Back row" : "Front row";
+      row.disabled = busy;
+      row.title = "Front row meets the enemy at distance 2. Back row is safer from melee but needs a bow or spear to reach.";
       row.onclick = () => { if (party) party.setFormation(member.id, member.formation === "front" ? "back" : "front"); engine.flush(); renderAll(); };
       const leave = document.createElement("button");
       leave.textContent = "Dismiss";
       leave.className = "danger";
+      leave.disabled = busy;
       leave.onclick = () => { if (party) party.dismiss(member.id); engine.flush(); renderAll(); };
       li.append(info, row, leave);
       ul.append(li);
     }
-    $("partyHint").textContent = party ? (members.length + 1) + "/" + party.maxCombatants + " combatants · formation is saved until changed." : "";
+    $("partyHint").textContent = party
+      ? `${members.length + 1}/${party.maxCombatants} combatants. Formation is saved until changed. Town allies and tamed beasts are under Companions.`
+      : "";
   }
-
   function renderLedger() {
     const ul = $("ledgerList");
     if (!ul) return;
@@ -4142,9 +4771,85 @@
     $("ledgerHint").textContent = entries.length + " recorded name" + (entries.length === 1 ? "" : "s") + ".";
   }
 
+  function renderTutorial() {
+    const panel = $("tutorialPanel");
+    if (!panel || !tutorial) return;
+    const progress = tutorial.progress();
+    panel.classList.toggle("hidden", progress.complete);
+    if (progress.complete) return;
+    const list = $("tutorialList");
+    list.innerHTML = "";
+    let currentSet = false;
+    for (const step of tutorial.steps()) {
+      const done = progress.steps[step.key] === true;
+      const li = document.createElement("li");
+      if (done) li.classList.add("done");
+      else if (!currentSet) { li.classList.add("current"); currentSet = true; }
+      const mark = document.createElement("span");
+      mark.className = "mark";
+      mark.textContent = done ? "✓" : "○";
+      const body = document.createElement("span");
+      body.textContent = step.label;
+      if (!done && li.classList.contains("current") && step.hint) {
+        const small = document.createElement("small");
+        small.textContent = step.hint;
+        body.append(small);
+      }
+      li.append(mark, body);
+      list.append(li);
+    }
+    $("tutorialHint").textContent = `${progress.done}/${progress.total} first steps complete.`;
+  }
+
+  function closeDrawerSilent() {
+    for (const id of Object.values(DRAWER_PANELS)) {
+      const el = $(id);
+      if (el) el.classList.remove("drawer-open");
+    }
+    const backdrop = $("drawerBackdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+    document.body.classList.remove("drawer-open");
+    openDrawerName = "";
+  }
+
+  function setDrawer(name) {
+    const next = name && DRAWER_PANELS[name] ? name : "";
+    for (const [key, id] of Object.entries(DRAWER_PANELS)) {
+      const el = $(id);
+      if (el) el.classList.toggle("drawer-open", key === next);
+    }
+    const backdrop = $("drawerBackdrop");
+    if (backdrop) backdrop.classList.toggle("hidden", !next);
+    const menu = $("menuOverlay");
+    if (next && menu) menu.classList.add("hidden");
+    openDrawerName = next;
+    document.body.classList.toggle("drawer-open", !!next);
+    renderAll();
+  }
+
+  function toggleDrawer(name) {
+    setDrawer(openDrawerName === name ? "" : name);
+  }
+
+  function toggleMenu() {
+    const menu = $("menuOverlay");
+    if (!menu) return;
+    const willOpen = menu.classList.contains("hidden");
+    if (willOpen) setDrawer("");
+    menu.classList.toggle("hidden", !willOpen);
+    renderAll();
+  }
+
   function renderAll() {
     if (!character()) { setScreen(false); return; }
     setScreen(true);
+    const blockingIds = ["dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay",
+      "eventOverlay", "incidentOverlay", "travelOverlay", "battleOverlay", "duelOverlay", "gameOverOverlay", "jailOverlay"];
+    const blocking = blockingIds.some((id) => {
+      const el = $(id);
+      return el && !el.classList.contains("hidden");
+    });
+    if (blocking && openDrawerName) closeDrawerSilent();
     renderHud();
     renderCharacter();
     renderJournal();
@@ -4154,6 +4859,7 @@
     renderPeople();
     renderCompanions();
     renderQuestLog();
+    renderTutorial();
     renderEnemies();
     renderRemains();
     renderDuel();
@@ -4173,13 +4879,15 @@
     renderJail();
     renderIncident();
     renderBattle();
-    const modalOpen = !$("dialogueOverlay").classList.contains("hidden") ||
+    const modalOpen = !!openDrawerName || !$("menuOverlay").classList.contains("hidden") ||
+      !$("dialogueOverlay").classList.contains("hidden") ||
       !$("tradeOverlay").classList.contains("hidden") ||
       !$("aiOverlay").classList.contains("hidden") ||
       !$("cardsOverlay").classList.contains("hidden") ||
       !$("convoOverlay").classList.contains("hidden") ||
       !$("eventOverlay").classList.contains("hidden") ||
       !$("incidentOverlay").classList.contains("hidden") ||
+      !$("travelOverlay").classList.contains("hidden") ||
       !$("battleOverlay").classList.contains("hidden") ||
       !$("gameOverOverlay").classList.contains("hidden") ||
       !$("jailOverlay").classList.contains("hidden");
@@ -4193,8 +4901,20 @@
 
   // ---------- action loop ----------
   async function chooseAction(action) {
-    if (choosingAction || isDead()) return;
-    if (engine.state.modules.combat.active || engine.state.modules.travel.active) return;
+    if (choosingAction) return;
+    const blocked = actionBlockedReason();
+    if (blocked) {
+      addChronicle({ when: engine.now.text, type: "game:hint", text: blocked });
+      renderAll();
+      return;
+    }
+    const risk = actionRisk(action);
+    if (risk === "This would leave you incapacitated.") {
+      addChronicle({ when: engine.now.text, type: "game:hint", text: `${risk} Rest or heal first.` });
+      renderAll();
+      return;
+    }
+    if (risk && !confirm(`${risk}\n\nContinue with ${action.name}?`)) return;
     choosingAction = true;
     try {
       engine.fire({ type: "action:choose", data: { actionId: action.id } });
@@ -4237,6 +4957,8 @@
     if (!route || isDead() || engine.state.modules.combat.active || engine.state.modules.travel.active) return;
     const loc = currentLocation();
     if (!loc) return;
+    travelArrivalNote = "";
+    travelOverlayOpen = true;
     act("travel:start", {
       originId: loc.id, originName: loc.name,
       destinationId: route.id, destinationName: route.name,
@@ -4248,7 +4970,7 @@
     await driveTravel();
   }
 
-  const yieldToBrowser = (ms = 160) => new Promise((resolve) => {
+  const yieldToBrowser = (ms = 280) => new Promise((resolve) => {
     let settled = false;
     const finish = () => {
       if (settled) return;
@@ -4291,6 +5013,7 @@
       renderTravel();
     }
     if (completed) {
+      travelArrivalNote = completed.destinationName || "";
       try {
         await locations.visit(completed.destinationId);
         engine.flush();
@@ -4313,6 +5036,39 @@
       renderAll();
     }
   };
+  $("worldMap").onclick = () => {
+    travelOverlayOpen = true;
+    renderAll();
+  };
+  $("travelClose").onclick = () => {
+    if (engine.state.modules.travel.active) return;
+    travelOverlayOpen = false;
+    travelArrivalNote = "";
+    renderAll();
+  };
+
+  $("sheetButton").onclick = () => toggleDrawer("sheet");
+  $("journalButton").onclick = () => toggleDrawer("journal");
+  $("chronicleButton").onclick = () => toggleDrawer("chronicle");
+  $("menuButton").onclick = toggleMenu;
+  $("menuClose").onclick = () => { $("menuOverlay").classList.add("hidden"); renderAll(); };
+  $("drawerBackdrop").onclick = () => setDrawer("");
+  document.querySelectorAll("[data-close-drawer]").forEach((button) => {
+    button.onclick = () => setDrawer("");
+  });
+  for (const id of ["aiPanelButton", "cardPanelButton", "convoPanelButton", "saveGame", "exportGame", "loadGame", "newGame"]) {
+    const button = $(id);
+    if (button) button.addEventListener("click", () => {
+      const menu = $("menuOverlay");
+      if (menu) menu.classList.add("hidden");
+    });
+  }
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (openDrawerName) { setDrawer(""); return; }
+    const menu = $("menuOverlay");
+    if (menu && !menu.classList.contains("hidden")) toggleMenu();
+  });
 
   // ---------- duel / combat loop ----------
 
@@ -4387,13 +5143,15 @@
 
   // ---------- death / jail ----------
   function hideStoryOverlays() {
-    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay"]) {
+    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay", "travelOverlay", "battleOverlay", "menuOverlay"]) {
       const el = $(id);
       if (el) el.classList.add("hidden");
     }
+    closeDrawerSilent();
     document.body.classList.remove("modal-open");
   }
   $("battleClose").onclick = () => {
+    pendingBattle = null;
     battleOverlayOpen = false;
     recoverFromDefeat();
     engine.flush();
@@ -4432,7 +5190,7 @@
     renderHud(); renderCharacter(); renderScene(); renderSurvival();
     if (engine.now.tick > 0 && engine.now.tick % 30 === 0) autosave("tick");
   });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:waited", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "dialogue:socialUsed", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:waited", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:order", "battle:yield", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "dialogue:socialUsed", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
     engine.on(`event:${name}`, renderAll);
   }
   for (const name of ["npc:cardSaved", "npc:cardRemoved"]) {
@@ -4464,6 +5222,9 @@
     hideStoryOverlays();
     duelOverlayOpen = false;
     battleOverlayOpen = false;
+    pendingBattle = null;
+    travelOverlayOpen = false;
+    travelArrivalNote = "";
     cardSelectedId = null;
     convoSelectedId = null;
     convoLastExchange = null;

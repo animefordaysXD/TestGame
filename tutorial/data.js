@@ -27,6 +27,31 @@ window.TutorialData = {
       "key": "travel",
       "label": "Travel to {tavern}",
       "hint": "Open Actions, choose Travel, and pick {tavern}."
+    },
+    {
+      "key": "talk",
+      "label": "Speak with someone",
+      "hint": "Use Converse on a person under People here. Patience limits how much one person will discuss each day."
+    },
+    {
+      "key": "quest",
+      "label": "Take on a job",
+      "hint": "Check the town Quests list or ask a local about work. A first job teaches how reputation and rewards work."
+    },
+    {
+      "key": "danger",
+      "label": "Face a danger",
+      "hint": "Look around a wild site or follow a dangerous road. A fight can be won, avoided or withdrawn from."
+    },
+    {
+      "key": "companion",
+      "label": "Gain a companion",
+      "hint": "Build trust with a local and ask them to join your battle party, or calm a wounded beast."
+    },
+    {
+      "key": "battle",
+      "label": "Fight with your party",
+      "hint": "With a companion in your party, attack a hostile NPC to open a tactical battle. Use rows and orders."
     }
   ]
 };

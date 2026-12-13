@@ -250,7 +250,7 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | travel:resolved | travel | `{ eventId, result: { key, label, text, effects } }` |
 | ledger:recorded / ledger:recognized | ledger | `{ id, name, classification? }` |
 | party:recruited / party:recruitRefused / party:dismissed / party:formation | party | `{ id, name, formation?, chance?, reason? }` |
-| battle:started / battle:turn / battle:move / battle:unavailable / battle:ended | battle | `{ allies[], enemies[], actorId?, id?, result? }` |
+| battle:started / battle:turn / battle:move / battle:unavailable / battle:order / battle:yield / battle:ended | battle | `{ allies[], enemies[], actorId?, id?, order?, result? }` |
 | summons:created / summons:dismissed / summons:expired | summons | `{ id, key, ownerId, name }` |
 
 ## Module registry
@@ -277,7 +277,7 @@ Slices are JSON-safe. Never cache a slice object; `load()` replaces the whole st
 | world | characters | `corpseChecks{}`, corpse cooldown, `incident`, `incidentCooldowns{}`, pending attack | periodic corpse encounters, named-NPC schedules and autonomous faction incidents |
 | ledger | characters | `entries{}`, `counts{}`, `last` | saved NPC records, ledger entries, rival/trade/rescue recognition |
 | party | characters | `members[]`, `leaderId`, `last` | small companion party, recruitment, dismissal and front/back formation |
-| battle | none | `allies[]`, `enemies[]`, `order[]`, turn, log, result | tactical multi-unit combat with rows, distances and AI turns |
+| battle | none | `allies[]`, `enemies[]`, `order[]`, `orders{}`, turn, log, result | tactical multi-unit combat with rows, distances, commands, previews and AI turns |
 | summons | none | `active{}`, `nextId`, `last` | dormant pet/summon foundation, separate from party |
 | progression | mainCharacter, characters | none | kill/quest XP using race base XP and power-rank multipliers |
 | dialogue | none | `active`, `npc`, `voice`, `topic`, `line`, `options[]`, `history[]` | personality-driven weighted conversation lines and relation reactions |
@@ -1144,14 +1144,17 @@ map: {
   emits `map:terrainGenerated`. Later visits reuse the stored grid; saves keep it. The
   algorithm is self-contained so future travel terrain can call the same generator.
 - Accessors: `terrainFor(id)`, `ensureTerrain(id)`, `siteForLocation(id)`, `siteFor(key)`,
-  `startKey()`, `startSite()`, `asciiMap()` and `status()`. `startSite()` returns the
-  authored starting site merged with its location id after the map loads; it falls back to
-  the first site if the configured key is missing.
+  `startKey()`, `startSite()`, `asciiMap()`, `worldAsciiMap()` and `status()`. `startSite()`
+  returns the authored starting site merged with its location id after the map loads; it
+  falls back to the first site if the configured key is missing.
 - `asciiMap()` returns the authored Greywatch ASCII data (`map/ascii.js`) with rows padded
   to one width, every point resolved to its `sites[site]` location id, and a `present` flag
   for its `[X]` token. The data holds no `@`; the current-position marker is added by the
-  UI. The game renders each `[X]` as a three-column button; a direct road starts the normal
-  travel flow, while a non-adjacent point is dimmed and explains the lack of a road.
+  UI. The game renders each `[X]` as a three-column button; a direct road opens travel,
+  while a non-adjacent point is dimmed and explains the lack of a road.
+- `worldAsciiMap()` builds the full 2D world drawing from `MapAsciiData.world.sites`
+  (glyph, site, x, y) and `MapData.world.routes`. It paints a small biome texture, draws
+  every route as ASCII roads and places all 22 site tokens. The travel popup always uses this drawing; the scene shows a local `siteAsciiMap()` when one exists.
 - `map` declares `depends: ["locations"]`. It has no tick generator. Reset clears the
   slice and any in-flight batch; load normalizes saves without the new fields.
 
@@ -1553,7 +1556,7 @@ town: {
 - Formation is `front` or `back` and persists. Dismissing clears the companion flag but keeps
   the named identity.
 
-## Battle module v0.1
+## Battle module v0.2
 
 - Files: `battle/data.js`, `battle/battle.js`.
 - Tactical multi-unit layer, separate from the legacy one-on-one duel.
@@ -1561,12 +1564,25 @@ town: {
   front-front 2, back-front 3, front-back 4, back-back 5.
 - Speed = DEX + race modifier + hidden equipment speed modifier (default 0) + optional
   snapshot modifier. Higher speed acts earlier.
-- Actions: attack (target + body part), block, dodge, move row, wait. AI chooses reachable
-  targets by lowest HP and repositions when necessary.
-- Body-part damage, armor, blood, statuses and `combat:damage` reuse `CharacterBody`; defeats
-  emit `combat:ended` so loot, XP, capture and death keep working. `battle:ended` reports the
-  result.
-- `start`, `action`, `turnInfo`, `distanceBetween`, `weaponRange`, `speedOf`.
+- Weapon reach gates attacks. Unarmed, dagger, club and natural weapons reach 2, spears 3,
+  bows 5. Snapshots may set a weapon; role/archetype/mob data chooses a default, and party
+  companions without a match carry a club. Weapon skill adds accuracy and damage.
+- `preview({ allies, enemies })` returns cleaned fighters, weapon reach, distances and a
+  reach matrix without changing state. The UI shows it before the first blow.
+- Player actions: attack (target + body part), block, dodge, move row, wait, use item,
+  retreat, surrender. Companion orders: focus fire, strike now, defend the player, protect
+  an ally, hold position. Giving an order spends the player's turn.
+- AI follows orders first, then personality (cautious braces, aggressive presses,
+  compassionate companions intercept threats), otherwise reachable low-HP targets.
+- Broken enemies may yield and resolve with `outcome: "subdued"`. Retreat emits
+  `combat:withdrew` without a defeat; surrender yields a capture and is gated to a losing
+  position.
+- Body-part damage, armor, blood, statuses and `combat:damage` reuse `CharacterBody`;
+  `combat:heal` and `combat:itemUsed` keep real HP and inventory in sync. Defeats emit
+  `combat:ended` so loot, XP, capture and death keep working. `battle:ended` reports the
+  result, including retreat and yielded counts.
+- `start`, `action`, `turnInfo`, `preview`, `canSurrender`, `distanceBetween`, `weaponRange`,
+  `speedOf`.
 
 ## Summons module v0.1
 
@@ -1640,7 +1656,9 @@ actions: {
   `travel:stage` as progress crosses thresholds.
 - The browser UI yields between travel checks with requestAnimationFrame/setTimeout so
   progress and stage descriptions paint during the journey; it stops on paused events and
-  restores the previous tick size afterwards.
+  restores the previous tick size afterwards. The journey is shown in a modal travel popup
+  with the 2D world map, route list, progress, stage text and event choices. Close is
+  disabled while moving and the popup stays open on arrival.
 - Events may define `choices` (`key`, `label`, `text`, `effects`). A choice event pauses travel
   without auto-applying top-level effects; `resolve(option)` applies the chosen effects and
   resumes. Quiet journeys remain possible.

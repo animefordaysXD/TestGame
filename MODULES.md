@@ -12,8 +12,8 @@
 
 **Last updated:** 2026-12-13
 **Build:** core v0.2, characters v0.6, mainCharacter v0.8, creator v0.1, equipment v0.4,
-locations v0.5, map v0.2, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0,
-encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1, save helper v0.1, local AI runtime v0.1 (service, not a module), optional API provider v0.1 (service), npc cards + memory v0.3, aiConversation v0.1, capability/context/validator services v0.1,
+locations v0.5, map v0.2, tutorial v0.2, game v0.1, actions v0.3, travel v0.2, combat v1.0,
+encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.2, summons v0.1, save helper v0.1, local AI runtime v0.1 (service, not a module), optional API provider v0.1 (service), npc cards + memory v0.3, aiConversation v0.1, capability/context/validator services v0.1,
 status viewer and content editor (both tools, not modules).
 
 ---
@@ -45,6 +45,10 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-14 | Focused single-column UI: removed the always-visible character, journal/company and chronicle columns from the main grid. The scene is the main screen; top-bar **Character**, **Journal**, **Chronicle** and **Menu** buttons open drawers/menu popups. Character holds stats/survival/body/companions/inventory; Journal holds the local site map, town quests/standing, quests, first steps, journal, roads, known places, battle party and ledger; Chronicle holds the event log. Save, load, new game and AI tools moved into the Menu popup. Story overlays automatically close an open drawer. | `index.html`, docs |
+| 2026-12-13 | Travel popup + full 2D world map: the journey moved from the inline scene panel to a modal that opens from Travel or the new **World map** button, keeps progress/stage/event choices visible, blocks Close while moving and stays open on arrival. Added `MapAsciiData.world` coordinates for all 22 sites and `map.worldAsciiMap()`, which paints biome texture, draws every authored route as ASCII roads and places site tokens. The scene keeps a local site map when available; the world map lives in the travel popup.
+Travel yields slowed to 280 ms per 5-minute check so progress is readable. | `index.html`, `map/ascii.js`, `map/map.js`, `map/README.md`, `travel/README.md`, `test/ascii-map.test.cjs`, docs |
+| 2026-12-13 | Tactical battle + first-hour UX pass: pre-battle formation/reach preview, companion orders (focus/strike/defend/protect/hold), battle items, retreat and surrender, enemy morale yields, default role/mob weapons and weapon-skill damage. Unified the Companions panel across battle party, town allies and tamed beasts; clarified recruitment labels and reasons. Actions now show current→projected costs, block reasons and risky-health warnings. Expanded the tutorial to nine first-hour steps with a visible **First steps** panel. Added `test/battle-tactics.test.cjs`; full suite 63 files. | `battle/*`, `tutorial/*`, `index.html`, `test/battle-tactics.test.cjs`, `test/tutorial.test.cjs`, `package.json`, docs |
 | 2026-12-13 | NPC intelligence Phases 2–5 acceptance: added interpretive fears/weaknesses to character cards (prompt, schema, validation, editors, sheet) and a three-NPC acceptance test covering guard threat, merchant theft, innkeeper help, card/memory creation, save/load, relationship authority, isolation and duplicate-save behavior. | `npc/intelligence/character_card_manager.js`, `npc/schemas/character_card.schema.json`, `npc/data/default_character_card.json`, `index.html`, `test/npc-cards.test.cjs`, `test/npc-acceptance.test.cjs`, `package.json`, docs |
 | 2026-12-13 | Temporary NPC memories + social fixes: unnamed/temporary NPC memories are now cached in localStorage (`npc_temp_memories_v1:<seed>`) and removed on `character:tempCleared` or when the player leaves the area; keeping an NPC promotes its memory into the persistent save. AI conversation now spends one shared patience point on every successful exchange and applies a bounded relation delta for ordinary friendly/hostile exchanges as well as threats/insults/help/promises. Removed a duplicate `dialogue:relation` listener in characters that applied every relation change twice, and clear temporary NPC social usage on temp-clear. | `npc/npc.js`, `dialogue/dialogue.js`, `characters/characters.js`, `index.html`, `test/npc-temp-memory.test.cjs`, `package.json`, docs |
 | 2026-12-13 | User-designated model folders: added a **Use model folders on this PC** section and local-server scan/serve endpoints. Users add any folder path; the scanner lists Ollama manifests, GGUF files and MLC folders. Ollama entries connect through API mode, MLC folders are served back to WebLLM, and GGUF entries explain the Ollama/LM Studio requirement. Folder paths persist in `npc_ai_model_folders_v1`. | `index.html`, `test/serve.cjs`, `README.md`, `npc/README.md`, `ENGINE_SPEC.md`, docs |
@@ -130,7 +134,7 @@ Newest first. Keep entries short; details live in the module sections.
 | world | 0.1 | corpse checks, incident, schedule state | `location:visited`, `character:saved`, ticks | `world:corpseEncounter/incident/incidentResolved` | Incident overlay, threats | `living-world`, `schedules`, `incidents` tests |
 | ledger | 0.1 | `entries{}`, `counts{}` | `combat:ended`, `trade:*`, `characters:rescued` | `ledger:recorded/recognized` | Ledger list | `ledger-party.test.cjs` |
 | party | 0.1 | `members[]` | `character:spawned` (context) | `party:recruited/refused/dismissed/formation` | Party list | `ledger-party.test.cjs` |
-| battle | 0.1 | `allies[]`, `enemies[]`, order, log, result | own `battle:start/action` | `battle:*`, `combat:damage/ended` | Tactical battle overlay | `battle.test.cjs` |
+| battle | 0.2 | `allies[]`, `enemies[]`, order, `orders{}`, log, result | own `battle:start/action` | `battle:*`, `combat:damage/heal/ended/withdrew` | Tactical battle preview, commands and log | `battle.test.cjs`, `battle-tactics.test.cjs` |
 | summons | 0.1 | `active{}` | own `create/dismiss`, tick | `summons:*` | none (dormant) | `travel-summons.test.cjs` |
 | progression | 1.0 | none (XP lives on mainCharacter) | `combat:ended`, `quest:completed` | via `mainCharacter:xp/leveled` | XP bar + level-up points | `progression.test.cjs` |
 | war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
@@ -944,14 +948,17 @@ module to create the fixed sites through `location:add`, installs the authored r
 is visited. It never reads or writes the locations slice; requests and results travel as
 events. The terrain generator is self-contained so future travel terrain can reuse it.
 
-### ASCII Greywatch
+### ASCII maps
 
-`map/ascii.js` holds the 2D drawing: monospace `grid` rows, `points` (`glyph`, `site`,
-`label`, `note`), and a `legend`. Places are `[X]` tokens. `map.asciiMap()` pads every row
-to one width, resolves each point to `sites[site]`, and flags whether its token is present.
-`index.html` scans for `[X]`, renders a three-column button, swaps the current site for
-`[@]`, dims places with no direct road and starts the normal travel flow on click. The data
-never contains `@`; the marker is a UI concern.
+`map/ascii.js` holds the 2D drawings: monospace `grid` rows and `points` for the starting
+region, `siteMaps` for local interiors, and `world` with a `{ glyph, site, x, y }` entry for
+every authored site. Places are `[X]` tokens. `map.asciiMap()` pads every row to one width,
+resolves each point to `sites[site]`, and flags whether its token is present.
+`map.worldAsciiMap()` paints a biome texture, draws every `world.routes` edge as ASCII roads
+and places all tokens, so the world drawing always matches the travel graph. `index.html`
+scans for `[X]`, renders a three-column button, swaps the current site for `[@]`, dims places
+with no direct road and opens the travel popup on click. The data never contains `@`; the
+marker is a UI concern.
 
 ### Files and state
 
@@ -959,8 +966,9 @@ never contains `@`; the marker is a UI concern.
   (22 authored sites with `key`, `kind`, `name`, `biome`, `biomeKey`, `weather`,
   `hostility`, `level`, optional `interior`), `world.routes` (29 `{ id, from, to, distance }`
   edges), `terrain.tiles`, `terrain.legend` and `terrain.interiors` presets.
-- `map/ascii.js` - the Greywatch ASCII grid, place tokens, legend and local `siteMaps` for
-  the chapel, docks, camp, watchtower, ford and salt mine.
+- `map/ascii.js` - the Greywatch ASCII grid and place tokens, the full `world` coordinate
+  map with one glyph per site, the legend and local `siteMaps` for the chapel, docks, camp,
+  watchtower, ford and salt mine.
 - `map/map.js` - validation, the idempotent load, route install, terrain generator and
   accessors.
 - Slice:
@@ -1029,14 +1037,15 @@ never contains `@`; the marker is a UI concern.
 
 ---
 
-## Tutorial (`tutorial/tutorial.js` v0.1)
+## Tutorial (`tutorial/tutorial.js` v0.2)
 
 ### Role
 
-Keeps the opening checklist honest. It owns four persistent steps — create a character,
-arrive in the starting town, take a first action, reach the tavern — and reacts to events
-from the other modules. It never reads another slice; the UI reads the tutorial slice for
-labels, checks and hints.
+Keeps the opening checklist honest. It owns nine persistent steps — create a character,
+arrive in the starting town, take a first action, reach the tavern, speak with someone, take
+a job, face a danger, gain a companion and fight with the party — and reacts to events from
+the other modules. It never reads another slice; the UI reads the tutorial slice for labels,
+checks and hints.
 
 ### Files and state
 
@@ -1045,7 +1054,7 @@ labels, checks and hints.
 - `tutorial/tutorial.js` - event subscriptions, progress and accessors. Notes in
   `tutorial/README.md`.
 - Slice:
-  `{ started, steps: { created, arrived, action, travel }, updatedAtTick, completedAtTick }`.
+  `{ started, steps: { created, arrived, action, travel, talk, quest, danger, companion, battle }, updatedAtTick, completedAtTick }`.
 
 ### Code map
 
@@ -1060,7 +1069,9 @@ labels, checks and hints.
 
 - Listens: `creator:created` / `mainCharacter:saved` (created), `location:visited`
   (arrived; tavern also completes travel), `action:resolved` (action), `travel:completed`
-  (tavern destination).
+  (tavern destination), `dialogue:started` (talk), `quest:accepted` (quest),
+  `combat:started` / `battle:started` (danger), `party:recruited` /
+  `town:companionJoined` / `taming:tamed` (companion), `battle:started` (battle).
 - Emits: `tutorial:progress` at `depth + 1` with the step, all flags and completion ticks.
 - No RNG and no tick generator. Reset clears progress; save/load keeps it.
 
@@ -1075,8 +1086,8 @@ labels, checks and hints.
 
 ### Gotchas
 
-- Step keys are fixed (`created`, `arrived`, `action`, `travel`); the module throws if one
-  is missing. Keep them when editing labels.
+- The four base keys (`created`, `arrived`, `action`, `travel`) are required; the module
+  throws if one is missing. Additional keys are optional.
 - The module marks on events, not on current screen state, so leaving the starting town
   does not un-complete arrival.
 - The tutorial does not gate play. It is guidance and a progress record, not a quest system.
@@ -1492,16 +1503,33 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
 - **Dismiss:** removes the member but keeps their named identity.
 - **UI:** Party list with row toggle and dismiss; ?Ask to join? in dialogue.
 
-## Battle (`battle/battle.js` v0.1)
+## Battle (`battle/battle.js` v0.2)
 
 - **Role:** tactical five-per-side battles. The legacy one-on-one duel remains for solo fights.
 - **Positioning:** front/back rows with distances 2/3/4/5; weapon reach gates attacks.
+  Unarmed, dagger, club and natural weapons reach 2; spears reach 3; bows reach 5.
+- **Weapons:** snapshots may set a weapon; otherwise role/archetype/mob data chooses one
+  (`battle/data.js` `weapons`, `roleWeapons`, `mobWeapons`). Party companions without a match
+  carry a club. Weapon skill adds accuracy and damage.
 - **Order:** DEX + race speed + hidden equipment speed modifier + optional snapshot modifier.
-- **Actions:** attack (target and part), block, dodge, move row, wait. AI targets reachable
-  low-HP enemies and moves forward if needed.
-- **Integration:** `combat:damage` updates real characters through CharacterBody; `combat:ended`
-  preserves loot, XP, capture and death. `battle:ended` reports the result.
-- **UI:** battle overlay with both sides, HP, rows, order, target/part selectors and log.
+- **Preview:** `battle.preview({ allies, enemies })` returns cleaned fighters, weapon reach,
+  row distances and a reach matrix without mutating state. The UI shows it before the first
+  blow and inside the battle.
+- **Actions:** attack (target and part), block, dodge, move row, wait, use item, retreat,
+  surrender.
+- **Companion orders:** focus fire, strike now, defend the player, protect an ally, hold
+  position. An order spends the player's turn, persists on the ally and is shown in the
+  fighter line.
+- **Personality:** cautious allies/enemies brace at low HP, aggressive combatants press the
+  nearest reachable target, compassionate companions intercept threats to the main character.
+- **Morale:** broken enemies may yield (`battle:yield`); a yielded enemy resolves as
+  `outcome: "subdued"` instead of a kill.
+- **Integration:** `combat:damage` updates real characters through CharacterBody;
+  `combat:heal` and `combat:itemUsed` keep real HP and inventory in sync; `combat:ended`
+  preserves loot, XP, capture and death. Retreat emits `combat:withdrew` and never defeats
+  the party. `battle:ended` reports the result, including retreat and yielded counts.
+- **UI:** pre-battle formation/reach preview, both sides with HP/rows/weapons/orders,
+  target/part selectors, companion orders, battle items, retreat/surrender and the log.
 
 ## Summons (`summons/summons.js` v0.1)
 
@@ -1632,10 +1660,12 @@ Runs a journey from the current location to a destination after a Travel action
 resolves. It owns the in-between state: route distance, elapsed minutes, checks, pauses
 and the last interruption. Travel spends time in 5-minute checks; after every check it
 rolls for a travel event. An event pauses the journey until the player presses
-**Continue travel**. The module never advances the clock and never moves the party: the
-UI steps the clock and calls `locations.visit(destinationId)` after `travel:completed`.
-Duration is supplied by the caller (normally the route's computed minutes); this module
-only rounds it up to whole checks and echoes `distance` for the panel/status.
+**Continue**. The module never advances the clock and never moves the party: the UI steps the
+clock, drives the checks with browser yields, and calls `locations.visit(destinationId)`
+after `travel:completed`. The game page shows the journey in a modal travel popup with the
+2D world ASCII map, so progress and event choices never require scrolling the scene. Duration
+is supplied by the caller (normally the route's computed minutes); this module only rounds it
+up to whole checks and echoes `distance` for the panel/status.
 
 ### Files and state
 

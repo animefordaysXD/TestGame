@@ -9,6 +9,12 @@
   const DIST = D.distances && typeof D.distances === "object" ? D.distances : {};
   const RACE_SPEED = D.raceSpeed && typeof D.raceSpeed === "object" ? D.raceSpeed : {};
   const WEAPON_RANGES = D.weaponRanges && typeof D.weaponRanges === "object" ? D.weaponRanges : {};
+  const WEAPONS = D.weapons && typeof D.weapons === "object" ? D.weapons : {};
+  const ROLE_WEAPONS = Array.isArray(D.roleWeapons) ? D.roleWeapons : [];
+  const MOB_WEAPONS = D.mobWeapons && typeof D.mobWeapons === "object" ? D.mobWeapons : {};
+  const WEAPON_SKILLS = D.weaponSkills && typeof D.weaponSkills === "object" ? D.weaponSkills : {};
+  const SURRENDER = SET.surrender && typeof SET.surrender === "object" ? SET.surrender : {};
+  const ORDER_TYPES = new Set(["focus", "attack", "defend", "protect", "hold"]);
   const B = global.CharacterBody;
   const MAX_PER_SIDE = Math.max(1, Math.round(Number(SET.maxPerSide) || 5));
   const BASE_ACCURACY = Math.max(0.2, Math.min(1, Number(SET.baseAccuracy) || 0.9));
@@ -27,6 +33,10 @@
     const n = Number(value);
     return Number.isFinite(n) ? n : fallback;
   };
+  const YIELD_HP_RATIO = clamp(num(SURRENDER.hpRatio, 0.2), 0.05, 0.6);
+  const YIELD_BASE = clamp(num(SURRENDER.baseChance, 0.12), 0, 0.6);
+  const YIELD_CAUTIOUS = clamp(num(SURRENDER.cautiousBonus, 0.3), 0, 0.5);
+  const YIELD_AGGRESSIVE = clamp(num(SURRENDER.aggressivePenalty, 0.25), 0, 0.5);
   const random = () => globalThis.__battleRng ? globalThis.__battleRng() : 0.5;
 
   function cleanWeapon(raw) {
@@ -41,6 +51,26 @@
       armorPiercing: clamp(int(raw.armorPiercing, 0), 0, 100),
       weaponType: type, damageType: text(raw.damageType) || (type === "mace" ? "blunt" : "lethal")
     };
+  }
+
+  function defaultWeaponFor(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const mob = text(raw.mobKey || raw.species || raw.race).toLowerCase();
+    const mobKey = mob ? text(MOB_WEAPONS[mob]) : "";
+    if (mobKey && WEAPONS[mobKey]) return { ...WEAPONS[mobKey] };
+    const archetype = text(raw.archetype && raw.archetype.key ? raw.archetype.key : raw.archetype);
+    const role = `${text(raw.role || raw.occupation || raw.title)} ${archetype}`.toLowerCase().trim();
+    if (!role) return null;
+    const entry = ROLE_WEAPONS.find((rule) => rule && Array.isArray(rule.match)
+      && rule.match.some((word) => word && role.includes(String(word).toLowerCase())));
+    return entry && WEAPONS[entry.key] ? { ...WEAPONS[entry.key] } : null;
+  }
+
+  function skillFor(fighter, weapon) {
+    if (!fighter || !weapon) return 0;
+    const skillKey = text(WEAPON_SKILLS[weapon.weaponType]);
+    if (!skillKey) return 0;
+    return clamp(num(fighter.skills && fighter.skills[skillKey], 0), 0, 100);
   }
 
   function cleanFighter(raw, side) {
@@ -58,9 +88,11 @@
       hp, hpMax, str: clamp(int(raw.str, 5), 1, 100), dex,
       armor: Math.max(0, int(raw.armor, 0)),
       armorByPart: raw.armorByPart && typeof raw.armorByPart === "object" ? { ...raw.armorByPart } : {},
-      weapon: cleanWeapon(raw.weapon), body,
+      weapon: cleanWeapon(raw.weapon) || cleanWeapon(defaultWeaponFor(raw))
+        || (side === "allies" && id !== "main" ? cleanWeapon(WEAPONS.club) : null), body,
       formation: text(raw.formation) === "back" ? "back" : "front",
       race, nature: text(raw.nature), role: text(raw.role),
+      mobKey: text(raw.mobKey),
       archetype: text(raw.archetype && raw.archetype.key ? raw.archetype.key : raw.archetype),
       traits: Array.isArray(raw.traits) ? raw.traits.slice() : [],
       behavior: raw.behavior && typeof raw.behavior === "object" ? { ...raw.behavior } : {},
@@ -70,6 +102,7 @@
       skills: raw.skills && typeof raw.skills === "object" ? { ...raw.skills } : {},
       survival: raw.survival && typeof raw.survival === "object" ? { ...raw.survival } : {},
       encumbrance: raw.encumbrance && typeof raw.encumbrance === "object" ? { ...raw.encumbrance } : {},
+      items: raw.items && typeof raw.items === "object" ? { ...raw.items } : {},
       defending: false, dodging: false, state: "active"
     };
   }
@@ -111,8 +144,9 @@
     const partAccuracy = clamp(num(part && part.accuracy, 0.8), 0.1, 1);
     const pen = bodyPenalties(defender);
     const enc = num(defender.encumbrance && defender.encumbrance.dodgePenalty, 0);
+    const skill = skillFor(attacker, attacker.weapon);
     const dodge = 5 + Math.max(0, defender.dex - 5) * 1.2 + enc * 100 + (defender.dodging ? 15 : 0) + pen.dodgePenalty * 100;
-    return clamp(BASE_ACCURACY * partAccuracy - dodge / 100, 0.05, 0.95);
+    return clamp(BASE_ACCURACY * partAccuracy + skill * 0.0015 - dodge / 100, 0.05, 0.95);
   }
 
   function resolveAttack(attacker, defender, partKey) {
@@ -122,7 +156,8 @@
     const weapon = attacker.weapon;
     const strengthOk = !weapon || attacker.str >= weapon.strength;
     const weaponDamage = weapon && strengthOk ? weapon.damage : 0;
-    let base = Math.max(MIN_DAMAGE, Math.round((attacker.str + weaponDamage) * status.attackMultiplier));
+    const skill = skillFor(attacker, weapon);
+    let base = Math.max(MIN_DAMAGE, Math.round((attacker.str + weaponDamage) * status.attackMultiplier) + Math.round(skill / 10));
     const critChance = clamp(Math.max(0, attacker.dex - 5) * 2, 0, 35) / 100;
     const crit = random() < critChance;
     if (crit) base = Math.round(base * CRIT_MULT);
@@ -146,7 +181,7 @@
     const S = () => engine.state.modules.battle;
 
     const defaults = () => ({
-      active: false, round: 0, turnIndex: -1, order: [], actorId: "", turn: null,
+      active: false, round: 0, turnIndex: -1, order: [], orders: {}, actorId: "", turn: null,
       allies: [], enemies: [], log: [], result: null, winnerSide: "",
       maxPerSide: MAX_PER_SIDE, startedAtTick: null, startedAt: "",
       endedAtTick: null, endedAt: ""
@@ -157,6 +192,11 @@
       if (!Array.isArray(s.enemies)) s.enemies = [];
       if (!Array.isArray(s.order)) s.order = [];
       if (!Array.isArray(s.log)) s.log = [];
+      if (!s.orders || typeof s.orders !== "object" || Array.isArray(s.orders)) s.orders = {};
+      for (const [id, order] of Object.entries(s.orders)) {
+        if (!order || typeof order !== "object" || !ORDER_TYPES.has(text(order.type))) { delete s.orders[id]; continue; }
+        s.orders[id] = { type: text(order.type), targetId: text(order.targetId) };
+      }
       if (!s.result || typeof s.result !== "object") s.result = null;
       if (!Number.isFinite(Number(s.round))) s.round = 0;
       if (!Number.isFinite(Number(s.turnIndex))) s.turnIndex = -1;
@@ -191,6 +231,7 @@
           before, after: defender.hp, hpMax: defender.hpMax
         }
       }, depth + 1);
+      if (defender.side === "enemies" && defender.hp > 0) maybeYield(defender, depth);
       return dealt;
     };
     const find = (s, id) => [...s.allies, ...s.enemies].find((fighter) => fighter.id === id) || null;
@@ -252,6 +293,33 @@
       }
     };
 
+    const yieldChance = (fighter) => {
+      if (!fighter || fighter.hp <= 0) return 0;
+      const ratio = fighter.hp / Math.max(1, fighter.hpMax);
+      if (ratio > YIELD_HP_RATIO) return 0;
+      const behavior = fighter.behavior || {};
+      const cautious = clamp(num(behavior.cautious, 0), 0, 100) / 100;
+      const aggressive = clamp(num(behavior.aggressive, 0), 0, 100) / 100;
+      const base = text(fighter.nature) === "beast" ? YIELD_BASE * 0.4 : YIELD_BASE;
+      return clamp(base + cautious * YIELD_CAUTIOUS - aggressive * YIELD_AGGRESSIVE, 0.02, 0.7);
+    };
+
+    const maybeYield = (fighter, depth) => {
+      if (!fighter || fighter.state !== "active" || fighter.side !== "enemies") return false;
+      const chance = yieldChance(fighter);
+      if (!chance || random() >= chance) return false;
+      fighter.state = "yielded";
+      fighter.defending = false;
+      fighter.dodging = false;
+      engineLog(`${fighter.name} throws down their weapon and yields.`);
+      engine.fire({
+        type: "battle:yield",
+        text: `${fighter.name} yields.`,
+        data: { id: fighter.id, name: fighter.name, hp: fighter.hp, hpMax: fighter.hpMax }
+      }, depth + 1);
+      return true;
+    };
+
     const canReach = (s, actor, target) => {
       if (!actor || !target) return false;
       const sameSide = living(s[target.side] || []).filter((fighter) => fighter.formation === "front");
@@ -294,37 +362,104 @@
       return true;
     };
 
-    const aiTurn = (actor, depth) => {
-      const s = S();
-      const target = chooseTarget(s, actor);
-      if (!target) return;
-      if (canReach(s, actor, target)) {
-        attack(actor, target, "torso", depth);
-      } else if (actor.formation === "back") {
-        move(actor, depth);
-        if (canReach(s, actor, target)) attack(actor, target, "torso", depth);
-      } else {
-        engineLog(`${actor.name} cannot close the distance.`);
-      }
-      nextTurn(depth + 1);
+    const brace = (actor) => {
+      actor.defending = true;
+      engineLog(`${actor.name} braces.`);
     };
 
-    const finishBattle = (s, depth) => {
+    const engage = (actor, target, depth, options = {}) => {
+      const s = S();
+      if (!target) return false;
+      if (canReach(s, actor, target)) return attack(actor, target, "torso", depth);
+      if (options.allowMove !== false && actor.formation === "back") {
+        move(actor, depth);
+        if (canReach(s, actor, target)) return attack(actor, target, "torso", depth);
+        return true;
+      }
+      engineLog(`${actor.name} holds position.`);
+      actor.defending = true;
+      return false;
+    };
+
+    const orderTargetFor = (s, order) => order && order.targetId ? find(s, order.targetId) : null;
+
+    const aiTurn = (actor, depth) => {
+      const s = S();
+      const behavior = actor.behavior || {};
+      const ratio = actor.hp / Math.max(1, actor.hpMax);
+      const cautious = num(behavior.cautious, 0) >= 60;
+      const aggressive = num(behavior.aggressive, 0) >= 60;
+      const compassionate = num(behavior.compassionate, 0) >= 55;
+      const order = actor.side === "allies" ? s.orders[actor.id] : null;
+
+      if (order && order.type === "hold") {
+        const target = chooseTarget(s, actor);
+        if (target && canReach(s, actor, target)) attack(actor, target, "torso", depth);
+        else brace(actor);
+        return;
+      }
+      if (order && order.type === "defend") {
+        const target = chooseTarget(s, actor);
+        if (target && canReach(s, actor, target)) attack(actor, target, "torso", depth);
+        brace(actor);
+        return;
+      }
+      if (order && order.type === "protect") {
+        const guarded = orderTargetFor(s, order);
+        const threats = living(opponents(s, actor.side))
+          .filter((enemy) => guarded && canReach(s, enemy, guarded));
+        const target = threats.slice().sort((a, b) => (a.hp / a.hpMax) - (b.hp / b.hpMax))[0]
+          || chooseTarget(s, actor);
+        engage(actor, target, depth);
+        return;
+      }
+      if (order && (order.type === "focus" || order.type === "attack")) {
+        const marked = orderTargetFor(s, order);
+        const target = marked && marked.hp > 0 && marked.state === "active" ? marked : chooseTarget(s, actor);
+        engage(actor, target, depth);
+        if (order.type === "attack") delete s.orders[actor.id];
+        return;
+      }
+
+      // No order: personality drives the default choice.
+      if (cautious && ratio <= 0.35) {
+        brace(actor);
+        return;
+      }
+      let target = chooseTarget(s, actor);
+      if (compassionate && actor.side === "allies") {
+        const main = s.allies.find((fighter) => fighter.id === "main" && fighter.hp > 0);
+        if (main && main.hp / main.hpMax < 0.5) {
+          const threat = living(s.enemies).find((enemy) => canReach(s, enemy, main));
+          if (threat) target = threat;
+        }
+      }
+      if (aggressive && target) {
+        const reachable = living(opponents(s, actor.side)).filter((enemy) => canReach(s, actor, enemy));
+        if (reachable.length) target = reachable[0];
+      }
+      engage(actor, target, depth);
+    };
+
+    const finishBattle = (s, depth, options = {}) => {
       if (!s.active) return;
       s.active = false;
       s.turn = null;
       s.actorId = "";
       const alliesAlive = living(s.allies).length;
       const enemiesAlive = living(s.enemies).length;
-      s.winnerSide = alliesAlive && !enemiesAlive ? "allies" : !alliesAlive && enemiesAlive ? "enemies" : "draw";
+      s.winnerSide = options.forcedWinnerSide
+        || (alliesAlive && !enemiesAlive ? "allies" : !alliesAlive && enemiesAlive ? "enemies" : "draw");
       s.endedAtTick = engine.now.tick;
       s.endedAt = engine.now.text;
       const combat = engine.modules.get("combat");
       if (s.winnerSide === "allies") {
         for (const enemy of s.enemies) {
-          if (enemy.hp > 0) continue;
-          const outcome = combat && typeof combat.chooseDefeatOutcome === "function"
-            ? combat.chooseDefeatOutcome(enemy, {}) : "kill";
+          if (enemy.hp > 0 && enemy.state !== "yielded") continue;
+          const outcome = enemy.state === "yielded"
+            ? "subdued"
+            : (options.defeatOutcome || (combat && typeof combat.chooseDefeatOutcome === "function"
+              ? combat.chooseDefeatOutcome(enemy, {}) : "kill"));
           engine.fire({
             type: "combat:ended",
             text: `${enemy.name} is defeated.`,
@@ -333,7 +468,7 @@
               loserId: enemy.id, loserName: enemy.name, rounds: s.round, outcome,
               damageType: (enemy.weapon && enemy.weapon.damageType) || "lethal",
               initiative: "", body: B && enemy.body && B.summary ? B.summary(enemy.body) : null,
-              battle: true
+              battle: true, yielded: enemy.state === "yielded"
             }
           }, depth + 1);
         }
@@ -341,8 +476,8 @@
       const mainFighter = s.allies.find((entry) => entry.id === "main");
       if (mainFighter && mainFighter.hp <= 0) {
         const winner = living(s.enemies)[0] || s.enemies[0];
-        const outcome = combat && typeof combat.chooseDefeatOutcome === "function"
-          ? combat.chooseDefeatOutcome(winner || {}, {}) : "incapacitated";
+        const outcome = options.defeatOutcome || (combat && typeof combat.chooseDefeatOutcome === "function"
+          ? combat.chooseDefeatOutcome(winner || {}, {}) : "incapacitated");
         const main = engine.modules.get("mainCharacter");
         if (main && typeof main.setDefeat === "function") main.setDefeat(outcome, { cause: winner ? winner.name : "battle", captor: winner ? winner.name : "" }, depth + 1);
         engine.fire({
@@ -350,10 +485,10 @@
           text: "The party is defeated.",
           data: { winnerId: winner ? winner.id : "", loserId: "main", loserName: "You", rounds: s.round, outcome, damageType: "lethal", battle: true }
         }, depth + 1);
-      } else if (s.winnerSide === "enemies") {
+      } else if (s.winnerSide === "enemies" && !options.retreat) {
         const winner = living(s.enemies)[0] || s.enemies[0];
-        const outcome = combat && typeof combat.chooseDefeatOutcome === "function"
-          ? combat.chooseDefeatOutcome(winner, {}) : "kill";
+        const outcome = options.defeatOutcome || (combat && typeof combat.chooseDefeatOutcome === "function"
+          ? combat.chooseDefeatOutcome(winner, {}) : "kill");
         const main = engine.modules.get("mainCharacter");
         if (main && typeof main.setDefeat === "function") main.setDefeat(outcome, { cause: winner ? winner.name : "battle", captor: winner ? winner.name : "" }, depth + 1);
         engine.fire({
@@ -364,6 +499,12 @@
             rounds: s.round, outcome, damageType: "lethal", battle: true
           }
         }, depth + 1);
+      } else if (options.retreat) {
+        engine.fire({
+          type: "combat:withdrew",
+          text: "The party breaks off the fight and withdraws.",
+          data: { winnerId: "", loserId: "", rounds: s.round, outcome: "retreat", battle: true }
+        }, depth + 1);
       } else {
         engine.fire({
           type: "combat:ended",
@@ -371,12 +512,171 @@
           data: { winnerId: "", loserId: "", rounds: s.round, outcome: "draw", battle: true }
         }, depth + 1);
       }
-      s.result = { winnerSide: s.winnerSide, alliesAlive, enemiesAlive, round: s.round };
+      s.result = {
+        winnerSide: s.winnerSide, alliesAlive, enemiesAlive, round: s.round,
+        retreat: options.retreat === true,
+        yielded: s.enemies.filter((enemy) => enemy.state === "yielded").length
+      };
       engine.fire({
         type: "battle:ended",
-        text: s.winnerSide === "allies" ? "The party wins the battle." : s.winnerSide === "enemies" ? "The party is defeated." : "The battle ends in a draw.",
+        text: s.result.retreat ? "The party withdraws from the battle."
+          : s.winnerSide === "allies" ? (s.result.yielded ? "The enemy yields." : "The party wins the battle.")
+            : s.winnerSide === "enemies" ? "The party is defeated." : "The battle ends in a draw.",
         data: { ...s.result }
       }, depth);
+    };
+
+    const withdraw = (s, depth) => {
+      finishBattle(s, depth, { forcedWinnerSide: "enemies", retreat: true });
+    };
+
+    const fighterView = (fighter) => ({
+      id: fighter.id, name: fighter.name, hp: fighter.hp, hpMax: fighter.hpMax,
+      formation: fighter.formation, state: fighter.state, role: fighter.role, nature: fighter.nature,
+      weapon: fighter.weapon ? {
+        name: fighter.weapon.name, range: fighter.weapon.range,
+        damage: fighter.weapon.damage, weaponType: fighter.weapon.weaponType
+      } : null
+    });
+
+    const canSurrender = () => {
+      const s = normalize();
+      const main = s.allies.find((fighter) => fighter.id === "main");
+      if (!s.active || !main) return false;
+      const ratio = main.hp / Math.max(1, main.hpMax);
+      const alliesAlive = living(s.allies).length;
+      const enemiesAlive = living(s.enemies).length;
+      return ratio <= 0.35 || (alliesAlive <= 1 && enemiesAlive > alliesAlive);
+    };
+
+    const preview = (data = {}) => {
+      const alliesRaw = Array.isArray(data.allies) ? data.allies.slice(0, MAX_PER_SIDE) : [data.player].filter(Boolean);
+      const enemiesRaw = Array.isArray(data.enemies) ? data.enemies.slice(0, MAX_PER_SIDE) : [data.enemy].filter(Boolean);
+      const allies = alliesRaw.map((raw) => cleanFighter(raw, "allies")).filter(Boolean);
+      const enemies = enemiesRaw.map((raw) => cleanFighter(raw, "enemies")).filter(Boolean);
+      const field = { allies, enemies };
+      const reach = [];
+      for (const ally of allies) {
+        for (const enemy of enemies) {
+          reach.push({
+            allyId: ally.id, enemyId: enemy.id,
+            distance: distanceBetween(ally, enemy),
+            range: weaponRange(ally),
+            canReach: canReach(field, ally, enemy)
+          });
+        }
+      }
+      return { allies: allies.map(fighterView), enemies: enemies.map(fighterView), reach };
+    };
+
+    const useBattleItem = (actor, data, depth) => {
+      const s = S();
+      const key = text(data.itemKey);
+      if (!key || !actor.items || !(actor.items[key] > 0)) return false;
+      actor.items[key] -= 1;
+      if (!actor.items[key]) delete actor.items[key];
+      const name = text(data.name) || key;
+      engine.fire({ type: "combat:itemUsed", text: `${actor.name} uses ${name}.`, data: { key, name, id: actor.id } }, depth + 1);
+      const kind = text(data.kind);
+      if (kind === "heal") {
+        const status = statusModifiers(actor);
+        const partKey = text(data.part) || "torso";
+        const part = bodyPart(actor, partKey);
+        const partHeal = Math.max(0, int(data.partHeal, int(data.heal, 0)));
+        const flatHeal = Math.max(0, int(data.heal, partHeal));
+        const partAmountWanted = Math.max(0, Math.round(partHeal * status.healingMultiplier));
+        let partAmount = 0;
+        if (part && B && B.healPart) {
+          const before = part.hp;
+          B.healPart(actor.body, part.key, partAmountWanted, { restoreLost: data.restoreLost === true });
+          partAmount = Math.max(0, part.hp - before);
+        }
+        const total = Math.max(partAmount, Math.round(flatHeal * status.healingMultiplier));
+        const beforeHp = actor.hp;
+        actor.hp = clamp(actor.hp + total, 0, actor.hpMax);
+        const healed = actor.hp - beforeHp;
+        const line = `${actor.name} uses ${name} and recovers ${healed} HP (${actor.hp}/${actor.hpMax}).`;
+        engineLog(line);
+        engine.fire({
+          type: "combat:heal", text: line,
+          data: {
+            targetId: actor.id, amount: healed, source: "item", key, name,
+            part: part ? part.key : "", partAmount,
+            stopBleeding: data.stopsBleeding === true,
+            blood: Math.max(0, int(data.blood, 0))
+          }
+        }, depth + 1);
+        return true;
+      }
+      const target = find(s, text(data.targetId)) || chooseTarget(s, actor);
+      const amount = Math.max(0, int(data.damage, 0));
+      if (!target || !amount) return false;
+      const before = target.hp;
+      target.hp = clamp(before - amount, 0, target.hpMax);
+      const dealt = before - target.hp;
+      const line = `${actor.name} uses ${name}. ${target.name} takes ${dealt} damage (${target.hp}/${target.hpMax} HP).`;
+      engineLog(line);
+      engine.fire({
+        type: "combat:damage", text: line,
+        data: {
+          action: "item", sourceId: actor.id, sourceName: actor.name,
+          targetId: target.id, targetName: target.name, amount: dealt,
+          part: "torso", partAmount: dealt, bloodLoss: 0,
+          damageType: "lethal", crit: false, before, after: target.hp, hpMax: target.hpMax
+        }
+      }, depth + 1);
+      if (target.hp <= 0) down(target, depth + 1);
+      else maybeYield(target, depth);
+      return true;
+    };
+
+    const commandAlly = (actor, data, depth) => {
+      const s = S();
+      const allyId = text(data.allyId);
+      const ally = s.allies.find((fighter) => fighter.id === allyId && fighter.id !== "main" && fighter.state === "active");
+      if (!ally) {
+        engine.fire({
+          type: "battle:unavailable",
+          text: "That companion cannot take an order right now.",
+          data: { actorId: actor.id, allyId, order: text(data.order), reason: "no_ally" }
+        }, depth + 1);
+        return false;
+      }
+      const type = text(data.order) || "focus";
+      if (!ORDER_TYPES.has(type)) return false;
+      let targetId = "";
+      if (type === "protect") {
+        const protectedAlly = s.allies.find((fighter) => fighter.id === text(data.targetId) && fighter.state === "active")
+          || s.allies.find((fighter) => fighter.id === "main");
+        if (!protectedAlly) return false;
+        targetId = protectedAlly.id;
+      } else if (type === "focus" || type === "attack") {
+        const target = s.enemies.find((fighter) => fighter.id === text(data.targetId) && fighter.state === "active")
+          || chooseTarget(s, ally);
+        if (!target) {
+          engine.fire({
+            type: "battle:unavailable",
+            text: "There is no enemy left to mark.",
+            data: { actorId: actor.id, allyId: ally.id, order: type, reason: "no_target" }
+          }, depth + 1);
+          return false;
+        }
+        targetId = target.id;
+      }
+      s.orders[ally.id] = { type, targetId };
+      const target = targetId ? find(s, targetId) : null;
+      const label = type === "focus" ? `focus on ${target ? target.name : "the enemy"}`
+        : type === "attack" ? `strike ${target ? target.name : "the enemy"} now`
+          : type === "defend" ? "defend you"
+            : type === "protect" ? `protect ${target ? target.name : "an ally"}`
+              : "hold position";
+      engineLog(`${actor.name} orders ${ally.name} to ${label}.`);
+      engine.fire({
+        type: "battle:order",
+        text: `${ally.name}: ${label}.`,
+        data: { allyId: ally.id, allyName: ally.name, order: type, targetId }
+      }, depth + 1);
+      return true;
     };
 
     const mod = {
@@ -447,6 +747,31 @@
           move(actor, depth);
         } else if (action === "wait") {
           engineLog(`${actor.name} waits.`);
+        } else if (action === "command") {
+          if (!commandAlly(actor, data, depth)) return s;
+        } else if (action === "item") {
+          if (!useBattleItem(actor, data, depth)) {
+            engine.fire({
+              type: "battle:unavailable",
+              text: "That item cannot be used right now.",
+              data: { actorId: actor.id, reason: "item", itemKey: text(data.itemKey) }
+            }, depth + 1);
+            return s;
+          }
+        } else if (action === "retreat") {
+          withdraw(s, depth + 1);
+          return s;
+        } else if (action === "surrender") {
+          if (!canSurrender()) {
+            engine.fire({
+              type: "battle:unavailable",
+              text: "You are still in a strong position. Only a losing side can surrender.",
+              data: { actorId: actor.id, reason: "surrender" }
+            }, depth + 1);
+            return s;
+          }
+          finishBattle(s, depth + 1, { forcedWinnerSide: "enemies", defeatOutcome: "captured" });
+          return s;
         } else {
           return null;
         }
@@ -459,16 +784,35 @@
       turnInfo() {
         const s = S();
         const actor = s.actorId ? find(s, s.actorId) : null;
+        const field = { allies: s.allies, enemies: s.enemies };
+        const reach = [];
+        for (const ally of s.allies) {
+          for (const enemy of s.enemies) {
+            if (ally.hp <= 0 || enemy.hp <= 0 || ally.state !== "active" || enemy.state !== "active") continue;
+            reach.push({
+              allyId: ally.id, enemyId: enemy.id,
+              distance: distanceBetween(ally, enemy),
+              range: weaponRange(ally),
+              canReach: canReach(field, ally, enemy)
+            });
+          }
+        }
         return {
           active: s.active, round: s.round, turn: s.turn,
           actor: actor ? { id: actor.id, name: actor.name, side: actor.side, formation: actor.formation } : null,
           order: s.order.map((entry) => ({ ...entry })),
-          allies: s.allies.map((entry) => ({ id: entry.id, name: entry.name, hp: entry.hp, hpMax: entry.hpMax, formation: entry.formation, state: entry.state })),
-          enemies: s.enemies.map((entry) => ({ id: entry.id, name: entry.name, hp: entry.hp, hpMax: entry.hpMax, formation: entry.formation, state: entry.state })),
+          orders: Object.entries(s.orders).map(([id, order]) => ({ id, type: order.type, targetId: order.targetId })),
+          allies: s.allies.map(fighterView),
+          enemies: s.enemies.map(fighterView),
+          reach,
+          canSurrender: canSurrender(),
           distance: actor ? Math.min(...living(opponents(s, actor.side)).map((target) => distanceBetween(actor, target)), 99) : null,
           weaponRange: actor ? weaponRange(actor) : 0
         };
       },
+
+      preview,
+      canSurrender,
 
       distanceBetween,
       weaponRange,

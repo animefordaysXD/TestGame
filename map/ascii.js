@@ -98,6 +98,47 @@ window.MapAsciiData = {
       "label": "Roads"
     }
   ],
+  "world": {
+    "title": "The Greyreach",
+    "subtitle": "The whole known world — click a connected place to travel",
+    "width": 74,
+    "height": 30,
+    "sites": [
+      { "glyph": "C", "site": "greywatch_castle", "x": 14, "y": 6 },
+      { "glyph": "V", "site": "greywatch_village", "x": 16, "y": 14 },
+      { "glyph": "T", "site": "broken_wheel", "x": 8, "y": 20 },
+      { "glyph": "H", "site": "hunters_guild", "x": 27, "y": 18 },
+      { "glyph": "K", "site": "greywatch_blacksmith", "x": 12, "y": 18 },
+      { "glyph": "M", "site": "greywatch_market", "x": 22, "y": 11 },
+      { "glyph": "B", "site": "greywatch_backstreets", "x": 20, "y": 20 },
+      { "glyph": "R", "site": "old_stone_road", "x": 36, "y": 15 },
+      { "glyph": "Q", "site": "greywatch_temple", "x": 24, "y": 15 },
+      { "glyph": "D", "site": "greywatch_docks", "x": 3, "y": 17 },
+      { "glyph": "A", "site": "abandoned_shack", "x": 41, "y": 18 },
+      { "glyph": "W", "site": "whispering_wood", "x": 47, "y": 21 },
+      { "glyph": "Y", "site": "mistfall_bay", "x": 47, "y": 11 },
+      { "glyph": "E", "site": "ashen_ridge", "x": 40, "y": 6 },
+      { "glyph": "F", "site": "blackfen_marsh", "x": 57, "y": 25 },
+      { "glyph": "X", "site": "dustglass_waste", "x": 63, "y": 13 },
+      { "glyph": "Z", "site": "pale_reach", "x": 50, "y": 2 },
+      { "glyph": "S", "site": "sunder_peak", "x": 60, "y": 5 },
+      { "glyph": "N", "site": "wanderers_camp", "x": 34, "y": 24 },
+      { "glyph": "O", "site": "old_watchtower", "x": 31, "y": 8 },
+      { "glyph": "I", "site": "reedwater_ford", "x": 46, "y": 27 },
+      { "glyph": "U", "site": "salt_mine", "x": 22, "y": 4 }
+    ],
+    "legend": [
+      { "glyph": "@", "label": "You are here" },
+      { "glyph": "[ ]", "label": "Place" },
+      { "glyph": "+ - |", "label": "Roads" },
+      { "glyph": "^", "label": "Hills / mountains" },
+      { "glyph": "~", "label": "Water" },
+      { "glyph": "&", "label": "Forest" },
+      { "glyph": ";", "label": "Marsh" },
+      { "glyph": ":", "label": "Waste" },
+      { "glyph": "*", "label": "Snow" }
+    ]
+  },
   "grid": [
     "#############################################################",
     "#...........................................................#",

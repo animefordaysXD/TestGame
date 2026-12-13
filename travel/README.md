@@ -4,7 +4,12 @@ A journey is the time between choosing **Travel** and arriving at the destinatio
 caller supplies the route distance and duration (normally from the locations travel
 graph); the module rounds the duration up to whole 5-minute checks. After every check it
 rolls once for an interruption from `data.js`. An interruption pauses the journey and
-waits for the player to press **Continue travel**.
+waits for the player to press **Continue**.
+
+The game page puts the whole journey in a modal **travel popup**: the 2D world map, route
+list, progress bar, stage text, event text and choices. The popup opens from any **Travel**
+button or the scene's **World map** button, stays open while the journey runs, disables
+Close while moving, and remains open on arrival so another road can be chosen.
 
 The module does **not** move the party or advance the core clock. The UI owns both:
 

@@ -239,7 +239,7 @@
         creator: { lastCreated: null },
         encounters: { enemies: {}, lastVisit: null, lastLoot: null },
         map: { version: 2, loaded: false, seed: 0, total: 0, lastGeneratedTick: null, lastGeneratedAt: "", sites: {}, landmarks: {}, terrain: {} },
-        tutorial: { started: false, steps: { created: false, arrived: false, action: false, travel: false }, updatedAtTick: null, completedAtTick: null },
+        tutorial: { started: false, steps: { created: false, arrived: false, action: false, travel: false, talk: false, quest: false, danger: false, companion: false, battle: false }, updatedAtTick: null, completedAtTick: null },
         game: { started: false, startedAtTick: null, completedAtTick: null, visited: {}, completed: {}, objectiveOrder: {}, sequence: 0, actions: 0, lastActionOrder: 0, victories: 0, lastVictoryOrder: 0, defeats: 0, updatedAtTick: null },
         actions: { locationId: null, locationName: "", biomeKey: "", actions: [], lastAction: null },
         equipment: { nextId: 1, items: {}, equippedByPart: {}, equippedWeaponId: null },
@@ -669,12 +669,12 @@
       [], (tutorialState.steps || {})[step.key] ? "done" : ""
     ));
     const tutorialDone = (TUT.steps || []).filter((step) => (tutorialState.steps || {})[step.key]).length;
-    const tutorialBranch = node("tutorial", `v0.1 · ${tutorialDone}/${(TUT.steps || []).length} steps`, "module", [
+    const tutorialBranch = node("tutorial", `v0.2 · ${tutorialDone}/${(TUT.steps || []).length} steps`, "module", [
       node("Progress", tutorialState.completedAtTick !== null && tutorialState.completedAtTick !== undefined
         ? `complete at tick ${tutorialState.completedAtTick}`
         : `${tutorialDone}/${(TUT.steps || []).length} steps · last change tick ${tutorialState.updatedAtTick ?? "—"}`, "state"),
-      group(`Steps (${tutorialDone}/${(TUT.steps || []).length})`, "creator · arrival · first action · tavern", tutorialSteps, "state"),
-      node("Rules", "creator:created / mainCharacter:saved · location:visited · action:resolved · travel:completed → tutorial:progress", "content")
+      group(`Steps (${tutorialDone}/${(TUT.steps || []).length})`, "creator, arrival, first action, tavern, talk, quest, danger, companion, battle", tutorialSteps, "state"),
+      node("Rules", "creator:created / mainCharacter:saved · location:visited · action:resolved · travel:completed → tutorial:progress; dialogue:started; quest:accepted; combat/battle:started; party:recruited/town:companionJoined/taming:tamed -> tutorial:progress", "content")
     ], tutorialDone ? "built" : "empty");
 
     /* Game journal -------------------------------------------------------- */
@@ -973,6 +973,11 @@
         node("combat:defended", "combat · player brace, armor and reduction", "event"),
         node("combat:itemUsed", "combat · { key, name } spent from the battle snapshot", "event"),
         node("combat:ended", "combat · winner, loser, rounds", "event"),
+        node("combat:withdrew", "combat - retreat summary, no defeat", "event"),
+        node("battle:started", "battle - allies and enemies with formations", "event"),
+        node("battle:order", "battle - allyId, allyName, order, targetId", "event"),
+        node("battle:yield", "battle - id, name, hp, hpMax when morale fails", "event"),
+        node("battle:ended", "battle - winnerSide, survivors, round, retreat, yielded", "event"),
         node("items:changed", "items · { key, name, amount, count }", "event"),
         node("bestiary:spawned", "bestiary · { locationId, site, count }", "event"),
         node("bestiary:kill", "bestiary · { id, name, mobKey, level, gold }", "event"),
@@ -1002,6 +1007,7 @@
       node("main-character.test.cjs", "validation · image · base stats · effects · mirror", "test"),
       node("creator.test.cjs", "starting stats · equipment grants · profile validation · save/load · reset", "test"),
       node("tutorial.test.cjs", "four-step progress · event signals · idempotence · completion · save/load · reset", "test"),
+      node("battle-tactics.test.cjs", "default weapons, preview reach, orders, items, retreat, surrender, yield, skill damage", "test"),
       node("game.test.cjs", "journal order · visits/actions/victories · tokens · save/load · reset", "test"),
       node("biome-events.test.cjs", "JSON loading · visit rolls · hostility modifiers · stat effects · reset", "test"),
       node("actions.test.cjs", "five actions · outcomes · costs · route time · travel · equipment", "test"),

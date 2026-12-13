@@ -1,7 +1,8 @@
-/* Tutorial module v0.1 — persistent first-steps progress. See ENGINE_SPEC.md.
+/* Tutorial module v0.2 — persistent first-steps progress. See ENGINE_SPEC.md.
    The module owns one JSON-safe slice and listens to game events; it never reads another
    module's slice. Content (labels and hints) lives in tutorial/data.js.
-   Steps: create a character, arrive in the starting town, take an action, reach the tavern. */
+   Steps: create a character, arrive in the starting town, take an action, reach the tavern,
+   talk to someone, take a quest, face danger, gain a companion and fight with the party. */
 (function (global) {
   "use strict";
   const D = global.TutorialData;
@@ -105,6 +106,16 @@
         engine.on("event:travel:completed", (e) => {
           if (isTavern(e.data && e.data.destinationName)) mark("travel", e.depth + 1);
         });
+        engine.on("event:dialogue:started", (e) => mark("talk", e.depth + 1));
+        engine.on("event:quest:accepted", (e) => mark("quest", e.depth + 1));
+        engine.on("event:combat:started", (e) => mark("danger", e.depth + 1));
+        engine.on("event:battle:started", (e) => {
+          mark("danger", e.depth + 1);
+          mark("battle", e.depth + 1);
+        });
+        engine.on("event:party:recruited", (e) => mark("companion", e.depth + 1));
+        engine.on("event:town:companionJoined", (e) => mark("companion", e.depth + 1));
+        engine.on("event:taming:tamed", (e) => mark("companion", e.depth + 1));
       },
 
       onLoad(eng) {

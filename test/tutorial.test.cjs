@@ -17,8 +17,9 @@ function buildEngine(seed = 20261124) {
   return engine;
 }
 
-assert.deepEqual(TutorialData.steps.map((step) => step.key), ["created", "arrived", "action", "travel"],
-  "the tutorial keeps the four expected steps");
+assert.deepEqual(TutorialData.steps.map((step) => step.key),
+  ["created", "arrived", "action", "travel", "talk", "quest", "danger", "companion", "battle"],
+  "the tutorial keeps the first-hour steps in order");
 
 const engine = buildEngine();
 const tutorial = engine.modules.get("tutorial");
@@ -27,9 +28,12 @@ engine.on("event:tutorial:progress", (e) => progressEvents.push(e));
 
 let progress = tutorial.progress();
 assert.equal(progress.done, 0, "a new tutorial starts empty");
-assert.equal(progress.total, 4);
+assert.equal(progress.total, 9);
 assert.equal(progress.complete, false);
-assert.deepEqual(progress.steps, { created: false, arrived: false, action: false, travel: false });
+assert.deepEqual(progress.steps, {
+  created: false, arrived: false, action: false, travel: false,
+  talk: false, quest: false, danger: false, companion: false, battle: false
+});
 
 act(engine, "creator:created", { name: "Rook Ash" });
 progress = tutorial.progress();
@@ -56,9 +60,27 @@ assert.equal(progress.steps.travel, false, "traveling elsewhere does not finish 
 
 act(engine, "travel:completed", { destinationName: "The Broken Wheel" });
 progress = tutorial.progress();
-assert.equal(progress.steps.travel, true, "traveling to the tavern finishes the tutorial");
+assert.equal(progress.steps.travel, true, "traveling to the tavern marks the tavern step");
 assert.equal(progress.done, 4);
-assert.equal(progress.total, 4);
+assert.equal(progress.complete, false, "the first-hour guidance continues after the tavern");
+
+act(engine, "dialogue:started", { npc: { name: "Mara" } });
+assert.equal(tutorial.progress().steps.talk, true, "speaking with someone marks the talk step");
+
+act(engine, "quest:accepted", { id: "bandit_bounty" });
+assert.equal(tutorial.progress().steps.quest, true, "accepting a quest marks the quest step");
+
+act(engine, "combat:started", { enemyId: "bandit" });
+assert.equal(tutorial.progress().steps.danger, true, "starting a fight marks the danger step");
+
+act(engine, "party:recruited", { id: "recruit", name: "Garrick" });
+assert.equal(tutorial.progress().steps.companion, true, "recruiting a companion marks the companion step");
+
+act(engine, "battle:started", { allies: [], enemies: [] });
+progress = tutorial.progress();
+assert.equal(progress.steps.battle, true, "a tactical battle marks the party-battle step");
+assert.equal(progress.done, 9);
+assert.equal(progress.total, 9);
 assert.equal(progress.complete, true);
 assert.equal(progress.completedAtTick, engine.now.tick, "completion tick is stored");
 assert.equal(progressEvents.at(-1).data.completed, true);
@@ -86,7 +108,10 @@ assert.deepEqual(loadedProgress.steps, progress.steps);
 engine.reset(777);
 const fresh = tutorial.progress();
 assert.equal(fresh.done, 0, "reset clears tutorial progress");
-assert.deepEqual(fresh.steps, { created: false, arrived: false, action: false, travel: false });
+assert.deepEqual(fresh.steps, {
+  created: false, arrived: false, action: false, travel: false,
+  talk: false, quest: false, danger: false, companion: false, battle: false
+});
 const before = progressEvents.length;
 act(engine, "location:visited", { name: "Greywatch Village" });
 assert.equal(progressEvents.length, before + 1, "reset keeps one subscription, not two");

@@ -456,6 +456,113 @@
         };
       },
 
+      // The 2D world map. Coordinates and glyphs live in map/ascii.js; roads are
+      // derived from the authored world routes so the drawing cannot drift from the
+      // travel graph. Biomes add a little terrain texture behind the roads.
+      worldAsciiMap() {
+        const W = AD && AD.world && typeof AD.world === "object" ? AD.world : null;
+        if (!W || !Array.isArray(W.sites) || !W.sites.length) return null;
+        const width = Math.max(40, int(W.width, 74));
+        const height = Math.max(20, int(W.height, 30));
+        const grid = Array.from({ length: height }, () => Array(width).fill("."));
+        const sites = validSites();
+        const byKey = new Map(sites.map((site) => [site.key, site]));
+        const stateSites = normalize().sites || {};
+        const put = (x, y, ch) => {
+          if (y < 0 || y >= height || x < 0 || x >= width) return;
+          grid[y][x] = ch;
+        };
+        const paint = (x, y, ch) => {
+          if (y < 0 || y >= height || x < 0 || x >= width) return;
+          if (grid[y][x] === ".") grid[y][x] = ch;
+        };
+        const hash = (value) => {
+          let h = 2166136261 >>> 0;
+          for (const ch of String(value || "")) {
+            h ^= ch.charCodeAt(0);
+            h = Math.imul(h, 16777619) >>> 0;
+          }
+          return h >>> 0;
+        };
+        const terrainGlyph = {
+          forest: "&", coast: "~", hills: "^", swamp: ";",
+          desert: ":", tundra: "*", mountains: "^"
+        };
+        const coords = new Map();
+        for (const entry of W.sites) {
+          if (!entry || typeof entry.site !== "string") continue;
+          const site = byKey.get(entry.site);
+          if (!site) continue;
+          const x = clamp(int(entry.x, 0), 1, width - 4);
+          const y = clamp(int(entry.y, 0), 1, height - 2);
+          coords.set(site.key, { x, y, glyph: (typeof entry.glyph === "string" ? entry.glyph.trim() : "") || "?", site });
+          const tile = terrainGlyph[site.biomeKey] || "";
+          if (!tile) continue;
+          const radius = tile === "~" ? 3 : 2;
+          const wobble = hash(site.key) % 2;
+          for (let dy = -radius; dy <= radius; dy++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+              if (Math.abs(dx) + Math.abs(dy) > radius - wobble) continue;
+              if (dx === 0 && dy === 0) continue;
+              paint(x + 2 + dx, y + dy, tile);
+            }
+          }
+        }
+        const road = (x, y) => {
+          if (y < 0 || y >= height || x < 0 || x >= width) return;
+          const before = grid[y][x];
+          grid[y][x] = before === "-" || before === "|" || before === "+" ? "+" : "-";
+        };
+        const vertical = (x, y1, y2) => {
+          const lo = Math.min(y1, y2), hi = Math.max(y1, y2);
+          for (let y = lo; y <= hi; y++) {
+            const before = grid[y][x];
+            grid[y][x] = before === "-" || before === "|" || before === "+" ? "+" : "|";
+          }
+        };
+        for (const route of validRoutes(sites)) {
+          const a = coords.get(route.from);
+          const b = coords.get(route.to);
+          if (!a || !b) continue;
+          if (a.y === b.y) {
+            for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x++) road(x, a.y);
+          } else if (a.x === b.x) {
+            vertical(a.x, a.y, b.y);
+          } else {
+            const mid = Math.round((a.x + b.x) / 2);
+            for (let x = Math.min(a.x, mid); x <= Math.max(a.x, mid); x++) road(x, a.y);
+            vertical(mid, a.y, b.y);
+            for (let x = Math.min(mid, b.x); x <= Math.max(mid, b.x); x++) road(x, b.y);
+          }
+        }
+        const points = [];
+        for (const entry of W.sites) {
+          if (!entry || typeof entry.site !== "string") continue;
+          const site = byKey.get(entry.site);
+          const pos = coords.get(entry.site);
+          if (!site || !pos) continue;
+          const token = `[${pos.glyph}]`;
+          const row = grid[pos.y];
+          for (let i = 0; i < token.length && pos.x + i < width; i++) row[pos.x + i] = token[i];
+          points.push({
+            glyph: pos.glyph, site: site.key,
+            label: site.name,
+            note: `${site.biome || site.biomeKey || "wilds"}${site.kind ? ` - ${site.kind}` : ""}`,
+            id: stateSites[site.key] || "",
+            present: true
+          });
+        }
+        return {
+          region: "world",
+          title: typeof W.title === "string" ? W.title : (typeof AD.region === "string" ? AD.region : "The Greyreach"),
+          subtitle: typeof W.subtitle === "string" ? W.subtitle : "",
+          width, height,
+          rows: grid.map((row) => row.join("").padEnd(width, " ")),
+          points,
+          legend: Array.isArray(W.legend) ? W.legend.map((entry) => ({ ...entry })) : []
+        };
+      },
+
       // A local ASCII drawing for a site that does not belong on the region map.
       siteAsciiMap(siteKey) {
         if (!AD || !AD.siteMaps || typeof AD.siteMaps !== "object") return null;

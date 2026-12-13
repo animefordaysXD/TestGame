@@ -22,7 +22,7 @@ npc cards + memory v0.3, aiConversation v0.1, optional API provider v0.1, capabi
 races; faction standing, NPC schedules/relations and recruitable town companions; a playable
 beast-taming slice; range-based combat with weapon arts, creature anatomy, per-part armor,
 survival modifiers, corpse attraction, ambush initiative, profession loot, localized healing,
-death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles, optional local AI, persistent NPC character cards and memory-aware AI conversation, automatic cards/memory on NPC saves, optional custom local models or OpenAI-compatible API endpoints, witnessed-event memory, gossip foundations and capability-tiered structured dialogue; 62 Node test files.
+death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles with formation previews, companion orders, battle items, retreat and surrender, a 2D ASCII world map with a dedicated travel popup, a focused single-column play screen with drawer popups for character, journal and chronicle, optional local AI, persistent NPC character cards and memory-aware AI conversation, automatic cards/memory on NPC saves, optional custom local models or OpenAI-compatible API endpoints, witnessed-event memory, gossip foundations and capability-tiered structured dialogue; 63 Node test files.
 
 ## Run
 

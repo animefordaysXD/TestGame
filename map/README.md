@@ -66,6 +66,25 @@ map: {
 Interiors are generated with `engine.rng`, stored in the save, and reused. A given world
 seed plus the same first visit produces the same layout.
 
+## ASCII maps
+
+`map/ascii.js` is the authored ASCII content. It holds two kinds of drawing:
+
+- `grid` / `points` — the starting-region drawing used by the legacy region map.
+- `siteMaps` — local interior drawings for landmark sites.
+- `world` — the full 2D world drawing: one `{ glyph, site, x, y }` entry for every
+  `map/data.js` site, plus a legend.
+
+`map.worldAsciiMap()` builds the world drawing. It paints a small terrain patch from each
+site's biome, draws every authored route from `map/data.js` as ASCII roads, and places the
+site tokens. Because the roads come from the same route list as travel, the drawing cannot
+drift from the travel graph. `map.asciiMap()` and `map.siteAsciiMap()` remain available for
+the region drawing and local interiors.
+
+The scene keeps the local site drawing when one exists; the full world drawing lives in the travel popup and the World map button.
+The **World map** button and every journey open the travel popup, which always shows the
+world drawing.
+
 ## ASCII Greywatch map
 
 `map/ascii.js` is the authored 2D ASCII drawing of the starting region. It is data only:
@@ -88,11 +107,16 @@ seed plus the same first visit produces the same layout.
 
 The game UI scans each row for `[X]` tokens and renders a three-column button. The current
 site becomes `[@]`; points with no direct road are dimmed and explain why. Clicking a point
-with a direct road starts the normal travel flow (so interruptions still apply). The data
+with a direct road opens the normal travel popup (so interruptions still apply). The data
 deliberately holds no `@`; the player marker is a UI concern.
 
-**Adding a place:** add the map site and route first, then a point here and its `[X]` token
-in `grid`. Keep glyphs unique and rows roughly aligned; the module pads short rows.
+`map.worldAsciiMap()` returns the same shape with `region: "world"`, plus every world site.
+It is generated from `MapAsciiData.world.sites` and `MapData.world.routes`, so adding a
+world site means adding its coordinate/glyph in `world.sites`; the roads are automatic.
+
+**Adding a place:** add the map site and route first, then its world coordinate and glyph
+in `world.sites`. For the legacy region drawing, also add a point and `[X]` token in `grid`.
+Keep glyphs unique.
 
 ## Content
 
