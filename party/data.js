@@ -3,11 +3,15 @@
 window.PartyData = {
   "settings": {
     "maxCombatants": 5,
-    "minRelation": 35,
+    "minRelation": 45,
     "baseAcceptPercent": 20,
     "relationWeight": 0.55,
     "reputationWeight": 0.15,
-    "maxAcceptPercent": 95
+    "maxAcceptPercent": 95,
+    "considerTicks": 144,
+    "refusalTicks": 288,
+    "decisionRelationBonus": 10,
+    "refusalPenalty": 12
   },
   "formation": {
     "front": ["Knight", "Guard", "Watchman", "Mercenary", "Bandit", "Outlaw", "Raider", "Warrior", "Smith", "Villager"],

@@ -55,7 +55,40 @@ function spawn(world, options) {
   });
   world.engine.flush();
   assert.ok(world.factions.value("town_guard") < beforeFaction, "killing a member lowers faction standing");
-  assert.ok(world.factions.locationValue("greywatch_village") < beforeLocation, "violence lowers location standing");
+  assert.equal(world.factions.locationValue("greywatch_village"), beforeLocation, "combat alone does not lower local standing");
+  world.engine.fire({
+    type: "crime:known",
+    data: { siteKey: "greywatch_village", action: "murder", severity: 3, label: "Murder" }
+  });
+  world.engine.flush();
+  assert.ok(world.factions.locationValue("greywatch_village") < beforeLocation, "a known murder lowers location standing");
+}
+
+// 30b. Beasts have no standing; intelligent races still do.
+{
+  const world = build({ seed: 505 });
+  const beast = spawn(world, { name: "Wild Boar", role: "Wild Boar", race: "boar", species: "boar", nature: "beast" });
+  const beastFaction = world.factions.value("town_guard");
+  const beastLocation = world.factions.locationValue("greywatch_village");
+  world.engine.fire({
+    type: "combat:ended",
+    data: { winnerId: "main", loserId: beast.id, outcome: "kill", initiative: "player" }
+  });
+  world.engine.flush();
+  assert.equal(world.factions.value("town_guard"), beastFaction, "killing a beast does not change faction standing");
+  assert.equal(world.factions.locationValue("greywatch_village"), beastLocation, "killing a beast does not change location standing");
+
+  const goblin = spawn(world, { name: "Goblin Raider", role: "Goblin Raider", race: "goblin", species: "goblin", nature: "race" });
+  const beforeGoblin = world.factions.locationValue("greywatch_village");
+  world.engine.fire({
+    type: "combat:ended",
+    data: { winnerId: "main", loserId: goblin.id, outcome: "kill", initiative: "player" }
+  });
+  world.engine.flush();
+  assert.equal(world.factions.locationValue("greywatch_village"), beforeGoblin, "a hostile raider does not by itself lower local standing");
+  world.engine.fire({ type: "crime:known", data: { siteKey: "greywatch_village", action: "murder", severity: 3, label: "Murder" } });
+  world.engine.flush();
+  assert.ok(world.factions.locationValue("greywatch_village") < beforeGoblin, "a known murder still lowers location standing");
 }
 
 // 31. Faction and location relationships stay independent.

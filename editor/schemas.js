@@ -23,6 +23,7 @@
     { id: "encounters", path: "encounters/data.js", format: "js", global: "EncounterData" },
     { id: "stats", path: "characters/statsData.js", format: "js", global: "CharacterStatsData" },
     { id: "town", path: "town/data.js", format: "js", global: "TownData" },
+    { id: "named", path: "named/data.js", format: "js", global: "NamedData" },
     { id: "dialogue", path: "dialogue/data.js", format: "js", global: "DialogueData" },
     { id: "trade", path: "trade/data.js", format: "js", global: "TradeData" },
     { id: "survival", path: "survival/data.js", format: "js", global: "SurvivalData" },
@@ -1033,6 +1034,7 @@
         { key: "tameable", label: "Beast can be tamed", type: "bool" },
         { key: "tameDifficulty", label: "Taming difficulty", type: "number", min: 0, max: 100, step: 1, help: "Only used when nature is beast." },
         { key: "archetype", label: "Archetype", type: "select", source: "archetypes" },
+        { key: "ageRange", label: "Animal age range", type: "range", min: 0, max: 100, help: "Only beasts use this; intelligent races use the people age range." },
         { key: "levelRange", label: "Level range", type: "range", min: 1, max: 100 },
         { key: "relation", label: "Relation range", type: "range", min: -100, max: 100 },
         { key: "relationType", label: "Relation type", type: "text" },
@@ -1044,7 +1046,7 @@
       newItem: (ctx, list) => ({
         key: C.uniqueId(list.map((mob) => mob.key), "new_mob"), name: "New creature",
         race: (ctx.raceKeys || [])[0] || "wolf", nature: "beast", tameable: true, tameDifficulty: 12,
-        archetype: (ctx.archetypeKeys || [])[0] || "bandit",
+        archetype: (ctx.archetypeKeys || [])[0] || "bandit", ageRange: [1, 10],
         levelRange: [1, 1], relation: [-50, -30], relationType: "beast", gold: [0, 0],
         material: "", materialChancePercent: 0, gearChancePercent: 0
       })
@@ -1165,6 +1167,19 @@
         { key: "title", label: "Title", type: "text" },
         { key: "voice", label: "Voice", type: "select", source: "voices" },
         { key: "site", label: "Map site key", type: "text", mono: true },
+        { key: "background", label: "Background", type: "textarea", rows: 4, help: "Optional. Passed to dialogue and character cards when the resident is kept." },
+        { key: "age", label: "Age", type: "number", min: 0, max: 1000, step: 1 },
+        { key: "gender", label: "Gender", type: "text" },
+        { key: "race", label: "Race", type: "select", source: "races" },
+        { key: "level", label: "Level", type: "number", min: 1, max: 100, step: 1 },
+        { key: "archetype", label: "Stat archetype", type: "select", source: "archetypes" },
+        { key: "occupation", label: "Occupation", type: "text", help: "Used by world schedules when the resident is kept. Defaults to the title." },
+        { key: "personality", label: "Personality archetype", type: "group", fields: [
+          { key: "id", label: "Archetype id", type: "select", source: "personalities", allowEmpty: true },
+          { key: "name", label: "Display name", type: "text" }
+        ] },
+        { key: "traits", label: "Traits", type: "lines", help: "Optional. One per line; used for dialogue and card personality." },
+        { key: "behavior", label: "Behavior axes", type: "map", keySource: "behaviorAxes", min: 0, max: 100, help: "Optional. 0-100 values for the shared behavior axes." },
         { key: "greeting", label: "Greeting", type: "textarea", rows: 3 },
         { key: "schedule", label: "Daily schedule", type: "list", itemTitle: "activity", itemFields: [
           { key: "from", label: "From hour (0-24)", type: "number", min: 0, max: 24, step: 1 },
@@ -1179,7 +1194,131 @@
           { key: "quest", label: "Quest", type: "select", source: "townQuests", allowEmpty: true }
         ] }
       ],
+      preview(npc, ctx, data) {
+        const notes = [];
+        const venues = ((data && data.town && data.town.venues) || [])
+          .filter((venue) => Array.isArray(venue.npcs) && venue.npcs.includes(npc.id))
+          .map((venue) => venue.name || venue.key);
+        notes.push(venues.length ? `Appears at: ${venues.join(", ")}.` : "Not listed by any venue yet.");
+        notes.push(npc.background
+          ? `Named resident profile: ${npc.traits && npc.traits.length ? `${npc.traits.length} traits, ` : ""}${npc.schedule && npc.schedule.length ? `${npc.schedule.length} schedule entries, ` : ""}${npc.topics && npc.topics.length ? `${npc.topics.length} topics.` : "no topics yet."}`
+          : "Basic resident: add background, traits and behavior to make the kept Named NPC/card richer.");
+        if (npc.personality && npc.personality.id) notes.push(`Personality: ${npc.personality.name || npc.personality.id} (${npc.personality.id}).`);
+        if (npc.behavior && Object.keys(npc.behavior).length) notes.push(`Behavior axes: ${Object.keys(npc.behavior).join(", ")}.`);
+        const quests = (npc.topics || []).map((topic) => topic.quest).filter(Boolean);
+        if (quests.length) notes.push(`Topic quest hooks: ${[...new Set(quests)].join(", ")}.`);
+        return { notes };
+      },
       newItem: (ctx, list) => ({ id: C.uniqueId(list.map((n) => n.id), "new_npc"), name: "New person", title: "", voice: (ctx.voiceKeys || [])[0] || "", site: (ctx.mapSiteKeys || [])[0] || "", greeting: "", topics: [] })
+    },
+    {
+      id: "named-settings", group: "Named", title: "Named NPC settings", file: "named", kind: "form", at: ["settings"],
+      fields: [
+        { key: "worldEventEveryTicks", label: "Off-screen event interval (ticks)", type: "number", min: 1, step: 1 },
+        { key: "maxWorldEvents", label: "World event history cap", type: "number", min: 1, step: 1 },
+        { key: "maxMemories", label: "Memory cap per NPC", type: "number", min: 1, step: 1 },
+        { key: "maxKnowledge", label: "Knowledge cap per NPC", type: "number", min: 1, step: 1 },
+        { key: "maxActiveQuestsPerNpc", label: "Active generated quests per NPC", type: "number", min: 1, step: 1 },
+        { key: "offerCooldownTicks", label: "Default offer cooldown (ticks)", type: "number", min: 1, step: 1 },
+        { key: "defaultQuestChancePercent", label: "Default quest chance (%)", type: "number", min: 0, max: 100, step: 1 },
+        { key: "contagionChancePercent", label: "Report spread chance (%)", type: "number", min: 0, max: 100, step: 1 }
+      ]
+    },
+    {
+      id: "named-npcs", group: "Named", title: "Named NPC records", file: "named", kind: "list", at: ["npcs"],
+      fields: [
+        { key: "id", label: "Town NPC id", type: "select", source: "townNpcs" },
+        { key: "importance", label: "Importance (0-100)", type: "number", min: 0, max: 100, step: 1 },
+        { key: "tier", label: "Importance tier", type: "select", source: "namedTiers" },
+        { key: "authority", label: "Authority (0-100)", type: "number", min: 0, max: 100, step: 1 },
+        { key: "courage", label: "Courage (0-100)", type: "number", min: 0, max: 100, step: 1 },
+        { key: "authorityFaction", label: "Authority faction key", type: "text", mono: true },
+        { key: "recruitable", label: "Can ever be recruited", type: "bool" },
+        { key: "recruitmentReason", label: "Obligation / refusal reason", type: "textarea", rows: 2 },
+        { key: "payment", label: "Recruitment payment (gold)", type: "number", min: 0, step: 1 },
+        { key: "requirements", label: "Recruitment requirements", type: "json", help: "Array of { type, value/key/id } conditions. Types: relation, favor, faction, reputation, quest, flag, notHostile." },
+        { key: "obligations", label: "Obligations", type: "lines", help: "One per line." },
+        { key: "goals", label: "Goals", type: "lines", help: "One per line." },
+        { key: "ambitions", label: "Ambitions", type: "lines", help: "One per line." },
+        { key: "bountyBase", label: "Player bounty base (gold)", type: "number", min: 0, step: 1 },
+        { key: "worldActivities", label: "Off-screen activities", type: "multiselect", source: "namedActivities" }
+      ],
+      preview(npc, ctx, data) {
+        const notes = [];
+        notes.push(npc.recruitable
+          ? `Recruitable after ${(npc.requirements || []).length} requirement(s)${npc.payment ? ` and ${npc.payment} gold` : ""}.`
+          : `Cannot leave their post: ${npc.recruitmentReason || "bound by duty"}`);
+        notes.push(`Authority ${npc.authority ?? 0}, courage ${npc.courage ?? 0}, importance ${npc.importance ?? 0}.`);
+        if (npc.worldActivities && npc.worldActivities.length) notes.push(`Off-screen activities: ${npc.worldActivities.join(", ")}.`);
+        if (npc.goals && npc.goals.length) notes.push(`Goals: ${npc.goals.join("; ")}.`);
+        return { notes };
+      },
+      newItem: (ctx, list) => ({
+        id: C.uniqueId(list.map((npc) => npc.id), "new_named"),
+        importance: 40, tier: "named", authority: 20, courage: 50, authorityFaction: "town",
+        recruitable: false, recruitmentReason: "Bound to their post.", payment: 0,
+        requirements: [], obligations: [], goals: [], ambitions: [], bountyBase: 15, worldActivities: []
+      })
+    },
+    {
+      id: "named-quests", group: "Named", title: "Named quest templates", file: "named", kind: "list", at: ["quests"],
+      fields: [
+        { key: "id", label: "Template id", type: "text", mono: true },
+        { key: "npcIds", label: "Specific NPCs", type: "multiselect", source: "townNpcs" },
+        { key: "roles", label: "Role matches", type: "lines", help: "Optional title matches when no NPC id is listed." },
+        { key: "triggers", label: "Triggers", type: "multiselect", source: "namedTriggers" },
+        { key: "name", label: "Quest name", type: "text" },
+        { key: "summary", label: "Summary", type: "textarea", rows: 2 },
+        { key: "chancePercent", label: "Offer chance (%)", type: "number", min: 0, max: 100, step: 1 },
+        { key: "cooldownTicks", label: "Offer cooldown (ticks)", type: "number", min: 1, step: 1 },
+        { key: "expiresTicks", label: "Expires after (ticks)", type: "number", min: 0, step: 1 },
+        { key: "minRelation", label: "Minimum relation", type: "number", min: -100, max: 100, step: 1 },
+        { key: "conditions", label: "Conditions", type: "json", help: "Array of the same condition objects used by recruitment." },
+        { key: "objectives", label: "Objectives", type: "list", itemTitle: "key", itemFields: [
+          { key: "key", label: "Key", type: "text", mono: true },
+          { key: "type", label: "Type", type: "select", source: "townQuestTypes" },
+          { key: "source", label: "Spawn source", type: "text" },
+          { key: "site", label: "Site", type: "select", source: "mapSites", allowEmpty: true },
+          { key: "npc", label: "NPC", type: "select", source: "townNpcs", allowEmpty: true },
+          { key: "topic", label: "Topic", type: "text" },
+          { key: "item", label: "Item", type: "select", source: "items", allowEmpty: true },
+          { key: "race", label: "Race", type: "select", source: "races", allowEmpty: true },
+          { key: "count", label: "Count", type: "number", min: 1, step: 1 },
+          { key: "label", label: "Label", type: "text" }
+        ] },
+        { key: "rewards", label: "Rewards", type: "group", fields: [
+          { key: "gold", label: "Gold", type: "number", min: 0, step: 1 },
+          { key: "reputation", label: "Reputation", type: "number", min: 0, step: 1 },
+          { key: "faction", label: "Faction", type: "group", fields: [
+            { key: "key", label: "Faction key", type: "text", mono: true },
+            { key: "amount", label: "Amount", type: "number", min: -100, max: 100, step: 1 }
+          ] },
+          { key: "skill", label: "Skill", type: "group", fields: [
+            { key: "key", label: "Skill key", type: "select", source: "skills", allowEmpty: true },
+            { key: "points", label: "Points", type: "number", min: 0, step: 1 }
+          ] }
+        ] },
+        { key: "readyText", label: "Turn-in text", type: "textarea", rows: 2 }
+      ],
+      newItem: (ctx, list) => ({
+        id: C.uniqueId(list.map((quest) => quest.id), "new_named_quest"),
+        npcIds: [], roles: [], triggers: ["talk"], name: "A Personal Request", summary: "",
+        chancePercent: 50, cooldownTicks: 240, expiresTicks: 480, minRelation: 0,
+        conditions: [{ type: "notHostile" }], objectives: [], rewards: { gold: 10 }, readyText: ""
+      })
+    },
+    {
+      id: "named-activities", group: "Named", title: "Off-screen activities", file: "named", kind: "list", at: ["worldActivities"],
+      fields: [
+        { key: "id", label: "Activity id", type: "text", mono: true },
+        { key: "npcIds", label: "Specific NPCs", type: "multiselect", source: "townNpcs" },
+        { key: "roles", label: "Role matches", type: "lines" },
+        { key: "weight", label: "Weight", type: "number", min: 1, step: 1 },
+        { key: "text", label: "World event text", type: "textarea", rows: 2, help: "Use {name} for the acting NPC." },
+        { key: "with", label: "Companion NPC", type: "select", source: "townNpcs", allowEmpty: true },
+        { key: "kind", label: "Kind", type: "text" }
+      ],
+      newItem: (ctx, list) => ({ id: C.uniqueId(list.map((activity) => activity.id), "new_named_activity"), npcIds: [], roles: [], weight: 1, text: "", with: "", kind: "social" })
     },
     {
       id: "town-quests", group: "Town", title: "Quests", file: "town", kind: "list", at: ["quests"],
@@ -1367,6 +1506,7 @@
     const mapSites = Array.isArray(map.world && map.world.locations) ? map.world.locations : [];
     const mapInteriors = Array.isArray(map.terrain && map.terrain.interiors) ? map.terrain.interiors : [];
     const townData = data.town && typeof data.town === "object" ? data.town : {};
+    const namedData = data.named && typeof data.named === "object" ? data.named : {};
     const dialogueData = data.dialogue && typeof data.dialogue === "object" ? data.dialogue : {};
     const statsDefs = statsData || {};
     const warData = data.war && typeof data.war === "object" ? data.war : {};
@@ -1386,6 +1526,8 @@
       armorTypeDefs,
       armorTypes: armorTypeDefs.map((t) => t.key),
       traits: data.characters && Array.isArray(data.characters.traits) ? data.characters.traits : [],
+      behaviorAxes: data.characters && Array.isArray(data.characters.behaviorAxes)
+        ? data.characters.behaviorAxes.map((axis) => axis.key).filter(Boolean) : [],
       relationTypeDefs,
       relationTypes: relationTypeDefs.map((t) => t.key),
       mapSiteKeys: mapSites.map((site) => site && site.key).filter(Boolean),
@@ -1398,6 +1540,8 @@
       serviceKeys: Object.keys(townData.services && typeof townData.services === "object" ? townData.services : {}),
       townNpcIds: (townData.npcs || []).map((npc) => npc.id).filter(Boolean),
       townQuestIds: (townData.quests || []).map((quest) => quest.id).filter(Boolean),
+      namedActivityIds: (Array.isArray(namedData.worldActivities) ? namedData.worldActivities : [])
+        .map((activity) => activity && activity.id).filter(Boolean),
       personalityIds: data.characters && Array.isArray(data.characters.personalities) ? data.characters.personalities.map((p) => p.id) : [],
       voiceKeys: Object.keys(dialogueData.voices && typeof dialogueData.voices === "object" ? dialogueData.voices : {}),
       itemKeys: data.items && Array.isArray(data.items.items) ? data.items.items.map((item) => item.key) : [],
@@ -1425,11 +1569,15 @@
     if (source === "townNpcs") return (ctx.townNpcIds || []).map((key) => ({ value: key, label: key }));
     if (source === "townQuests") return (ctx.townQuestIds || []).map((key) => ({ value: key, label: key }));
     if (source === "townQuestTypes") return ["kill", "visit", "talk", "item"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "namedTiers") return ["major", "notable", "named"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "namedTriggers") return ["talk", "visit", "incident", "tick"].map((key) => ({ value: key, label: cap(key) }));
+    if (source === "namedActivities") return (ctx.namedActivityIds || []).map((key) => ({ value: key, label: key }));
     if (source === "spawnSources") return ["mob", "backstreets", "event", "populace", "travel"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "mobNatures") return ["beast", "race"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "eventSources") return ["location", "travel", "action", "aftermath", "town", "camp", "war"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "damageTypes") return ["lethal", "blunt", "training"].map((key) => ({ value: key, label: cap(key) }));
     if (source === "personalities") return (ctx.personalityIds || []).map((key) => ({ value: key, label: key }));
+    if (source === "behaviorAxes") return (ctx.behaviorAxes || []).map((key) => ({ value: key, label: cap(key) }));
     if (source === "voices") return (ctx.voiceKeys || []).map((key) => ({ value: key, label: cap(key) }));
     if (source === "items") return (ctx.itemKeys || []).map((key) => ({ value: key, label: key }));
     if (source === "mobs") return (ctx.mobKeys || []).map((key) => ({ value: key, label: key }));
@@ -2167,6 +2315,17 @@
       for (const npc of d.npcs) {
         if (!ctx.mapSiteKeys.includes(npc.site)) report("error", `NPC ${npc.id}: unknown map site ${npc.site}.`);
         if (npc.voice && !ctx.voiceKeys.includes(npc.voice)) report("warn", `NPC ${npc.id}: unknown voice ${npc.voice}.`);
+        if (npc.race && !ctx.raceKeys.includes(npc.race)) report("warn", `NPC ${npc.id}: unknown race ${npc.race}.`);
+        if (npc.archetype && !ctx.archetypeKeys.includes(npc.archetype)) report("warn", `NPC ${npc.id}: unknown stat archetype ${npc.archetype}.`);
+        if (npc.age !== undefined && !(Number.isFinite(Number(npc.age)) && Number(npc.age) >= 0)) report("warn", `NPC ${npc.id}: age should be a whole number of 0 or more.`);
+        if (npc.level !== undefined && !(Number.isFinite(Number(npc.level)) && Number(npc.level) >= 1)) report("warn", `NPC ${npc.id}: level should be 1 or more.`);
+        if (npc.personality !== undefined && (typeof npc.personality !== "object" || Array.isArray(npc.personality))) report("warn", `NPC ${npc.id}: personality should be an object with id and name.`);
+        if (npc.personality && npc.personality.id && ctx.personalityIds.length && !ctx.personalityIds.includes(npc.personality.id)) report("warn", `NPC ${npc.id}: unknown personality archetype ${npc.personality.id}.`);
+        if (npc.traits !== undefined && !Array.isArray(npc.traits)) report("warn", `NPC ${npc.id}: traits should be a list.`);
+        if (npc.behavior !== undefined && (typeof npc.behavior !== "object" || Array.isArray(npc.behavior))) report("warn", `NPC ${npc.id}: behavior should be an object of axis values.`);
+        for (const key of Object.keys(npc.behavior || {})) {
+          if (ctx.behaviorAxes.length && !ctx.behaviorAxes.includes(key)) report("warn", `NPC ${npc.id}: unknown behavior axis ${key}.`);
+        }
         for (const entry of npc.schedule || []) {
           const from = Number(entry.from), to = Number(entry.to);
           if (!(from >= 0 && from <= 24) || !(to >= 0 && to <= 24)) report("error", `NPC ${npc.id}: schedule hours must be 0-24.`);
@@ -2182,6 +2341,45 @@
         }
         if (quest.rewards && quest.rewards.faction && quest.rewards.faction.key && !factionIds.has(quest.rewards.faction.key))
           report("warn", `Quest ${quest.id}: unknown faction ${quest.rewards.faction.key}.`);
+      }
+    },
+
+    named(file, d, ctx, out) {
+      const report = makeReporter(out, "named");
+      if (!Array.isArray(d.npcs)) return report("error", "The file needs an npcs list.");
+      if (!Array.isArray(d.quests)) report("warn", "The file has no named quest templates.");
+      if (!Array.isArray(d.worldActivities)) report("warn", "The file has no off-screen activities.");
+      checkIds(d.npcs, "id", report, "Named NPC");
+      const seen = new Set(d.npcs.map((npc) => npc.id));
+      for (const npc of d.npcs) {
+        if (!ctx.townNpcIds.includes(npc.id)) report("warn", `Named NPC ${npc.id}: no matching TownData npc.`);
+        if (!["major", "notable", "named"].includes(npc.tier)) report("warn", `Named NPC ${npc.id}: unknown tier ${npc.tier}.`);
+        for (const key of ["importance", "authority", "courage", "bountyBase"]) {
+          if (npc[key] !== undefined && !(Number.isFinite(Number(npc[key])) && Number(npc[key]) >= 0)) report("warn", `Named NPC ${npc.id}: ${key} should be a non-negative number.`);
+        }
+        if (npc.recruitable === true && !Array.isArray(npc.requirements)) report("warn", `Named NPC ${npc.id}: recruitable NPCs should list requirements.`);
+        if (npc.requirements !== undefined && !Array.isArray(npc.requirements)) report("error", `Named NPC ${npc.id}: requirements must be a list.`);
+        if (npc.payment !== undefined && !(Number.isFinite(Number(npc.payment)) && Number(npc.payment) >= 0)) report("warn", `Named NPC ${npc.id}: payment should be 0 or more.`);
+        for (const activity of npc.worldActivities || []) {
+          if (!(ctx.namedActivityIds || []).includes(activity)) report("warn", `Named NPC ${npc.id}: unknown activity ${activity}.`);
+        }
+      }
+      checkIds(Array.isArray(d.quests) ? d.quests : [], "id", report, "Named quest");
+      for (const quest of Array.isArray(d.quests) ? d.quests : []) {
+        for (const id of quest.npcIds || []) if (!seen.has(id)) report("warn", `Named quest ${quest.id}: unknown NPC ${id}.`);
+        for (const objective of quest.objectives || []) {
+          if (!["kill", "visit", "talk", "item"].includes(objective.type)) report("error", `Named quest ${quest.id}: objective ${objective.key} has unknown type ${objective.type}.`);
+          if (objective.type === "item" && objective.item && !ctx.itemKeys.includes(objective.item)) report("warn", `Named quest ${quest.id}: unknown item ${objective.item}.`);
+        }
+        for (const condition of quest.conditions || []) {
+          if (!condition || !condition.type) report("warn", `Named quest ${quest.id}: a condition has no type.`);
+        }
+        if (!Array.isArray(quest.triggers) || !quest.triggers.length) report("warn", `Named quest ${quest.id}: no triggers; it will not surface contextually.`);
+      }
+      checkIds(Array.isArray(d.worldActivities) ? d.worldActivities : [], "id", report, "Named activity");
+      for (const activity of Array.isArray(d.worldActivities) ? d.worldActivities : []) {
+        for (const id of activity.npcIds || []) if (!seen.has(id)) report("warn", `Named activity ${activity.id}: unknown NPC ${id}.`);
+        if (activity.with && !seen.has(activity.with)) report("warn", `Named activity ${activity.id}: unknown companion NPC ${activity.with}.`);
       }
     },
 

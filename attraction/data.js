@@ -9,6 +9,7 @@ window.AttractionData = {
     "maxInvestigatorsPerCorpse": 2,
     "maxInvestigatorsPerLocation": 3,
     "cooldownTicks": 6,
+    "siteCooldownTicks": 60,
     "maxCorpseAgeTicks": 432,
     "corpseWeights": {
       "animal": 65,

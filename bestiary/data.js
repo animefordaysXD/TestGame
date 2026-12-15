@@ -7,6 +7,7 @@
      - "race"  = intelligent peoples that are recruited, negotiated with or fought, never tamed
                  (goblin, orc, werewolf).
    `race` is the species/race key; `archetype` is only the stat/skill weight table.
+   `ageRange` is used only for beasts, so a boar is 1-8 years old rather than a person's age.
    Edited by editor.html. */
 window.BestiaryData = {
   "settings": {
@@ -20,6 +21,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 12,
+      "ageRange": [1, 10],
       "archetype": "beast",
       "levelRange": [
         1,
@@ -84,6 +86,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 15,
+      "ageRange": [2, 12],
       "archetype": "beast",
       "levelRange": [
         2,
@@ -148,6 +151,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 11,
+      "ageRange": [1, 8],
       "archetype": "beast",
       "levelRange": [
         1,
@@ -212,6 +216,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 19,
+      "ageRange": [2, 18],
       "archetype": "beast",
       "levelRange": [
         3,
@@ -276,6 +281,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 17,
+      "ageRange": [1, 5],
       "archetype": "beast",
       "levelRange": [
         2,
@@ -340,6 +346,7 @@ window.BestiaryData = {
       "nature": "beast",
       "tameable": true,
       "tameDifficulty": 26,
+      "ageRange": [1, 40],
       "archetype": "beast",
       "levelRange": [
         5,
@@ -403,6 +410,7 @@ window.BestiaryData = {
       "race": "goblin",
       "nature": "race",
       "tameable": false,
+      "bounty": 25,
       "archetype": "bandit",
       "levelRange": [
         1,
@@ -435,6 +443,7 @@ window.BestiaryData = {
       "race": "orc",
       "nature": "race",
       "tameable": false,
+      "bounty": 40,
       "archetype": "raider",
       "levelRange": [
         2,
@@ -467,6 +476,7 @@ window.BestiaryData = {
       "race": "werewolf",
       "nature": "race",
       "tameable": false,
+      "bounty": 60,
       "archetype": "beast",
       "levelRange": [
         3,

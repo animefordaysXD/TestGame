@@ -51,6 +51,17 @@ assert.ok(player.stats.hpCurrent > 40, "treating a part also restores overall HP
 assert.equal(items.use("bandage"), true);
 assert.equal(items.use("bandage"), false, "no bandages left");
 
+// Tools and consumables are distinct.
+items.add("rope", 1, "test");
+assert.equal(items.category("rope"), "tool");
+assert.equal(items.category("bandage"), "consumable");
+assert.equal(items.category("wolf_pelt"), "material");
+assert.equal(items.useTool("rope").ok, true, "a tool is usable");
+assert.equal(items.count("rope"), 1, "using a tool does not consume it");
+assert.equal(items.use("rope"), false, "tools are not healing consumables");
+assert.equal(items.count("rope"), 1, "a rejected tool use does not consume it");
+assert.equal(items.useTool("bandage").ok, false, "a consumable is not a tool");
+
 // Battle item: use a fire bomb and a bandage in a duel.
 const npc = characters.spawn(0, { level: 1 });
 engine.flush();

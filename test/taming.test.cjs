@@ -96,6 +96,67 @@ function spawnBeast(world, overrides = {}) {
   assert.equal(other.taming.active().id, wolf, "the active companion survives save/load");
 }
 
+// ----- mob traits shape taming ---------------------------------------------
+{
+  const world = buildEngine(6);
+  const loyal = spawnBeast(world, { name: "Loyal Wolf" });
+  const stubborn = spawnBeast(world, { name: "Stubborn Boar", race: "boar", species: "boar" });
+  const loyalBeast = world.engine.state.modules.characters.temp[loyal];
+  const stubbornBeast = world.engine.state.modules.characters.temp[stubborn];
+  loyalBeast.traits = ["Loyal"];
+  stubbornBeast.traits = ["Stubborn"];
+  loyalBeast.stats.hpCurrent = 1;
+  stubbornBeast.stats.hpCurrent = 1;
+  const loyalCheck = world.taming.canTame(loyal);
+  const stubbornCheck = world.taming.canTame(stubborn);
+  assert.ok(loyalCheck.chance > stubbornCheck.chance, "loyalty improves the tame chance; stubbornness lowers it");
+  assert.deepEqual(loyalCheck.traits, ["Loyal"]);
+  assert.ok(loyalCheck.trainBond < stubbornCheck.trainBond, "loyal beasts train at a lower bond");
+
+  world.engine.rng.next = () => 0;
+  const tamedLoyal = world.taming.tame(loyal);
+  const tamedStubborn = world.taming.tame(stubborn);
+  world.engine.flush();
+  assert.equal(tamedLoyal.success, true);
+  assert.equal(tamedStubborn.success, true);
+  const loyalCompanion = world.taming.companions().find((entry) => entry.id === loyal);
+  const stubbornCompanion = world.taming.companions().find((entry) => entry.id === stubborn);
+  assert.deepEqual(loyalCompanion.traits, ["Loyal"], "tamed companions keep their mob traits");
+  assert.ok(loyalCompanion.bond > 45, "loyal beasts start with a stronger bond");
+  assert.ok(stubbornCompanion.loyalty >= 50, "stubborn beasts are still loyal once tamed");
+
+  loyalCompanion.bond = 35;
+  stubbornCompanion.bond = 35;
+  world.engine.state.modules.taming.companions[loyal].bond = 35;
+  world.engine.state.modules.taming.companions[stubborn].bond = 35;
+  const trainLoyal = world.taming.train(loyal, "stay");
+  const trainStubborn = world.taming.train(stubborn, "stay");
+  assert.equal(trainLoyal.ok, true, "a loyal beast trains at bond 35");
+  assert.equal(trainStubborn.ok, false, "a stubborn beast needs a higher bond");
+  assert.equal(trainStubborn.reason, "bond");
+}
+
+// ----- non-combat taming ------------------------------------------------
+{
+  const world = buildEngine(7);
+  const wolf = spawnBeast(world);
+  const healthy = world.taming.canTame(wolf);
+  assert.equal(healthy.reason, "hp", "combat taming still needs a wounded target");
+  const calm = world.taming.canTame(wolf, { noncombat: true });
+  assert.equal(world.taming.tame(wolf, { method: "noncombat", noncombat: true }).reason, "class", "Beast Tamer is required");
+  assert.equal(calm.ok, true, "non-combat taming can approach a healthy beast");
+  assert.equal(calm.noncombat, true);
+  assert.ok(calm.chance >= 5 && calm.chance <= 95);
+  world.engine.state.modules.characters.temp[wolf].stats.hpCurrent = 1;
+  const combat = world.taming.canTame(wolf);
+  assert.ok(calm.chance < combat.chance, "non-combat approach is harder than a wounded combat tame");
+  world.engine.rng.next = () => 0;
+  const result = world.taming.tame(wolf, { method: "noncombat", noncombat: true, classAllowed: true });
+  world.engine.flush();
+  assert.equal(result.success, true);
+  assert.equal(world.engine.state.modules.taming.lastResult.method, "noncombat");
+}
+
 // ----- failure and cooldown ------------------------------------------------
 {
   const world = buildEngine(4);

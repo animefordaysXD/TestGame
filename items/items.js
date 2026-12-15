@@ -16,6 +16,7 @@
       key: item.key.trim(),
       name: typeof item.name === "string" ? item.name : item.key,
       kind: typeof item.kind === "string" ? item.kind : "material",
+      category: typeof item.category === "string" ? item.category.trim() : "",
       heal: Math.max(0, Math.round(Number(item.heal) || 0)),
       partHeal: Math.max(0, Math.round(Number(item.partHeal) || 0)),
       parts: Array.isArray(item.parts) ? item.parts.filter((part) => typeof part === "string" && part.trim()).map((part) => part.trim()) : ["*"],
@@ -27,6 +28,13 @@
       battle: item.battle === true,
       description: typeof item.description === "string" ? item.description : ""
     }));
+  for (const item of ITEMS) {
+    if (!item.category) {
+      item.category = item.kind === "tool" ? "tool"
+        : ["heal", "damage", "food", "drink"].includes(item.kind) ? "consumable"
+          : "material";
+    }
+  }
   const BY_KEY = new Map(ITEMS.map((item) => [item.key, item]));
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -146,6 +154,13 @@
       return true;
     };
 
+    const useTool = (key) => {
+      const item = BY_KEY.get(String(key || ""));
+      if (!item || item.category !== "tool") return { ok: false, reason: "not_tool" };
+      if (count(item.key) <= 0) return { ok: false, reason: "missing", item };
+      return { ok: true, item: { ...item }, count: count(item.key) };
+    };
+
     const list = () => {
       const s = normalize();
       return ITEMS.map((item) => ({ ...item, count: s.counts[item.key] || 0 }));
@@ -173,11 +188,15 @@
       add,
       consume,
       use,
+      useTool,
       partTargets,
       defaultPart,
       count,
       list,
       battleItems,
+      isTool: (key) => { const item = BY_KEY.get(String(key || "")); return !!item && item.category === "tool"; },
+      isConsumable: (key) => { const item = BY_KEY.get(String(key || "")); return !!item && item.category === "consumable"; },
+      category: (key) => { const item = BY_KEY.get(String(key || "")); return item ? item.category : ""; },
       items: () => list(),
 
       status() {

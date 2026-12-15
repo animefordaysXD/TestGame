@@ -12,8 +12,12 @@ harvesting, profession loot, localized healing, defeat/capture/death states, a c
 loop, weighted NPC personalities, persistent schedules, corpse-triggered encounters, faction
 incidents, public/hidden faction standing, staged travel choices, an NPC ledger with Rival
 recognition, recruitable companions with front/back formation, and five-per-side tactical
-battles. Beast taming has a playable first slice; see `BEAST_TAMING.md`. The current focus is
-density, companion equipment, battle UI polish and deeper faction/world simulation.
+battles. Greywatch now has authored named residents (tavern owner, tavern maid, healer and
+mayor) with persistent world records, individual recruitment gates, consequences, memories,
+knowledge boundaries, contextual quests, scheduled presence and off-screen activity. Named
+residents stay outside the journal, cards, ledger and residences. Beast taming
+has a playable first slice; see `BEAST_TAMING.md`. The current focus is density, companion
+equipment, battle UI polish and deeper faction/world simulation.
 
 ---
 
@@ -64,7 +68,9 @@ Delivered:
 - Corpse loot/harvesting, profession loot, localized healing, crime and jail.
 - Weighted personalities, persistent schedules, corpse encounters, faction incidents.
 - NPC ledger, companion parties, formation and five-per-side tactical battles.
-- 52 Node test files.
+- Authored named Greywatch residents with persistent world records, journal exclusion, individual recruitment, consequences, contextual quests, knowledge/memory, scheduled presence and off-screen activity.
+- Town and named-NPC editor fields for profiles, recruitment requirements, quest templates and world activities.
+- 69 Node test files.
 
 Exit criteria: **met.** Save/load, deterministic tests and editor round trips are green.
 
@@ -111,9 +117,11 @@ main game or the click/order command layer described below.
 **Purpose:** turn the systems into a repeatable 60–90 minute loop.
 
 **Delivered so far:** 125 choice events; 27 items with materials, consumables and specialist
-healing; 11 town quests plus item-turn-in quests; material selling at merchants; camp
+healing; 13 town quests plus item-turn-in quests; material selling at merchants; camp
 rest/cook/tend/train; faction standing; NPC schedules and relations; recruitable town
-companions; a working town quest editor; a choice-event editor with recency weighting;
+companions; four authored named Greywatch residents with individual recruitment, consequences,
+knowledge, contextual quests and off-screen routines; a working town/named-resident editor; a
+choice-event editor with recency weighting;
 autosave/export; and a bestiary split into `beast` and `race`. Combat uses distance/reach,
 weapon-specific arts, movement, random combat events, per-body-part HP, blood loss,
 bleed/stun/poison, targeted shots, weapon damage types and a finite retreat budget.
@@ -242,8 +250,14 @@ Exit criteria: two characters of the same level can feel materially different.
 
 - Greywatch districts: market square, forge row, temple, gates, docks, hovels, castle road.
   (All authored sites exist; deeper district simulation is future.)
-- NPC schedules: day/night, market hours, patrols, tavern crowds. (Town venue schedules and
-  generated named-NPC schedules with deviations are implemented.)
+- Named residents: the tavern owner, tavern maid, healer and mayor. (Implemented with
+  authored backgrounds, personalities, traits, schedules, faction memberships, relations,
+  dialogue topics and two cross-venue errands. They have persistent world records outside
+  the journal, individual recruitment requirements, threat/violence/favor consequences,
+  witnesses/report-gated knowledge, contextual quests and deterministic off-screen activity.)
+- NPC schedules: day/night, market hours, patrols, tavern crowds. (Town venue schedules,
+  authored resident schedules and generated named-NPC schedules with deviations are
+  implemented.)
 - Factions: town council, guild, forge, market, church, outlaws, goblin warband. (Player-facing
   faction and location standing, hidden affiliations and hostile thresholds are implemented.)
 - Regional sites: Greywatch Castle, Ashen Ridge, Blackfen Marsh, Mistfall Bay, the Abandoned
@@ -380,7 +394,7 @@ Every new content type must be strict JSON, loadable by the editor, validated, a
 
 ## Recent delivery log
 
-### December 2026 — world, consequences and tactical RPG layer
+### December 2026 — world, consequences, named residents and tactical RPG layer
 
 - Creature-specific anatomy, per-part armor, encumbrance, survival combat modifiers and mana.
 - Persistent remains, corpse loot, tool-gated harvesting and profession/named-NPC loot tables.
@@ -397,7 +411,21 @@ Every new content type must be strict JSON, loadable by the editor, validated, a
 - Recruitable companions, party roster, dismissal and front/back formation.
 - Five-per-side tactical battles with row distances, speed order, AI and body-part damage.
 - Dormant pet/summon architecture.
-- 52 Node test files, all green.
+- Authored named Greywatch residents: tavern owner, tavern maid, healer and mayor.
+- Named residents are persistent world identities, not journal/card/ledger/residence entries.
+- Individual recruitment requirements; mayors/guildmasters can have permanent obligations.
+- Threats, violence, bounties, faction hostility, guard response, death/vacancy, favors and
+  broken promises are recorded and persisted.
+- Witness/report-gated knowledge, site-local rumour propagation and deterministic off-screen
+  schedules/activity.
+- Priority-based named simulation and a bounded reasoning proposal bridge; unverified AI
+  knowledge proposals are rejected rather than becoming world facts.
+- Temporary schedule disruptions after threats, incidents or injuries, with routine restored
+  when the override expires.
+- Contextual named quest templates, expiry/failure, cooldowns and duplicate prevention.
+- Town and named-NPC editor fields, including recruitment requirements, quest templates and
+  off-screen activities.
+- 69 Node test files, all green.
 
 ---
 

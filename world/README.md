@@ -16,6 +16,9 @@ location visits.
 ## Named-NPC schedules
 
 - Named and explicitly saved NPCs receive an occupation schedule from `schedules`.
+- A character may carry an authored `schedule[]`; that schedule wins over the occupation
+  default. Entries may include a `site` key, in which case `updateSchedule` also moves the
+  character's `locationId` so they can be found at the place their routine puts them.
 - `updateSchedule` stores `character.activity`, a phase and a schedule key.
 - Daily deviations are weighted by curiosity/sociability/cowardice and tempered by stoic or
   noble tendencies.

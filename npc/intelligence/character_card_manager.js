@@ -275,8 +275,8 @@
       ? { id: text(character.personality.id, 80), name: text(character.personality.name, 80) }
       : null;
     const traits = strings(character && character.traits, 8, 60);
-    const knownTopics = asArray((townNpc && townNpc.topics) || (profile && profile.customTopics))
-      .map((topic) => text(topic && (topic.label || topic.key), 100))
+    const knownTopics = asArray((townNpc && townNpc.topics) || (profile && profile.customTopics) || (character && character.knownTopics))
+      .map((topic) => text(typeof topic === "string" ? topic : topic && (topic.label || topic.key), 100))
       .filter(Boolean);
     const interfaceMemory = character && character.memory && typeof character.memory === "object" ? character.memory : null;
     const history = asArray(interfaceMemory && interfaceMemory.interactions).slice(-LIMITS.history).map((entry) => ({
@@ -294,8 +294,8 @@
       role: role.value,
       roleKnown: role.known,
       description: paragraph((character && character.background) || (profile && profile.background) || (townNpc && townNpc.background) || "", LIMITS.long),
-      voice: text((profile && profile.voice) || (townNpc && townNpc.voice), 40),
-      greeting: paragraph((townNpc && townNpc.greeting) || (profile && profile.greeting) || "", LIMITS.medium),
+      voice: text((profile && profile.voice) || (townNpc && townNpc.voice) || (character && character.voice), 40),
+      greeting: paragraph((townNpc && townNpc.greeting) || (profile && profile.greeting) || (character && character.greeting) || "", LIMITS.medium),
       knownTopics,
       personality,
       traits,

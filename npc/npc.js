@@ -129,6 +129,7 @@
 
     function registerTempSpawn(data = {}) {
       if (!data || !data.id || data.saved === true) return;
+      if (data.journalExempt === true || data.namedOrigin === "world") return;
       const id = String(data.id);
       tempIds.add(id);
       if (data.locationId) tempLocations.set(id, String(data.locationId));
@@ -245,6 +246,25 @@
       s.lastError = messages.length ? `${messages.join(" and ")} could not be recovered and were skipped.` : null;
     }
 
+    const capacity = () => {
+      const settings = global.ResidenceData && global.ResidenceData.settings;
+      return Math.max(1, Math.round(Number(settings && settings.capacity) || 20));
+    };
+    const canSave = (id) => {
+      const s = S();
+      const key = String(id || "");
+      const named = engine && engine.modules ? engine.modules.get("named") : null;
+      const chars = engine && engine.state && engine.state.modules ? engine.state.modules.characters || {} : {};
+      const character = key ? (chars.named || {})[key] || (chars.temp || {})[key] : null;
+      if ((character && character.journalExempt === true) || (key && named && typeof named.isNamed === "function" && named.isNamed(key))) {
+        return { ok: false, reason: "named", count: Object.keys(s.cards).length, capacity: capacity(), message: "Named residents stay in their own world record, not your journal." };
+      }
+      if (key && s.cards[key]) return { ok: true, existing: true, count: Object.keys(s.cards).length, capacity: capacity() };
+      const count = Object.keys(s.cards).length;
+      if (count >= capacity()) return { ok: false, reason: "full", count, capacity: capacity(), message: "Your journal is full. Forget someone?" };
+      return { ok: true, count, capacity: capacity() };
+    };
+
     function save(card, depth = 0) {
       const cards = manager();
       if (!cards) return { ok: false, errors: ["The character-card manager is not loaded."] };
@@ -253,6 +273,8 @@
       const s = S();
       const id = checked.card.id;
       const previous = s.cards[id] || null;
+      const allowed = canSave(id);
+      if (!allowed.ok) return { ok: false, reason: allowed.reason, message: allowed.message, errors: [allowed.message] };
       if (previous) {
         checked.card.createdAt = previous.createdAt || checked.card.createdAt;
         checked.card.createdAtTick = previous.createdAtTick != null ? previous.createdAtTick : checked.card.createdAtTick;
@@ -363,7 +385,13 @@
     function registerSavedNpc(character, extras = {}, depth = 0) {
       if (!character || !character.id) return { ok: false, errors: ["A saved NPC snapshot is required."] };
       const id = String(character.id);
+      const named = engine && engine.modules ? engine.modules.get("named") : null;
+      if (character.journalExempt === true || (named && typeof named.isNamed === "function" && named.isNamed(id))) {
+        return { ok: false, reason: "named", message: "Named residents stay in their own world record, not your journal.", errors: ["Named residents stay in their own world record, not your journal."], id };
+      }
       const s = S();
+      const allowed = canSave(id);
+      if (!allowed.ok) return { ok: false, reason: allowed.reason, message: allowed.message, errors: [allowed.message], id };
       tempIds.delete(id);
       const promoted = promoteTempMemory(id);
       if (promoted && !s.memories[id]) s.memories[id] = promoted;
@@ -381,6 +409,8 @@
             const snapshot = cards.buildSnapshot({
               id,
               character,
+              profile: extras.profile || null,
+              townNpc: extras.townNpc || null,
               locationName: extras.locationName || "",
               factions: extras.factions || (character.factions && character.factions.public) || [],
               playerName
@@ -745,6 +775,8 @@
       exportCard,
       importCard,
       registerSavedNpc,
+      canSave,
+      capacity,
       saveMemory,
       removeMemory,
       getMemory,

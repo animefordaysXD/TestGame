@@ -573,11 +573,18 @@
       const s = S();
       const key = text(data.itemKey);
       if (!key || !actor.items || !(actor.items[key] > 0)) return false;
+      const kind = text(data.kind);
+      let target = null;
+      let amount = 0;
+      if (kind !== "heal") {
+        target = find(s, text(data.targetId)) || chooseTarget(s, actor);
+        amount = Math.max(0, int(data.damage, 0));
+        if (!target || !amount) return false;
+      }
       actor.items[key] -= 1;
       if (!actor.items[key]) delete actor.items[key];
       const name = text(data.name) || key;
       engine.fire({ type: "combat:itemUsed", text: `${actor.name} uses ${name}.`, data: { key, name, id: actor.id } }, depth + 1);
-      const kind = text(data.kind);
       if (kind === "heal") {
         const status = statusModifiers(actor);
         const partKey = text(data.part) || "torso";
@@ -608,9 +615,6 @@
         }, depth + 1);
         return true;
       }
-      const target = find(s, text(data.targetId)) || chooseTarget(s, actor);
-      const amount = Math.max(0, int(data.damage, 0));
-      if (!target || !amount) return false;
       const before = target.hp;
       target.hp = clamp(before - amount, 0, target.hpMax);
       const dealt = before - target.hp;
@@ -813,6 +817,12 @@
 
       preview,
       canSurrender,
+      hitChance(actorId, targetId, partKey = "torso") {
+        const s = normalize();
+        const actor = find(s, text(actorId));
+        const target = find(s, text(targetId));
+        return actor && target ? hitChance(actor, target, text(partKey) || "torso") : null;
+      },
 
       distanceBetween,
       weaponRange,

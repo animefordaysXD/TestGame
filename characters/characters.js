@@ -1,4 +1,7 @@
-/* Characters module v0.6 — NPC generator + Named NPC / Temporary Spawn storage. See ENGINE_SPEC.md.
+/* Characters module v0.7 — NPC generator + Named NPC / Temporary Spawn storage. See ENGINE_SPEC.md.
+   Intelligent races use people personalities, five traits, eight behavior axes and the
+   people age range. Beasts use a small mob personality, two traits, five behavior axes and a
+   species lifespan; old beast saves are repaired on load.
    Add an attribute: push one { key, generate } entry into ATTRIBUTES. Order matters; each gets the character built so far.
    Base stats are defined once in characters/statsData.js and shared with the mainCharacter module.
    Every character owns a humanoid body built from characters/bodyData.js.
@@ -41,6 +44,12 @@
   const ARCHETYPES = CS.archetypes;
   const BEHAVIOR_AXES = D.behaviorAxes;
   const PERSONALITIES = D.personalities;
+  const MOB_PERSONALITIES = Array.isArray(D.mobPersonalities) && D.mobPersonalities.length
+    ? D.mobPersonalities : PERSONALITIES;
+  const MOB_AGE_RANGES = D.mobAgeRanges && typeof D.mobAgeRanges === "object" ? D.mobAgeRanges : {};
+  const MOB_AGE_DEFAULT = Array.isArray(D.mobAgeDefault) ? D.mobAgeDefault : [1, 10];
+  const MOB_BEHAVIOR_AXES = Array.isArray(D.mobBehaviorAxes) && D.mobBehaviorAxes.length
+    ? D.mobBehaviorAxes : BEHAVIOR_AXES;
   const RELATIONS = D.relations;
   const REL_BANDS = RELATIONS.bands;
   const REL_TYPES = RELATIONS.types;
@@ -61,39 +70,87 @@
   );
 
   const personalityById = (id) => PERSONALITIES.find((profile) => profile.id === id) || null;
+  const mobPersonalityById = (id) => MOB_PERSONALITIES.find((profile) => profile.id === id) || null;
+
+  const raceNature = (key) => {
+    const race = CS.raceFor(key);
+    return race && race.nature ? race.nature : "";
+  };
+  const beastOptions = (options = {}) => {
+    if (text(options.nature)) return text(options.nature) === "beast";
+    return raceNature(options.species || options.race) === "beast";
+  };
+  const beastCharacter = (character) => {
+    if (!character) return false;
+    if (text(character.nature)) return text(character.nature) === "beast";
+    return raceNature(character.species || character.race) === "beast";
+  };
+  const mobAgeRange = (key) => {
+    const range = MOB_AGE_RANGES[text(key)];
+    return Array.isArray(range) && range.length === 2 ? range : MOB_AGE_DEFAULT;
+  };
+  const profileListFor = (beast) => beast ? MOB_PERSONALITIES : PERSONALITIES;
+  const profileByIdFor = (id, beast) => (beast ? mobPersonalityById(id) : personalityById(id));
 
   // Nearest archetype by trait overlap. Used only for old saves without a personality id.
-  const closestPersonality = (traits) => {
-    const list = Array.isArray(traits) ? traits : [];
-    let best = PERSONALITIES[0], bestScore = -1;
-    for (const profile of PERSONALITIES) {
-      const score = profile.traits.reduce((total, trait) => total + (list.includes(trait) ? 1 : 0), 0);
+  const closestPersonality = (traits, list = PERSONALITIES) => {
+    const source = Array.isArray(list) && list.length ? list : PERSONALITIES;
+    const values = Array.isArray(traits) ? traits : [];
+    let best = source[0], bestScore = -1;
+    for (const profile of source) {
+      const score = profile.traits.reduce((total, trait) => total + (values.includes(trait) ? 1 : 0), 0);
       if (score > bestScore) { best = profile; bestScore = score; }
     }
     return best;
   };
 
   // Clamp saved values; fill missing axes from the archetype, then from 50.
-  const makeBehavior = (profile, saved = null) => {
+  const makeBehavior = (profile, saved = null, axes = BEHAVIOR_AXES) => {
     const behavior = {};
-    for (const def of BEHAVIOR_AXES) {
-      const savedRaw = saved ? saved[def.key] : undefined;
+    for (const def of axes) {
+      const key = typeof def === "string" ? def : def.key;
+      if (!key) continue;
+      const savedRaw = saved ? saved[key] : undefined;
       const savedNumber = Number(savedRaw);
-      const profileNumber = Number(profile && profile.behavior && profile.behavior[def.key]);
+      const profileNumber = Number(profile && profile.behavior && profile.behavior[key]);
       const value = savedRaw !== undefined && savedRaw !== null && Number.isFinite(savedNumber)
         ? savedNumber
         : Number.isFinite(profileNumber) ? profileNumber : 50;
-      behavior[def.key] = clamp(Math.round(value), 0, 100);
+      behavior[key] = clamp(Math.round(value), 0, 100);
     }
     return behavior;
   };
 
   const normalisePersonality = (character) => {
-    let profile = personalityById(character.personality && character.personality.id);
-    if (!profile) profile = closestPersonality(character.traits);
+    const beast = beastCharacter(character);
+    const list = profileListFor(beast);
+    let profile = profileByIdFor(character.personality && character.personality.id, beast);
+    if (!profile) profile = closestPersonality(character.traits, list);
     if (!Array.isArray(character.traits) || !character.traits.length) character.traits = profile.traits.slice();
     character.personality = { id: profile.id, name: profile.name };
-    character.behavior = makeBehavior(profile, character.behavior);
+    character.behavior = makeBehavior(profile, character.behavior, beast ? MOB_BEHAVIOR_AXES : BEHAVIOR_AXES);
+    return character;
+  };
+
+  // Beasts use a short animal personality and a species lifespan. This also repairs older
+  // saves that generated a boar with a human age or a kind/cruel personality.
+  const normaliseMobDetails = (character) => {
+    if (!beastCharacter(character)) return character;
+    if (!text(character.nature)) character.nature = "beast";
+    const allowed = new Set(MOB_PERSONALITIES.flatMap((profile) => profile.traits));
+    const traits = Array.isArray(character.traits) ? character.traits : [];
+    if (!traits.length || traits.some((trait) => !allowed.has(trait))) {
+      const profile = mobPersonalityById(character.personality && character.personality.id)
+        || closestPersonality(traits, MOB_PERSONALITIES);
+      character.traits = profile.traits.slice();
+      character.personality = { id: profile.id, name: profile.name };
+      character.behavior = makeBehavior(profile, character.behavior, MOB_BEHAVIOR_AXES);
+    }
+    const range = Array.isArray(character.ageRange) && character.ageRange.length === 2
+      ? character.ageRange
+      : mobAgeRange(character.mobKey || character.species || character.race);
+    const fallback = Math.round((Number(range[0]) + Number(range[1])) / 2);
+    character.age = clamp(int(character.age, fallback), Math.min(range[0], range[1]), Math.max(range[0], range[1]));
     return character;
   };
 
@@ -250,19 +307,35 @@
 
   const ATTRIBUTES = [
     { key: "gender", generate: ({ rng }) => pick(rng, ["male", "female"]) },
-    { key: "name",   generate: ({ rng, char }) => `${pick(rng, D.firstNames[char.gender])} ${pick(rng, D.surnames)}` },
-    { key: "age",    generate: ({ rng }) => { const [a, b] = D.ageRange; return a + Math.floor(((rng.next() + rng.next()) / 2) * (b - a + 1)); } },
-    { key: "personality", generate: ({ rng }) => {
-        const profile = pick(rng, PERSONALITIES);
+    { key: "name",   generate: ({ rng, char, options }) => {
+        if (beastOptions(options)) {
+          const race = CS.raceFor(options && (options.species || options.race));
+          return text(options && options.name) || (race && race.label) || "Beast";
+        }
+        return `${pick(rng, D.firstNames[char.gender])} ${pick(rng, D.surnames)}`;
+      } },
+    { key: "age",    generate: ({ rng, options }) => {
+        const custom = options && Array.isArray(options.ageRange) && options.ageRange.length === 2
+          ? options.ageRange : null;
+        const range = custom || (beastOptions(options)
+          ? mobAgeRange((options && (options.mobKey || options.species || options.race)) || "")
+          : D.ageRange);
+        const a = Number(range[0]), b = Number(range[1]);
+        return a + Math.floor(((rng.next() + rng.next()) / 2) * (b - a + 1));
+      } },
+    { key: "personality", generate: ({ rng, options }) => {
+        const profile = pick(rng, profileListFor(beastOptions(options)));
         return { id: profile.id, name: profile.name };
     } },
-    { key: "traits", generate: ({ char }) => {
-        const profile = personalityById(char.personality.id) || PERSONALITIES[0];
+    { key: "traits", generate: ({ char, options }) => {
+        const beast = beastOptions(options);
+        const profile = profileByIdFor(char.personality.id, beast) || profileListFor(beast)[0];
         return profile.traits.slice();
     } },
-    { key: "behavior", generate: ({ char }) => {
-        const profile = personalityById(char.personality.id) || PERSONALITIES[0];
-        return makeBehavior(profile);
+    { key: "behavior", generate: ({ char, options }) => {
+        const beast = beastOptions(options);
+        const profile = profileByIdFor(char.personality.id, beast) || profileListFor(beast)[0];
+        return makeBehavior(profile, null, beast ? MOB_BEHAVIOR_AXES : BEHAVIOR_AXES);
     } },
     { key: "behaviorWeights", generate: ({ char, rng, options }) => CB.weightsFor({
         role: options && options.role,
@@ -294,6 +367,7 @@
       for (const character of [...Object.values(S().named), ...Object.values(S().temp)]) {
         normaliseStats(character);
         normalisePersonality(character);
+        normaliseMobDetails(character);
         normaliseBody(character);
         normaliseRelation(character);
         normaliseLevel(character);
@@ -301,12 +375,46 @@
         normaliseBehavior(character);
         normaliseFactions(character);
         character.saved = character.saved === true || !!S().named[character.id];
+        character.journalExempt = character.journalExempt === true;
+        character.namedOrigin = text(character.namedOrigin);
+        character.townId = text(character.townId);
         character.state = ["alive", "dead", "incapacitated", "captured"].includes(character.state) ? character.state : "alive";
+        character.restrained = character.restrained === true;
+        character.delivered = character.delivered === true;
+        if (!character.bounty || typeof character.bounty !== "object" || Array.isArray(character.bounty)) character.bounty = null;
+        else character.bounty = {
+          amount: Math.max(0, int(character.bounty.amount, 0)),
+          source: text(character.bounty.source),
+          claimed: character.bounty.claimed === true
+        };
         if (!character.remains || typeof character.remains !== "object" || Array.isArray(character.remains)) character.remains = null;
       }
     };
 
     const findNpc = (id) => S().named[id] || S().temp[id] || null;
+    const snapshotFor = (c) => ({
+      id: c.id, name: c.name, gender: c.gender, age: c.age, race: c.race,
+      role: c.role || "", occupation: c.occupation || "", archetype: c.archetype ? { ...c.archetype } : null,
+      personality: c.personality ? { ...c.personality } : null,
+      traits: Array.isArray(c.traits) ? c.traits.slice() : [],
+      behavior: c.behavior ? { ...c.behavior } : {},
+      behaviorWeights: c.behaviorWeights ? { ...c.behaviorWeights } : {},
+      background: c.background || "", voice: c.voice || "", greeting: c.greeting || "",
+      knownTopics: Array.isArray(c.knownTopics) ? c.knownTopics.slice() : [],
+      factions: c.factions ? JSON.parse(JSON.stringify(c.factions)) : { public: [], hidden: [] },
+      relation: c.relation ? { ...c.relation } : { value: 0, type: "neutral" },
+      level: c.level, locationId: c.locationId || "", saved: true,
+      journalExempt: c.journalExempt === true, namedOrigin: c.namedOrigin || "", townId: c.townId || "",
+      restrained: c.restrained === true, delivered: c.delivered === true,
+      bounty: c.bounty ? { ...c.bounty } : null,
+      memory: c.memory ? {
+        player: { ...(c.memory.player || {}) },
+        counters: { ...(c.memory.counters || {}) },
+        interactions: (c.memory.interactions || []).slice(-20).map((entry) => ({
+          type: entry.type, summary: entry.summary, at: entry.at, tick: entry.tick
+        }))
+      } : null
+    });
     const isRemain = (character) => character && ["dead", "incapacitated", "captured"].includes(character.state);
     const itemsModule = () => engine.modules.get("items");
     const equipmentModule = () => engine.modules.get("equipment");
@@ -335,7 +443,7 @@
     const remainsAt = (locationId) => {
       const wanted = text(locationId);
       return [...Object.values(S().temp), ...Object.values(S().named)]
-        .filter((character) => isRemain(character) && (!wanted || character.locationId === wanted))
+        .filter((character) => isRemain(character) && !character.delivered && (!wanted || character.locationId === wanted))
         .map((character) => ({
           id: character.id, name: character.name, state: character.state, outcome: character.outcome,
           locationId: character.locationId, level: character.level,
@@ -547,7 +655,7 @@
         const options = overrides && typeof overrides === "object" ? overrides : {};
         const level = levelValue(options.level);
         const c = {
-          id: "npc_" + String(s.nextId++).padStart(4, "0"),
+          id: text(options.id) || "npc_" + String(s.nextId++).padStart(4, "0"),
           ...mod.generate(engine.rng, options),
           ...(options.name ? { name: String(options.name) } : {}),
           level: 1,
@@ -557,7 +665,9 @@
           occupation: text(options.occupation) || text(options.role),
           mobKey: typeof options.mobKey === "string" ? options.mobKey : "",
           species: typeof options.species === "string" ? options.species : "",
-          nature: typeof options.nature === "string" ? options.nature : "",
+          nature: text(options.nature) || raceNature(options.species || options.race) || "",
+          ageRange: Array.isArray(options.ageRange) && options.ageRange.length === 2
+            ? [Number(options.ageRange[0]), Number(options.ageRange[1])] : null,
           tameable: options.tameable === true,
           tameDifficulty: Math.max(0, Math.round(Number(options.tameDifficulty) || 0)),
           factions: {
@@ -567,6 +677,14 @@
           schedule: Array.isArray(options.schedule) ? options.schedule.map((entry) => ({ ...entry })) : null,
           activity: options.activity && typeof options.activity === "object" ? { ...options.activity } : null,
           saved: false,
+          journalExempt: options.journalExempt === true,
+          namedOrigin: text(options.namedOrigin),
+          townId: text(options.townId),
+          restrained: options.restrained === true,
+          delivered: options.delivered === true,
+          bounty: options.bounty && typeof options.bounty === "object"
+            ? { amount: Math.max(0, int(options.bounty.amount, 0)), source: text(options.bounty.source), claimed: options.bounty.claimed === true }
+            : null,
           state: "alive",
           outcome: "",
           defeatedAtTick: null,
@@ -578,6 +696,22 @@
           locationId: options.locationId === undefined ? "" : String(options.locationId),
           createdAtTick: n.tick, createdAt: n.text
         };
+        // Authored NPC profiles may pin personality, speech and background. Rebuild the
+        // behavior weights after the override so the character stays internally consistent.
+        if (options.personality && typeof options.personality === "object" && text(options.personality.id)) {
+          c.personality = { id: text(options.personality.id), name: text(options.personality.name) || text(options.personality.id) };
+        }
+        if (Array.isArray(options.traits) && options.traits.length) {
+          c.traits = options.traits.map(text).filter(Boolean).slice(0, 8);
+        }
+        if (options.behavior && typeof options.behavior === "object" && !Array.isArray(options.behavior)) {
+          c.behavior = { ...c.behavior, ...options.behavior };
+        }
+        if (options.background) c.background = text(options.background);
+        if (options.greeting) c.greeting = text(options.greeting);
+        if (options.voice) c.voice = text(options.voice);
+        if (Array.isArray(options.knownTopics)) c.knownTopics = options.knownTopics.map(text).filter(Boolean).slice(0, 32);
+        c.behaviorWeights = CB.weightsFor(c, null);
         CS.levelCharacter(c, level, c.archetype && c.archetype.key, { allocate: true });
         c.stats.hpCurrent = c.stats.hpMax;
         c.memory = emptyMemory(c, engine);
@@ -597,6 +731,9 @@
           relation: { ...c.relation }, relationLabel: info.label, band: info.band,
           investigating: c.investigating ? { ...c.investigating } : null,
           distant: c.distant === true,
+          journalExempt: c.journalExempt === true,
+          namedOrigin: c.namedOrigin || "",
+          townId: c.townId || "",
           tags: c.tags.slice()
         };
         if (options.locationId !== undefined) data.locationId = options.locationId;
@@ -604,10 +741,46 @@
         if (options.encounter !== undefined) data.encounter = options.encounter;
         engine.fire({
           type: "character:spawned",
-          text: `${c.name} (${c.age}, ${c.gender}, ${c.personality.name}, level ${c.level} ${c.archetype ? c.archetype.label : "wanderer"}) appears.`,
+          text: c.journalExempt ? "" : `${c.name} (${c.age}, ${c.gender}, ${c.personality.name}, level ${c.level} ${c.archetype ? c.archetype.label : "wanderer"}) appears.`,
           data
         }, depth);
         return c;
+      },
+
+      // Captured prisoners can be tied with a rope. The rope is a tool and is not consumed.
+      restrain(id, depth = 0) {
+        const character = findNpc(id);
+        if (!character) return { ok: false, reason: "missing" };
+        if (character.state !== "captured") return { ok: false, reason: "not_captured" };
+        if (character.delivered) return { ok: false, reason: "delivered" };
+        if (character.restrained) return { ok: true, already: true, id: character.id };
+        const bag = itemsModule();
+        const tool = bag && typeof bag.useTool === "function" ? bag.useTool("rope") : { ok: false };
+        if (!tool.ok) return { ok: false, reason: "rope" };
+        character.restrained = true;
+        character.restrainedAtTick = engine.now.tick;
+        engine.fire({
+          type: "characters:restrained",
+          text: `${character.name} is bound with rope.`,
+          data: { id: character.id, name: character.name }
+        }, depth + 1);
+        return { ok: true, id: character.id, name: character.name };
+      },
+
+      deliverPrisoner(id, locationId = "", depth = 0) {
+        const character = findNpc(id);
+        if (!character) return { ok: false, reason: "missing" };
+        if (!character.restrained) return { ok: false, reason: "unrestrained" };
+        if (character.delivered) return { ok: false, reason: "delivered" };
+        character.delivered = true;
+        character.deliveredAtTick = engine.now.tick;
+        if (locationId) character.locationId = String(locationId);
+        engine.fire({
+          type: "characters:delivered",
+          text: `${character.name} is handed over to the authorities.`,
+          data: { id: character.id, name: character.name, locationId: character.locationId }
+        }, depth + 1);
+        return { ok: true, id: character.id, name: character.name };
       },
 
       save(id, depth = 0) {
@@ -615,25 +788,38 @@
         delete s.temp[id]; s.named[id] = c;
         c.saved = true;
         if (disk) { put(disk.named, c); putMemory(disk.named, c); del(disk.temp, id); delMemory(disk.temp, id); }
-        const snapshot = {
-          id: c.id, name: c.name, gender: c.gender, age: c.age, race: c.race,
-          role: c.role || "", occupation: c.occupation || "", archetype: c.archetype ? { ...c.archetype } : null,
-          personality: c.personality ? { ...c.personality } : null,
-          traits: Array.isArray(c.traits) ? c.traits.slice() : [],
-          behavior: c.behavior ? { ...c.behavior } : {},
-          behaviorWeights: c.behaviorWeights ? { ...c.behaviorWeights } : {},
-          factions: c.factions ? JSON.parse(JSON.stringify(c.factions)) : { public: [], hidden: [] },
-          relation: c.relation ? { ...c.relation } : { value: 0, type: "neutral" },
-          level: c.level, locationId: c.locationId || "", saved: true,
-          memory: c.memory ? {
-            player: { ...(c.memory.player || {}) },
-            counters: { ...(c.memory.counters || {}) },
-            interactions: (c.memory.interactions || []).slice(-20).map((entry) => ({
-              type: entry.type, summary: entry.summary, at: entry.at, tick: entry.tick
-            }))
-          } : null
-        };
-        engine.fire({ type: "character:saved", text: `${c.name} was saved as a Named NPC.`, data: { id, character: snapshot } }, depth);
+        engine.fire({ type: "character:saved", text: `${c.name} was saved as a Named NPC.`, data: { id, character: snapshotFor(c) } }, depth);
+      },
+
+      // Create or promote a persistent Named NPC with a stable authored id. Used by the
+      // town module to keep an existing town profile without inventing a second database.
+      ensureNamed(depth = 0, overrides = {}) {
+        const options = overrides && typeof overrides === "object" ? overrides : {};
+        const id = text(options.id);
+        if (!id) return { ok: false, reason: "id" };
+        const s = S();
+        if (s.named[id]) return { ok: true, id, character: s.named[id], created: false };
+        if (s.temp[id]) {
+          mod.save(id, depth);
+          return { ok: true, id, character: s.named[id], created: false };
+        }
+        const character = mod.spawn(depth, { ...options, id });
+        if (!character) return { ok: false, reason: "spawn" };
+        delete s.temp[id];
+        character.saved = true;
+        s.named[id] = character;
+        if (disk) {
+          put(disk.named, character);
+          putMemory(disk.named, character);
+          del(disk.temp, id);
+          delMemory(disk.temp, id);
+        }
+        engine.fire({
+          type: "character:saved",
+          text: character.journalExempt ? "" : `${character.name} was saved as a Named NPC.`,
+          data: { id, character: snapshotFor(character) }
+        }, depth);
+        return { ok: true, id, character, created: true };
       },
 
       // Combat damage is already announced by combat:damage; update the NPC's HP here.

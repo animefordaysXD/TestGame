@@ -131,6 +131,7 @@
       ledgerRecorded: raw.ledgerRecorded === true,
       recruitEligible: raw.recruitEligible === true,
       recruitReason: text(raw.recruitReason),
+      named: raw.named === true,
       townId: text(raw.townId),
       place: text(raw.place),
       siteKey: text(raw.siteKey),

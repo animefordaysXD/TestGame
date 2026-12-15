@@ -49,6 +49,9 @@
       const c = character(id);
       if (!c || c.id === "main") return false;
       if (!text(c.name)) return false;
+      if (c.journalExempt === true || text(c.source) === "named") return false;
+      const named = engine.modules.get("named");
+      if (named && typeof named.isNamed === "function" && named.isNamed(c.id)) return false;
       if (SET.allowBeasts !== true && text(c.nature) === "beast") return false;
       if (["mob", "attraction", "corpse_event"].includes(text(c.source)) && text(c.nature) === "beast") return false;
       return true;

@@ -5,10 +5,14 @@ tuning, equipment items (armor, weapons, types, rarity tiers), area actions, NPC
 traits, character creation (backgrounds, origins, focuses), character stats/ranks/races/skills,
 stackable items, the bestiary (including beast/race nature and taming difficulty),
 progression rewards, combat moves/formulas/skills, war units/abilities/formations/terrain/battle
-presets, survival/trade/populace tuning, town venues/NPCs/quests/factions/schedules, choice
-events, taming settings/roles, dialogue topics, locations and encounters, the static world map
-and its ASCII place tokens. It replaces hand-editing data files and asking an AI to write each
-entry. It is a tool, not a game module: it owns no state and the game does not load it.
+presets, survival/trade/populace tuning, town venues/NPCs/quests/factions/schedules, named
+town-resident profiles (background, age, race, level, archetype, personality, traits and
+behavior axes), named world records (importance, authority, obligations, recruitment
+requirements), named quest templates and off-screen activities, choice events, taming
+settings/roles, dialogue topics, locations and
+encounters, the static world map and its ASCII place tokens. It replaces hand-editing data
+files and asking an AI to write each entry. It is a tool, not a game module: it owns no state
+and the game does not load it.
 
 ## Using it
 
@@ -69,8 +73,8 @@ build step.
 2. In `editor/schemas.js`, add it to `FILES`.
 3. Add a section to `SECTIONS`: `kind: "list"` for a list of entries, `kind: "form"` for one
    form. Describe each field with a type (`text`, `textarea`, `number`, `bool`, `select`,
-   `multiselect`, `effects`, `list`, `lines`, `pairs`, `map`, `range`). Add `label`, `sub`,
-   `newItem` and optionally `preview` for lists.
+   `multiselect`, `effects`, `list`, `lines`, `pairs`, `map`, `range`, `group`, `json`).
+   Add `label`, `sub`, `newItem` and optionally `preview` for lists.
 4. Add a check to `VALIDATORS` and a case to `test/editor.test.cjs`.
 
 The page itself does not change. Biome files are listed from `BIOMES` in `schemas.js`; add a
@@ -83,8 +87,10 @@ biome there when `locations/data.js` gains one.
   references (biome list, body parts). Armor items pick their `parts` from the body data, but
   the ten-part layout itself has no editor form; add a new content type in `schemas.js` if it
   should become editable.
-- No editing of `CharacterData.behaviorAxes` or `CharacterData.personalities`. They are kept
-  untouched when the character file is saved; add form fields in `schemas.js` to edit them.
+- No editing of the definitions in `CharacterData.behaviorAxes` or
+  `CharacterData.personalities`. They are kept untouched when the character file is saved.
+  The town NPC form can select a personality id and fill behavior axes from those shared
+  definitions; editing the definitions themselves still needs a new character-form section.
 - No editor for creating per-biome action overrides (existing ones appear and are editable),
   the tutorial checklist text, or the game journal. These need their own content types first.
 - The folder picker needs Chrome or Edge. It was tested in Node with a mock folder, not in a

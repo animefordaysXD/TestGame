@@ -74,19 +74,21 @@ assert.equal(spawned[0].investigating.corpseId, corpse.id);
 assert.equal(results[0].corpseId, corpse.id);
 assert.equal(world.attraction.corpseState(corpse.id).attractions, 1);
 
-// A second check in the same tick is blocked by the cooldown.
+// A second check in the same tick is blocked by the site-wide swarm cooldown.
 assert.equal(world.attraction.processVisit("loc_whisper", { siteKey: "whispering_wood", level: 2 })[0].skipped, "cooldown");
-world.engine.step(1);
-world.engine.step(1);
-world.engine.step(1);
-world.engine.step(1);
-world.engine.step(1);
-world.engine.step(1);
+const secondCorpse = kill(world.engine, world.characters, {
+  source: "mob", mobKey: "grey_wolf", race: "wolf", species: "wolf", nature: "beast",
+  locationId: "loc_whisper", level: 2
+});
+assert.equal(world.attraction.processCorpse(secondCorpse, { siteKey: "whispering_wood" }, 0).skipped, "site_cooldown",
+  "a fresh nearby corpse is blocked by the site-wide swarm cooldown");
+world.engine.step(61);
+world.engine.state.modules.characters.temp[corpse.id].remains.createdAtTick = world.engine.now.tick;
 restore = stubRolls(world.engine, [0, 0, 0, 0, 0, 0]);
 world.attraction.processVisit("loc_whisper", { siteKey: "whispering_wood", level: 2 });
 world.engine.flush();
 restore();
-assert.equal(world.attraction.corpseState(corpse.id).attractions, 2, "the corpse can attract a second time");
+assert.equal(world.attraction.corpseState(corpse.id).attractions, 2, "after the site cooldown the corpse can attract a second time");
 world.engine.step(10);
 assert.equal(world.attraction.processVisit("loc_whisper", { siteKey: "whispering_wood", level: 2 })[0].skipped, "cap",
   "one corpse does not attract an endless stream");
@@ -126,7 +128,7 @@ assert.ok(world3.attraction.corpseState(fresh.id).lastChance < 30, "age reduces 
 
 // Reset and save/load keep the module's slice.
 world3.engine.reset(99);
-assert.deepEqual(world3.engine.state.modules.attraction, { corpses: {}, last: null, updatedAtTick: null });
+assert.deepEqual(world3.engine.state.modules.attraction, { corpses: {}, sites: {}, last: null, updatedAtTick: null });
 const saved = JSON.stringify(world3.engine.serialize());
 assert.ok(saved.includes("attraction"));
 

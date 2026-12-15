@@ -1,7 +1,9 @@
 /* Character content tables. Edit freely: this is data, not logic.
    firstNames/surnames: generated NPC names.
-   ageRange: [min, max] for generated NPCs.
-   traits: the 30-trait pool. Each NPC gets five, never both sides of an opposite pair.
+   ageRange: [min, max] for generated people. mobAgeDefault/mobAgeRanges: animal lifespans.
+   traits: the 30-trait people pool. Each NPC gets five, never both sides of an opposite pair.
+   mobPersonalities: short two-trait animal profiles; mobBehaviorAxes is the reduced
+   behavior set stored on beasts. Intelligent races keep the people profiles.
    opposites: traits that can't appear on the same character.
    behaviorAxes: the future AI foundation: 0 is the low end, 100 the high end. No current
    rule reads them. Future dialogue, NPC events and combat AI should read character.behavior,
@@ -27,6 +29,26 @@ window.CharacterData = {
     "Ironside", "Kerrigan", "Langley", "Marsh", "Northcott", "Oakheart", "Pryce"
   ],
   "ageRange": [16, 75],
+  "mobAgeDefault": [1, 10],
+  "mobAgeRanges": {
+    "wolf": [1, 10],
+    "direwolf": [2, 12],
+    "boar": [1, 8],
+    "cave_bear": [2, 18],
+    "giant_spider": [1, 5],
+    "young_dragon": [1, 40]
+  },
+  "mobBehaviorAxes": ["aggression", "caution", "sociability", "loyalty", "curiosity"],
+  "mobPersonalities": [
+    { "id": "mob_loyal", "name": "Loyal", "traits": ["Loyal", "Patient"], "behavior": { "aggression": 30, "caution": 40, "sociability": 65, "loyalty": 85, "curiosity": 40 } },
+    { "id": "mob_stubborn", "name": "Stubborn", "traits": ["Stubborn", "Proud"], "behavior": { "aggression": 45, "caution": 50, "sociability": 30, "loyalty": 60, "curiosity": 25 } },
+    { "id": "mob_skittish", "name": "Skittish", "traits": ["Skittish", "Cautious"], "behavior": { "aggression": 15, "caution": 80, "sociability": 25, "loyalty": 35, "curiosity": 35 } },
+    { "id": "mob_bold", "name": "Bold", "traits": ["Bold", "Reckless"], "behavior": { "aggression": 65, "caution": 20, "sociability": 55, "loyalty": 50, "curiosity": 60 } },
+    { "id": "mob_docile", "name": "Docile", "traits": ["Docile", "Patient"], "behavior": { "aggression": 10, "caution": 55, "sociability": 55, "loyalty": 60, "curiosity": 30 } },
+    { "id": "mob_fierce", "name": "Fierce", "traits": ["Fierce", "Territorial"], "behavior": { "aggression": 85, "caution": 25, "sociability": 20, "loyalty": 55, "curiosity": 25 } },
+    { "id": "mob_curious", "name": "Curious", "traits": ["Curious", "Bold"], "behavior": { "aggression": 30, "caution": 35, "sociability": 50, "loyalty": 45, "curiosity": 85 } },
+    { "id": "mob_territorial", "name": "Territorial", "traits": ["Territorial", "Stubborn"], "behavior": { "aggression": 70, "caution": 45, "sociability": 20, "loyalty": 65, "curiosity": 20 } }
+  ],
   "traits": [
     "Brave", "Cowardly", "Honest", "Deceitful", "Curious", "Stubborn", "Generous", "Greedy",
     "Patient", "Hot-tempered", "Loyal", "Ambitious", "Lazy", "Cheerful", "Gloomy", "Cautious",

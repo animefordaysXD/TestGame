@@ -43,9 +43,21 @@ world2.engine.flush();
 assert.ok(world2.ledger.entryFor(traveler.id), "ledger entries survive load");
 assert.ok(world2.ledger.entryFor(rival.id).classifications.some((entry) => entry.id === "rival"));
 
-// 23-25. Recruitment depends on relation, role and personality.
+// 23-25. Recruitment needs a first conversation, a waiting period and enough trust.
+const ready = (id) => {
+  const offer = world.engine.state.modules.party.offers[id];
+  if (offer) offer.lastTick = world.engine.now.tick - 1000;
+};
 const friend = spawn({ role: "Hunter", archetype: "peasant", relation: { value: 65, type: "neutral" }, behaviorWeights: { friendly: 0.9, cautious: 0.1 } });
 let restore = stub(world.engine, [0]);
+const firstAsk = world.party.recruit(friend.id);
+restore();
+world.engine.flush();
+assert.equal(firstAsk.ok, false);
+assert.equal(firstAsk.reason, "consider", "nobody joins on the first ask");
+assert.equal(world.party.recruit(friend.id).reason, "cooldown", "asking again immediately is rejected");
+ready(friend.id);
+restore = stub(world.engine, [0]);
 let recruited = world.party.recruit(friend.id);
 restore();
 world.engine.flush();
@@ -62,15 +74,20 @@ assert.equal(world.party.recruit(king.id).ok, false);
 assert.equal(world.party.recruit(king.id).reason, "restricted");
 
 const uncertain = spawn({ role: "Peddler", archetype: "peasant", relation: { value: 80, type: "neutral" }, behaviorWeights: { friendly: 0.8, cautious: 0.2 } });
+world.party.recruit(uncertain.id);
+ready(uncertain.id);
 restore = stub(world.engine, [0.99]);
 const refused = world.party.recruit(uncertain.id);
 restore();
 assert.equal(refused.ok, false);
 assert.equal(refused.reason, "refused");
 assert.equal(world.party.has(uncertain.id), false);
+assert.equal(world.party.recruit(uncertain.id).reason, "cooldown", "a refusal starts a cooldown");
 
 // 26-29. Formation, five-combatant cap and dismissal.
 const guard = spawn({ role: "Guard", archetype: "knight", relation: { value: 70, type: "neutral" }, behaviorWeights: { noble: 0.8 } });
+world.party.recruit(guard.id);
+ready(guard.id);
 restore = stub(world.engine, [0]);
 recruited = world.party.recruit(guard.id);
 restore();
@@ -81,6 +98,8 @@ assert.equal(world.party.combatants().length <= 4, true, "the player plus four c
 
 while (world.party.members().length < 4) {
   const extra = spawn({ role: "Villager", archetype: "peasant", relation: { value: 80, type: "neutral" }, behaviorWeights: { friendly: 0.9 } });
+  world.party.recruit(extra.id);
+  ready(extra.id);
   restore = stub(world.engine, [0]);
   world.party.recruit(extra.id);
   restore();

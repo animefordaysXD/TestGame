@@ -11,6 +11,10 @@
   const REL_WEIGHT = Number(SET.relationWeight) || 0.55;
   const REP_WEIGHT = Number(SET.reputationWeight) || 0.15;
   const MAX_ACCEPT = clamp(Number(SET.maxAcceptPercent) || 95, 0, 100);
+  const CONSIDER_TICKS = Math.max(1, int(SET.considerTicks, 144));
+  const REFUSAL_TICKS = Math.max(CONSIDER_TICKS, int(SET.refusalTicks, 288));
+  const DECISION_BONUS = Math.max(0, int(SET.decisionRelationBonus, 10));
+  const REFUSAL_PENALTY = Math.max(0, int(SET.refusalPenalty, 12));
   const FORMATION = D.formation && typeof D.formation === "object" ? D.formation : {};
   const RESTRICTED = D.restrictedRoles && typeof D.restrictedRoles === "object" ? D.restrictedRoles : {};
   const PAYMENT = D.paymentRequired && typeof D.paymentRequired === "object" ? D.paymentRequired : {};
@@ -31,7 +35,7 @@
     const ledger = () => engine.modules.get("ledger");
     const main = () => engine.modules.get("mainCharacter");
 
-    const defaults = () => ({ members: [], leaderId: "main", last: null, updatedAtTick: null });
+    const defaults = () => ({ members: [], leaderId: "main", offers: {}, last: null, updatedAtTick: null });
     const normalize = () => {
       const s = engine.slice("party", defaults());
       if (!Array.isArray(s.members)) s.members = [];
@@ -40,6 +44,14 @@
       const seen = new Set();
       s.members = s.members.filter((member) => { if (seen.has(member.id)) return false; seen.add(member.id); return true; });
       if (typeof s.leaderId !== "string") s.leaderId = "main";
+      if (!s.offers || typeof s.offers !== "object" || Array.isArray(s.offers)) s.offers = {};
+      for (const [key, offer] of Object.entries(s.offers)) {
+        if (!offer || typeof offer !== "object") { delete s.offers[key]; continue; }
+        offer.stage = offer.stage === "refused" ? "refused" : "considering";
+        offer.attempts = Math.max(1, int(offer.attempts, 1));
+        offer.refusals = Math.max(0, int(offer.refusals, 0));
+        if (!Number.isFinite(Number(offer.lastTick))) offer.lastTick = null;
+      }
       if (!s.last || typeof s.last !== "object") s.last = null;
       if (!Number.isFinite(Number(s.updatedAtTick))) s.updatedAtTick = null;
       return s;
@@ -89,6 +101,23 @@
       return false;
     };
 
+    const offerStatus = (id) => {
+      const s = normalize();
+      const key = text(id);
+      const c = find(key);
+      const offer = s.offers[key] || null;
+      const relation = c && c.relation ? Number(c.relation.value) || 0 : 0;
+      const needed = MIN_RELATION + DECISION_BONUS;
+      if (!offer) return { stage: "none", waitTicks: 0, ready: relation >= MIN_RELATION, needed, relation };
+      const cooldown = offer.stage === "refused" ? REFUSAL_TICKS : CONSIDER_TICKS;
+      const elapsed = engine.now.tick - int(offer.lastTick, 0);
+      const waitTicks = offer.lastTick === null ? 0 : Math.max(0, cooldown - elapsed);
+      return {
+        stage: offer.stage, waitTicks, ready: waitTicks <= 0 && relation >= needed,
+        needed, relation, attempts: offer.attempts, refusals: offer.refusals
+      };
+    };
+
     const eligibility = (id) => {
       const s = normalize();
       const key = text(id);
@@ -98,13 +127,23 @@
       if (has(key)) return { eligible: false, reason: "already" };
       if (s.members.length >= MAX_COMBATANTS - 1) return { eligible: false, reason: "full", max: MAX_COMBATANTS };
       const relation = c.relation ? Number(c.relation.value) || 0 : 0;
-      if (relation < MIN_RELATION) return { eligible: false, reason: "relation", needed: MIN_RELATION, relation };
       const role = text(c.occupation || c.role || c.title);
-      if (RESTRICTED[role]) return { eligible: false, reason: "restricted", message: RESTRICTED[role] };
+      const named = engine.modules.get("named");
+      const namedStatus = c.journalExempt && named && typeof named.recruitmentStatus === "function"
+        ? named.recruitmentStatus(key) : null;
+      if (namedStatus && !namedStatus.ok) {
+        return {
+          eligible: false, reason: "named_requirements", message: namedStatus.message,
+          unmet: namedStatus.unmet || [], named: true, recruitable: namedStatus.recruitable !== false,
+          relation, role
+        };
+      }
+      if (relation < MIN_RELATION) return { eligible: false, reason: "relation", needed: MIN_RELATION, relation };
+      if (!namedStatus && RESTRICTED[role]) return { eligible: false, reason: "restricted", message: RESTRICTED[role] };
       if (c.state && c.state !== "alive") return { eligible: false, reason: "state" };
       if (text(c.nature) === "beast") return { eligible: false, reason: "beast" };
       const payment = Math.max(0, int(PAYMENT[role], 0));
-      return { eligible: true, relation, payment, role };
+      return { eligible: true, relation, payment, role, named: !!namedStatus, offer: offerStatus(key) };
     };
 
     const recruit = (id, depth = 0) => {
@@ -112,13 +151,48 @@
       const key = text(id);
       const c = find(key);
       if (!c || key === "main") return { ok: false, reason: "missing" };
+      if (text(c.nature) === "beast") return { ok: false, reason: "beast" };
       if (has(key)) return { ok: false, reason: "already" };
       if (s.members.length >= MAX_COMBATANTS - 1) return { ok: false, reason: "full", max: MAX_COMBATANTS };
       const relation = c.relation ? Number(c.relation.value) || 0 : 0;
-      if (relation < MIN_RELATION) return { ok: false, reason: "relation", needed: MIN_RELATION, relation };
       const role = text(c.occupation || c.role || c.title);
-      if (RESTRICTED[role]) return { ok: false, reason: "restricted", message: RESTRICTED[role] };
+      const named = engine.modules.get("named");
+      const namedStatus = c.journalExempt && named && typeof named.recruitmentStatus === "function"
+        ? named.recruitmentStatus(key) : null;
+      if (namedStatus && !namedStatus.ok) {
+        return {
+          ok: false, reason: "named_requirements", message: namedStatus.message,
+          unmet: namedStatus.unmet || [], named: true, recruitable: namedStatus.recruitable !== false,
+          relation, role
+        };
+      }
+      if (relation < MIN_RELATION) return { ok: false, reason: "relation", needed: MIN_RELATION, relation };
+      if (!namedStatus && RESTRICTED[role]) return { ok: false, reason: "restricted", message: RESTRICTED[role] };
       if (c.state && c.state !== "alive") return { ok: false, reason: "state" };
+
+      const offer = s.offers[key] || null;
+      if (!offer) {
+        const waitTicks = CONSIDER_TICKS;
+        s.offers[key] = { stage: "considering", attempts: 1, refusals: 0, lastTick: engine.now.tick };
+        s.last = { id: key, name: c.name, accepted: false, reason: "consider", waitTicks };
+        s.updatedAtTick = engine.now.tick;
+        engine.fire({
+          type: "party:recruitConsidered",
+          text: `${c.name} asks for time to think before joining.`,
+          data: { id: key, name: c.name, waitTicks, needed: MIN_RELATION + DECISION_BONUS, relation }
+        }, depth);
+        return { ok: false, reason: "consider", waitTicks, needed: MIN_RELATION + DECISION_BONUS, relation };
+      }
+      const cooldown = offer.stage === "refused" ? REFUSAL_TICKS : CONSIDER_TICKS;
+      const elapsed = engine.now.tick - int(offer.lastTick, 0);
+      const waitTicks = offer.lastTick === null ? 0 : Math.max(0, cooldown - elapsed);
+      if (waitTicks > 0) {
+        return { ok: false, reason: "cooldown", waitTicks, stage: offer.stage, needed: MIN_RELATION + DECISION_BONUS, relation };
+      }
+      const decisionRelation = MIN_RELATION + DECISION_BONUS;
+      if (relation < decisionRelation) {
+        return { ok: false, reason: "relation", needed: decisionRelation, relation, stage: offer.stage };
+      }
 
       const player = main();
       const playerCharacter = player && player.character ? player.character : null;
@@ -131,17 +205,25 @@
       const payment = Math.max(0, int(PAYMENT[role], 0));
       const gold = playerCharacter ? Number(playerCharacter.gold) || 0 : 0;
       if (payment > 0 && gold < payment) return { ok: false, reason: "payment", price: payment, gold };
-      const chance = clamp(BASE_ACCEPT + relation * REL_WEIGHT + reputation * REP_WEIGHT + friendly * 12 + charismatic * 6 - cautious * 8 - noble * 4 + (payment > 0 ? 8 : 0), 5, MAX_ACCEPT);
+      const chance = clamp(
+        BASE_ACCEPT + relation * REL_WEIGHT + reputation * REP_WEIGHT + friendly * 12 + charismatic * 6
+        - cautious * 8 - noble * 4 + (payment > 0 ? 8 : 0) - offer.refusals * REFUSAL_PENALTY,
+        5, MAX_ACCEPT
+      );
       const roll = engine.rng.next() * 100;
       if (roll >= chance) {
-        s.last = { id: key, name: c.name, accepted: false, chance: Math.round(chance), roll: Math.round(roll), reason: "refused" };
+        offer.stage = "refused";
+        offer.attempts += 1;
+        offer.refusals += 1;
+        offer.lastTick = engine.now.tick;
+        s.last = { id: key, name: c.name, accepted: false, chance: Math.round(chance), roll: Math.round(roll), reason: "refused", waitTicks: REFUSAL_TICKS };
         s.updatedAtTick = engine.now.tick;
         engine.fire({
           type: "party:recruitRefused",
-          text: `${c.name} refuses to join.`,
-          data: { id: key, name: c.name, chance: Math.round(chance), roll: Math.round(roll), reason: "refused" }
+          text: `${c.name} refuses to join for now.`,
+          data: { id: key, name: c.name, chance: Math.round(chance), roll: Math.round(roll), reason: "refused", waitTicks: REFUSAL_TICKS }
         }, depth);
-        return { ok: false, reason: "refused", chance: Math.round(chance), roll: Math.round(roll) };
+        return { ok: false, reason: "refused", chance: Math.round(chance), roll: Math.round(roll), waitTicks: REFUSAL_TICKS };
       }
       if (payment > 0 && player && typeof player.spendGold === "function") {
         if (!player.spendGold(payment, `recruiting ${c.name}`, depth + 1)) return { ok: false, reason: "payment", price: payment, gold };
@@ -149,6 +231,7 @@
       if (!ensurePersistent(key, depth)) return { ok: false, reason: "persistent" };
       c.companion = true;
       s.members.push({ id: key, formation: defaultFormationFor(c), joinedAtTick: engine.now.tick });
+      delete s.offers[key];
       s.last = { id: key, name: c.name, accepted: true, chance: Math.round(chance), roll: Math.round(roll), payment };
       s.updatedAtTick = engine.now.tick;
       engine.fire({
@@ -217,6 +300,7 @@
       onLoad(eng) { engine = eng; normalize(); },
       recruit,
       eligibility,
+      offerStatus,
       dismiss,
       setFormation,
       members,

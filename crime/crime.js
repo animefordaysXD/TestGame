@@ -22,6 +22,14 @@
     return Number.isFinite(n) ? n : fallback;
   };
   const text = (value) => typeof value === "string" ? value.trim() : "";
+  const natureOf = (character) => {
+    if (!character) return "";
+    if (text(character.nature)) return text(character.nature);
+    const stats = global.CharacterStats;
+    const race = stats && typeof stats.raceFor === "function"
+      ? stats.raceFor(character.species || character.race) : null;
+    return race && text(race.nature) ? text(race.nature) : "";
+  };
 
   function createCrimeModule() {
     let engine = null, bound = false;
@@ -321,6 +329,7 @@
           if (text(data.initiative) === "enemy") return; // the enemy was the aggressor
           const victim = (characters().temp || {})[data.loserId] || (characters().named || {})[data.loserId];
           if (!victim) return;
+          if (natureOf(victim) === "beast") return; // animals are not a settlement's citizens
           const relation = victim.relation ? Number(victim.relation.value) : 0;
           if (relation <= -31) return; // hostile enemies are not a crime
           commit("murder", {
@@ -342,6 +351,7 @@
       serveTime,
       labor,
       jailed: () => !!normalize().jail,
+      jailSite: () => JAIL_SITE,
       jail: () => normalize().jail ? { ...normalize().jail } : null,
       status() {
         const s = normalize();

@@ -6,6 +6,7 @@ the `items` slice.
 ## Data
 
 Each catalogue entry has `key`, `name`, `kind` (`heal`, `damage`, `tool` or `material`),
+`category` (`tool`, `consumable` or `material`; derived from `kind` for legacy entries),
 `price`, `battle` (usable from the duel), an optional `heal`/`damage` value and a
 `description`. Healing items also define:
 
@@ -20,7 +21,9 @@ Each catalogue entry has `key`, `name`, `kind` (`heal`, `damage`, `tool` or `mat
 Shipped healing items: `bandage` (part 25, stops bleeding), `herb_poultice` (part 15, stops
 bleeding), `moonwater` (part 35), `healing_draught` (part 60), `splint` (arms/legs, part 20), and
 `medicine_kit` (part 45, stops bleeding, restores blood). Damage items: `fire_bomb`, `throwing_knife`, `smoke_flask`.
-Materials and tools include pelts, fangs, ore, herbs, salt, bait, meat, keys, the temple relic
+Materials and tools include pelts, fangs, ore, herbs, salt, bait, meat, keys, the temple relic,
+`survival_knife` and `rope`. Tools are checked/preserved on use; consumables are depleted only
+when the action succeeds.
 and `survival_knife`.
 
 ## API
@@ -29,7 +32,9 @@ and `survival_knife`.
 |---|---|
 | `add(key, amount, reason)` | grants a stack; emits `items:changed` |
 | `consume(key, amount)` | spends counts; used by battle items |
-| `use(key, { part })` | spends one healing item and treats the selected or most damaged part |
+| `use(key, { part })` | spends one healing consumable and treats the selected or most damaged part |
+| `useTool(key)` | checks a tool is carried; never consumes it |
+| `category(key)` / `isTool(key)` / `isConsumable(key)` | item classification helpers |
 | `partTargets(item)` | body parts the item can treat |
 | `defaultPart(item)` | most damaged allowed part |
 | `count(key)` | current count |

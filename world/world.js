@@ -300,8 +300,9 @@
 
     const updateSchedule = (character, hour = engine.now.hour, date = engine.now.date) => {
       if (!character || !character.id) return null;
-      const scheduleKey = scheduleKeyFor(character);
-      let activity = baseActivity(SCHEDULES[scheduleKey], hour);
+      const authored = Array.isArray(character.schedule) && character.schedule.length ? character.schedule : null;
+      const scheduleKey = authored ? "authored" : scheduleKeyFor(character);
+      let activity = baseActivity(authored || SCHEDULES[scheduleKey], hour);
       let deviated = deviationActive(character, hour, date);
       if (!deviated && text(character.lastDeviationDay) !== date) {
         character.lastDeviationDay = date;
@@ -318,11 +319,18 @@
         }
       }
       if (deviated) activity = { activity: deviated.activity, phase: deviated.phase || "deviation" };
+      const siteKey = text(activity.site || activity.siteKey);
       const result = {
         activity: text(activity.activity) || "going about their business",
         phase: text(activity.phase) || "day",
-        hour, scheduleKey, deviation: !!deviated, deviationLabel: deviated ? text(deviated.label) : ""
+        hour, scheduleKey, deviation: !!deviated, deviationLabel: deviated ? text(deviated.label) : "",
+        siteKey
       };
+      if (siteKey) {
+        const mapModule = map();
+        const site = mapModule && typeof mapModule.siteFor === "function" ? mapModule.siteFor(siteKey) : null;
+        if (site && site.id) character.locationId = site.id;
+      }
       character.activity = result;
       return result;
     };

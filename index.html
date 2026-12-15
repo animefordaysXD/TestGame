@@ -216,6 +216,7 @@
   .duel-distance span { display: block; font: 600 1.3rem/1 Georgia, serif; }
   .duel-distance small { display: block; color: var(--dim); font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; }
   .duel-range-hint { margin: 0 0 8px; color: var(--dim); font-size: .74rem; text-align: center; }
+  .duel-target-info { margin: 0 0 10px; padding: 7px 9px; border: 1px solid var(--line-soft); border-radius: 3px; color: #d8c7a8; font-size: .74rem; background: rgba(0, 0, 0, .18); text-align: center; }
   .duel-range-track { display: flex; gap: 4px; justify-content: center; align-items: flex-end; margin: 2px 0 2px; }
   .duel-range-track .cell { flex: 0 0 auto; text-align: center; color: var(--dim); font: 600 .72rem/1 "Consolas", monospace; letter-spacing: -.06em; }
   .duel-range-track .cell .u { display: block; color: #4c4031; font-size: .9rem; letter-spacing: -.08em; }
@@ -275,6 +276,17 @@
   .travel-bar { height: 5px; background: #211a13; border-radius: 4px; overflow: hidden; margin: 8px 0; }
   .travel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6d4c22, #b08a4f); width: 0; }
   .travel-modal { width: min(1040px, 100%); }
+  .residence-modal { width: min(760px, 100%); }
+  .residence-house { color: #d8c7a8; }
+  .residence-house:disabled { cursor: default; }
+  .low-vital { color: #e0b45a !important; }
+  .critical-vital { color: #e06b5a !important; animation: vital-pulse 1.8s ease-in-out infinite; }
+  .vital-warning { margin: 4px 0 0; color: #e0b45a; font-size: .7rem; }
+  .vital-warning.critical { color: #e06b5a; }
+  .duel-fighter.enemy .duel-hp-text.low-vital,
+  .duel-fighter.enemy .duel-hp-text.critical-vital { color: inherit !important; }
+  @keyframes vital-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .critical-vital { animation: none; } }
   .travel-map-scroll { max-height: 46vh; overflow: auto; border: 1px solid var(--line-soft); border-radius: 4px; padding: 8px; background: rgba(0, 0, 0, .18); }
   .travel-map-scroll .ascii-map { font-size: 10px; }
   #travelRoadList button { font-size: .74rem; }
@@ -1148,6 +1160,7 @@
     <div class="hud-actions">
       <button id="sheetButton" title="Character sheet">Character</button>
       <button id="journalButton" title="Quests, journal and company">Journal</button>
+      <button id="residenceButton" title="Homes of saved NPCs">Residences</button>
       <button id="chronicleButton" title="Event chronicle">Chronicle</button>
       <button id="menuButton" class="primary" title="Save, load and tools">Menu</button>
     </div>
@@ -1164,6 +1177,8 @@
       <div class="char-identity">
         <div class="name-line" id="charName">—</div>
         <div class="build-line" id="charBuild"></div>
+        <p class="muted small" id="charClass"></p>
+        <div class="bar" id="classList"></div>
       </div>
 
       <div class="xp-line">
@@ -1284,6 +1299,10 @@
       <ol class="journal" id="journal"></ol>
       <p class="muted small" id="journalHint"></p>
       <p class="journal-stats" id="journalStats"></p>
+
+      <div class="section-rule"><span>Achievements</span></div>
+      <ul class="known-list" id="achievementList"></ul>
+      <p class="muted small" id="achievementHint"></p>
       </div>
       <div class="side-group">
       <div class="section-rule"><span>Roads from here</span></div>
@@ -1332,6 +1351,18 @@
   </div>
 </div>
 
+<div id="residenceOverlay" class="story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="residenceTitle">
+  <div class="story-modal residence-modal">
+    <div class="story-head">
+      <div><p class="eyebrow">Saved NPCs</p><h2 id="residenceTitle">The Residence Row</h2></div>
+      <button type="button" class="drawer-close" id="residenceClose">Close</button>
+    </div>
+    <p class="muted small" id="residenceHint"></p>
+    <div class="ascii-map-scroll"><div id="residenceMap" class="ascii-map"></div></div>
+    <p class="ascii-map-legend" id="residenceLegend"></p>
+  </div>
+</div>
+
 <div id="duelOverlay" class="duel-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duelTitle">
   <div class="duel-modal">
     <div class="duel-head">
@@ -1347,6 +1378,7 @@
     <div class="duel-retreats" id="duelRetreats"></div>
     <p class="duel-range-hint" id="duelRangeHint"></p>
     <div class="duel-body-targets" id="duelBodyTargets"></div>
+    <p class="duel-target-info" id="duelTargetInfo"></p>
     <div class="duel-arena">
       <div class="duel-fighter">
         <h3 id="duelPlayerName">You</h3>
@@ -1357,6 +1389,7 @@
         <p class="duel-blood-text" id="duelPlayerBloodText"></p>
         <div class="duel-statuses" id="duelPlayerStatuses"></div>
         <div class="duel-part-chips" id="duelPlayerParts"></div>
+        <p class="vital-warning" id="duelPlayerWarning"></p>
       </div>
       <div class="duel-vs">vs</div>
       <div class="duel-fighter enemy">
@@ -1790,6 +1823,7 @@
       </div>
       <p class="muted small" id="battleOrder"></p>
       <div id="battlePreview" class="battle-preview hidden"></div>
+      <p class="duel-target-info" id="battleTargetInfo"></p>
       <div class="bar" id="battleActions"></div>
       <ul class="quest-list" id="battleLog"></ul>
       <div class="bar"><button id="battleClose">Close</button></div>
@@ -1853,6 +1887,8 @@
 <script src="factions/factions.js"></script>
 <script src="crime/data.js"></script>
 <script src="crime/crime.js"></script>
+<script src="bounty/data.js"></script>
+<script src="bounty/bounty.js"></script>
 <script src="survival/data.js"></script>
 <script src="survival/survival.js"></script>
 <script src="items/data.js"></script>
@@ -1871,6 +1907,10 @@
 <script src="taming/taming.js"></script>
 <script src="progression/data.js"></script>
 <script src="progression/progression.js"></script>
+<script src="achievement/data.js"></script>
+<script src="achievement/achievement.js"></script>
+<script src="classes/data.js"></script>
+<script src="classes/classes.js"></script>
 <script src="tutorial/data.js"></script>
 <script src="tutorial/tutorial.js"></script>
 <script src="game/data.js"></script>
@@ -1895,6 +1935,8 @@
 <script src="ledger/ledger.js"></script>
 <script src="party/data.js"></script>
 <script src="party/party.js"></script>
+<script src="named/data.js"></script>
+<script src="named/named.js"></script>
 <script src="summons/data.js"></script>
 <script src="summons/summons.js"></script>
 <script src="battle/data.js"></script>
@@ -1910,6 +1952,8 @@
 <script src="npc/intelligence/api_runtime.js"></script>
 <script src="npc/npc.js"></script>
 <script src="npc/aiConversation.js"></script>
+<script src="residence/data.js"></script>
+<script src="residence/residence.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1929,6 +1973,7 @@
     e.register(createTownModule());
     e.register(createFactionsModule());
     e.register(createCrimeModule());
+    e.register(createBountyModule());
     e.register(createSurvivalModule());
     e.register(createItemsModule());
     e.register(createEventsModule());
@@ -1938,6 +1983,9 @@
     e.register(createBestiaryModule());
     e.register(createTamingModule());
     e.register(createProgressionModule());
+    e.register(createAchievementModule());
+    e.register(createClassesModule());
+    e.register(createResidenceModule());
     e.register(createTutorialModule());
     e.register(createGameModule());
     e.register(createActionsModule());
@@ -1950,6 +1998,7 @@
     e.register(createWorldModule());
     e.register(createLedgerModule());
     e.register(createPartyModule());
+    e.register(createNamedModule());
     e.register(createSummonsModule());
     e.register(createBattleModule());
     return e;
@@ -1958,6 +2007,7 @@
   const engine = buildEngine();
   const chars = engine.modules.get("characters");
   const npcModule = engine.modules.get("npc");
+  const residence = engine.modules.get("residence");
   const convoModule = engine.modules.get("aiConversation");
   const mainCharacter = engine.modules.get("mainCharacter");
   const equipment = engine.modules.get("equipment");
@@ -1967,6 +2017,7 @@
   const town = engine.modules.get("town");
   const factions = engine.modules.get("factions");
   const crime = engine.modules.get("crime");
+  const bounty = engine.modules.get("bounty");
   const ambush = engine.modules.get("ambush");
   const survival = engine.modules.get("survival");
   const items = engine.modules.get("items");
@@ -1977,6 +2028,8 @@
   const bestiary = engine.modules.get("bestiary");
   const taming = engine.modules.get("taming");
   const progression = engine.modules.get("progression");
+  const achievement = engine.modules.get("achievement");
+  const classes = engine.modules.get("classes");
   const gameModule = engine.modules.get("game");
   const actions = engine.modules.get("actions");
   const travelModule = engine.modules.get("travel");
@@ -2241,9 +2294,11 @@
     if (!c) return;
     $("charName").textContent = c.name;
     $("charPortrait").src = c.image || mainCharacter.defaultAvatar(c.name);
-    $("charBuild").textContent = c.creator
+    const namedModule = engine.modules.get("named");
+    const wanted = namedModule && typeof namedModule.playerBounty === "function" ? namedModule.playerBounty() : null;
+    $("charBuild").textContent = (c.creator
       ? `${c.creator.backgroundName || c.creator.background} · ${c.creator.originName || c.creator.origin} · ${c.creator.focusName || c.creator.focus}`
-      : "A wanderer of the Greyreach";
+      : "A wanderer of the Greyreach") + (wanted ? ` · Wanted: ${wanted.amount} gold bounty` : "");
     const grid = $("charStats");
     grid.innerHTML = "";
     const cells = [
@@ -2307,6 +2362,151 @@
       };
       grid.append(button);
     }
+  }
+
+  function renderAchievements() {
+    const list = $("achievementList");
+    if (!list || !achievement) return;
+    list.innerHTML = "";
+    const entries = achievement.list();
+    for (const entry of entries) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = entry.name;
+      const sub = document.createElement("small");
+      sub.textContent = `${entry.value}/${entry.target} · ${entry.category}${entry.complete ? " · unlocked" : ""}`;
+      info.append(name, sub);
+      li.append(info);
+      list.append(li);
+    }
+    const done = entries.filter((entry) => entry.complete).length;
+    $("achievementHint").textContent = `${done}/${entries.length} achievements unlocked.`;
+  }
+
+  function renderClasses() {
+    const line = $("charClass");
+    const bar = $("classList");
+    if (!line || !bar || !classes) return;
+    const active = classes.selected();
+    line.textContent = active ? `Class: ${active.name}` : "Class: none selected";
+    bar.innerHTML = "";
+    const unlocked = classes.list().filter((entry) => entry.unlocked);
+    if (!unlocked.length) {
+      const span = document.createElement("span");
+      span.className = "muted small";
+      span.textContent = "No class unlocked yet. Achievements unlock classes.";
+      bar.append(span);
+      return;
+    }
+    for (const entry of unlocked) {
+      const button = document.createElement("button");
+      button.textContent = entry.selected ? `${entry.name} (active)` : entry.name;
+      button.disabled = entry.selected;
+      button.title = entry.description || "Select this class.";
+      button.onclick = () => {
+        classes.select(entry.key);
+        engine.flush();
+        renderAll();
+      };
+      bar.append(button);
+    }
+  }
+
+  function renderResidence() {
+    const overlay = $("residenceOverlay");
+    if (!overlay || !residence || !window.ResidenceData) return;
+    const houses = residence.list();
+    const byIndex = new Map(houses.map((house) => [house.index, house]));
+    const settings = window.ResidenceData.settings || {};
+    const width = Math.max(20, Number(settings.width) || 44);
+    const height = Math.max(8, Number(settings.height) || 13);
+    const grid = Array.from({ length: height }, () => Array(width).fill("."));
+    for (let x = 0; x < width; x++) { grid[0][x] = "#"; grid[height - 1][x] = "#"; }
+    for (let y = 0; y < height; y++) { grid[y][0] = "#"; grid[y][width - 1] = "#"; }
+    for (const y of [3, 5, 7]) {
+      for (let x = 2; x < width - 2; x++) if (grid[y][x] === ".") grid[y][x] = "-";
+    }
+    const defs = Array.isArray(window.ResidenceData.houses) ? window.ResidenceData.houses : [];
+    for (const def of defs) {
+      const index = Number(def.index);
+      const x = clamp(Number(def.x) || 2, 1, width - 5);
+      const y = clamp(Number(def.y) || 2, 1, height - 2);
+      const token = byIndex.get(index)?.occupied ? `[${String(index).padStart(2, "0")}]` : "[--]";
+      for (let i = 0; i < token.length && x + i < width; i++) grid[y][x + i] = token[i];
+    }
+    $("residenceTitle").textContent = settings.title || "The Residence Row";
+    $("residenceHint").textContent = `${residence.count()}/${residence.capacity} homes occupied. ${residence.free()} free. ${residence.count() >= residence.capacity ? "Your journal is full. Forget someone?" : "Saving an NPC assigns the next free home."}`;
+    const map = $("residenceMap");
+    map.innerHTML = "";
+    map.style.gridTemplateColumns = `repeat(${width}, 1ch)`;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width;) {
+        const token = grid[y].slice(x, x + 4).join("");
+        const match = /^\[(\d{2}|--)\]$/.exec(token);
+        if (match) {
+          const index = match[1] === "--" ? 0 : Number(match[1]);
+          const house = index ? byIndex.get(index) : null;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "ascii-point residence-house";
+          if (!house || !house.occupied) button.classList.add("far");
+          button.textContent = `[${match[1]}]`;
+          button.disabled = !house || !house.occupied;
+          button.title = house && house.occupied
+            ? `${house.name}: ${house.npcName}. Enter and talk.`
+            : `House ${String(index || "??").padStart(2, "0")}: locked until an NPC is saved.`;
+          button.setAttribute("aria-label", button.title);
+          button.onclick = () => {
+            const entered = residence.enter(index);
+            if (!entered.ok) {
+              $("residenceHint").textContent = entered.reason === "missing_character"
+                ? "That saved NPC has no living character record."
+                : "That house is empty.";
+              return;
+            }
+            overlay.classList.add("hidden");
+            const card = npcModule && npcModule.get(entered.npcId);
+            const character = entered.character || {
+              id: entered.npcId,
+              name: (card && card.name) || entered.name,
+              occupation: (card && card.occupation && card.occupation.value) || "Saved NPC",
+              role: (card && card.role && card.role.value) || "Saved NPC",
+              level: (card && card.facts && card.facts.level) || 1,
+              relation: (card && card.facts && card.facts.relation) || { value: 0, type: "neutral" },
+              personality: card && card.personality && card.personality.archetype
+                ? { id: card.personality.archetype.value, name: card.personality.archetype.value } : null,
+              traits: card && card.personality && Array.isArray(card.personality.traits)
+                ? card.personality.traits.map((entry) => entry.value).filter(Boolean) : [],
+              behavior: card && card.personality && card.personality.behavior ? { ...card.personality.behavior } : {},
+              customTopics: card && card.voice && Array.isArray(card.voice.known_topics)
+                ? card.voice.known_topics.map((entry) => ({ key: entry.value, label: entry.value, text: "" })) : [],
+              allowAttack: false, allowTrade: true, ledgerEligible: false, ledgerRecorded: true, recruitEligible: false,
+              factions: []
+            };
+            openDialogue({
+              kind: "saved", id: entered.npcId, name: entered.name,
+              title: (card && card.role && card.role.value) || character.occupation || character.role || "Saved NPC",
+              role: character.role || "Saved NPC",
+              level: character.level || 1,
+              relation: character.relation || { value: 0, type: "neutral" },
+              personality: character.personality || null,
+              companion: false,
+              character
+            });
+          };
+          map.append(button);
+          x += 4;
+          continue;
+        }
+        const cell = document.createElement("span");
+        cell.setAttribute("aria-hidden", "true");
+        cell.textContent = grid[y][x] === " " ? "\u00a0" : grid[y][x];
+        map.append(cell);
+        x += 1;
+      }
+    }
+    $("residenceLegend").textContent = "[nn]=home · [--]=locked · -=lane";
   }
 
   function renderJournal() {
@@ -2503,13 +2703,42 @@
       const sub = document.createElement("small");
       const hp = npc && npc.stats ? `${npc.stats.hpCurrent}/${npc.stats.hpMax} HP` : "?";
       const attention = npc && npc.investigating ? ` · investigating ${npc.investigating.corpseName || "a corpse"}` : "";
-      sub.textContent = `${enemy.relationType} · level ${enemy.level} · ${hp}${attention}`;
+      const beast = npc && npc.nature === "beast";
+      const beastDetail = beast
+        ? `${npc.personality && npc.personality.name ? npc.personality.name : "Beast"}${Array.isArray(npc.traits) && npc.traits.length ? ` · ${npc.traits.join(", ")}` : ""} · age ${Number.isFinite(Number(npc.age)) ? npc.age : "?"} · `
+        : "";
+      sub.textContent = `${beastDetail}${enemy.relationType} · level ${enemy.level} · ${hp}${attention}`;
       info.append(title, sub);
       const fight = document.createElement("button");
       fight.textContent = "Fight";
       fight.disabled = isDead() || !!engine.state.modules.combat.active || !npc;
       fight.onclick = () => startCombat(npc);
       li.append(info, fight);
+      const tameable = npc && npc.nature === "beast" && npc.tameable === true;
+      const tamingHere = loc && bestiary && typeof bestiary.tamingAt === "function" && bestiary.tamingAt(loc.id).length > 0;
+      if (tameable && tamingHere) {
+        const hasClass = classes && typeof classes.has === "function" && classes.has("beast_tamer");
+        const calm = taming && typeof taming.canTame === "function" ? taming.canTame(npc.id, { noncombat: true }) : { ok: false };
+        const approach = document.createElement("button");
+        approach.textContent = "Approach";
+        approach.disabled = isDead() || !!engine.state.modules.combat.active || !hasClass || !calm.ok;
+        approach.title = !hasClass
+          ? "Beast Tamer class required for non-combat taming."
+          : calm.ok ? `Try to calm ${npc.name} without a fight (${calm.chance}%).` : (calm.reason === "cooldown" ? "This beast is wary after a failed attempt." : "This beast cannot be approached right now.");
+        approach.onclick = () => {
+          const result = taming.tame(npc.id, { method: "noncombat", noncombat: true, classAllowed: hasClass });
+          engine.flush();
+          if (result && result.success) {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${npc.name} is calmed without a fight and joins you.` });
+          } else if (result && result.ok) {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${npc.name} refuses the approach.` });
+          } else {
+            addChronicle({ when: engine.now.text, type: "game:hint", text: "You cannot approach that beast right now." });
+          }
+          renderAll();
+        };
+        li.append(approach);
+      }
       ul.append(li);
     }
   }
@@ -2532,6 +2761,23 @@
     const services = $("townServices");
     services.innerHTML = "";
     for (const service of venue.services) {
+      if (service.id === "sleep" && typeof town.sleepOptions === "function") {
+        const info = town.sleepOptions(venue.site);
+        if (info.ok) {
+          for (const option of info.hours) {
+            const capped = info.maxMinutes !== null && option.minutes < option.hours * 60;
+            const button = document.createElement("button");
+            button.textContent = `Sleep ${option.hours}h${capped ? ` (to ${info.maxUntilHour}:00)` : ""}`;
+            button.title = info.maxMinutes === null
+              ? service.description
+              : `Tavern sleep ends by ${info.maxUntilHour}:00. Maximum now: ${info.maxHours}h.`;
+            button.disabled = busy || (service.requiresRoom && !town.roomRented()) || option.minutes < 1;
+            button.onclick = () => townAction(() => town.service(venue.site, "sleep", 0, { hours: option.hours }));
+            services.append(button);
+          }
+          continue;
+        }
+      }
       const button = document.createElement("button");
       button.textContent = service.priceGold ? `${service.label} (${service.priceGold}g)` : service.label;
       button.title = service.description;
@@ -2556,6 +2802,7 @@
       if (quest.status === "available") { sub.textContent = quest.summary; tag.textContent = "Offer"; }
       else if (quest.status === "active") { sub.textContent = quest.progressText; tag.textContent = "Active"; }
       else if (quest.status === "ready") { sub.textContent = "Return to finish the job."; tag.textContent = "Ready"; tag.classList.add("ready"); }
+      else if (quest.status === "failed") { sub.textContent = "The opportunity has passed."; tag.textContent = "Failed"; }
       else { sub.textContent = "Completed."; tag.textContent = "Done"; tag.classList.add("done"); }
       info.append(name, sub);
       const button = document.createElement("button");
@@ -2630,6 +2877,7 @@
           relation: npc.relation || { value: 10, type: "neutral" },
           activity: npc.activity || null,
           companion: npc.companion === true,
+          named: npc.named === true,
           character: null
         });
       }
@@ -2654,21 +2902,35 @@
   }
 
   function keepNpc(person) {
-    if (!person || !person.character || isDead()) return;
-    const id = person.character.id;
+    if (!person || isDead()) return;
+    const id = person.character ? person.character.id : person.id;
+    const allowed = npcModule && typeof npcModule.canSave === "function"
+      ? npcModule.canSave(id) : { ok: true };
+    if (!allowed.ok) {
+      addChronicle({
+        when: engine.now.text, type: "game:hint",
+        text: allowed.message || "Your journal is full. Forget someone?"
+      });
+      renderAll();
+      return;
+    }
     let result = null;
-    if (ledger && typeof ledger.record === "function") result = ledger.record(id);
-    if (!result) {
-      engine.fire({ type: "character:save", data: { id } });
-      result = { ok: true };
+    if (person.kind === "town" && town && typeof town.keepNpc === "function") {
+      result = town.keepNpc(id);
+    } else if (person.character) {
+      if (ledger && typeof ledger.record === "function") result = ledger.record(id);
+      if (!result) {
+        engine.fire({ type: "character:save", data: { id } });
+        result = { ok: true };
+      }
     }
     engine.flush();
     if (result && result.ok === false) {
       addChronicle({
         when: engine.now.text, type: "game:hint",
-        text: `${person.name} could not be kept: ${result.reason || "the ledger refused the record"}.`
+        text: result.message || `${person.name} could not be kept: ${result.reason || "the journal refused the record"}.`
       });
-    } else {
+    } else if (result) {
       addChronicle({
         when: engine.now.text, type: "game:hint",
         text: `${person.name} is now a named character. Their card and memory are ready in the Cards panel.`
@@ -2697,6 +2959,7 @@
       const name = document.createElement("div"); name.className = "person-name"; name.textContent = person.name;
       const sub = document.createElement("div"); sub.className = "person-sub";
       const bits = [person.title];
+      if (person.named) bits.push("Named resident");
       if (person.personality && person.personality.name) bits.push(person.personality.name);
       if (person.activity && person.activity.activity) bits.push(person.activity.activity);
       const publicFactions = factions && typeof factions.publicView === "function" ? factions.publicView(person.id) : [];
@@ -2716,6 +2979,17 @@
       const inParty = !!(party && party.has && party.has(person.id));
       const eligibility = person.character && party && typeof party.eligibility === "function"
         ? party.eligibility(person.character.id) : null;
+      const partyOffer = person.character && party && typeof party.offerStatus === "function"
+        ? party.offerStatus(person.character.id) : null;
+      const townEligibility = person.kind === "town" && town && typeof town.companionEligibility === "function"
+        ? town.companionEligibility(person.id) : null;
+      const namedModule = engine.modules.get("named");
+      const namedStatus = person.kind === "town" && namedModule && typeof namedModule.recruitmentStatus === "function"
+        ? namedModule.recruitmentStatus(person.id) : null;
+      const waitText = (ticks) => {
+        const minutes = Math.max(1, Math.round(Number(ticks || 0) * Number(engine.now.tickMinutes || 10)));
+        return minutes >= 60 ? `${Math.round((minutes / 60) * 10) / 10} hour${minutes >= 120 ? "s" : ""}` : `${minutes} minute${minutes === 1 ? "" : "s"}`;
+      };
       const recruitReason = (entry) => {
         if (!entry) return "They cannot join right now.";
         if (entry.reason === "relation") return `They need relation ${entry.needed} (currently ${entry.relation}).`;
@@ -2725,7 +2999,14 @@
         if (entry.reason === "state") return "They are in no state to fight.";
         if (entry.reason === "beast") return "Tamed beasts are managed under Companions.";
         if (entry.reason === "already") return "They already march with you.";
-        return "They cannot join right now.";
+        if (entry.reason === "consider") return `They need time to think. Ask again in ${waitText(entry.waitTicks)}.`;
+        if (entry.reason === "cooldown") return `They need more time before answering again (${waitText(entry.waitTicks)}).`;
+        if (entry.reason === "refused") return `They declined for now. Ask again in ${waitText(entry.waitTicks)}.`;
+        if (entry.reason === "named_requirements" || entry.reason === "obligation") return entry.message || "They are not ready to leave their post.";
+        if (entry.reason === "hostile") return entry.message || "They will not follow an enemy.";
+        if (entry.reason === "dead") return entry.message || "They are dead.";
+        if (entry.reason === "payment" && entry.price) return `They expect ${entry.price} gold.`;
+        return entry.message || "They cannot join right now.";
       };
       if (person.kind === "town") {
         if (person.companion) {
@@ -2736,12 +3017,62 @@
           leave.title = "They stay in town; this removes their passive guard bonus.";
           leave.onclick = () => townAction(() => town.dismissCompanion(person.id));
           actions.append(leave);
-        } else if (!inParty && person.relation.value >= 50) {
+        } else if (namedStatus) {
+          const cooling = !!(namedStatus && namedStatus.offer && namedStatus.offer.waitTicks > 0);
+          const ask = document.createElement("button");
+          ask.textContent = namedStatus.joined ? "In party" : cooling ? "Ask again later" : "Ask to join";
+          ask.disabled = busy || namedStatus.joined || !namedStatus.recruitable;
+          ask.title = namedStatus.joined
+            ? "They already march with you."
+            : !namedStatus.recruitable
+              ? (namedStatus.message || "They cannot leave their post.")
+              : namedStatus.ok
+                ? "They have their own conditions and may still need time to decide."
+                : (namedStatus.message || "They are not ready to leave their post.");
+          ask.onclick = () => {
+            const result = namedModule.requestJoin(person.id);
+            engine.flush();
+            if (result && result.ok) {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: `${person.name} agrees to join your party.` });
+            } else {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: recruitReason(result) });
+            }
+            renderAll();
+          };
+          actions.append(ask);
+
+          const attack = document.createElement("button");
+          attack.textContent = "Attack";
+          attack.className = "danger";
+          attack.disabled = busy;
+          attack.title = "Attack this named resident. The world will remember it.";
+          attack.onclick = () => {
+            const target = namedModule.ensureLive(person.id);
+            engine.flush();
+            if (target) startCombat(target);
+            else addChronicle({ when: engine.now.text, type: "game:hint", text: `${person.name} cannot be reached right now.` });
+            renderAll();
+          };
+          actions.append(attack);
+        } else if (!inParty && townEligibility && (townEligibility.eligible || (townEligibility.offer && townEligibility.offer.stage !== "none"))) {
+          const offer = townEligibility.offer;
+          const waiting = !!(offer && offer.waitTicks > 0);
           const ally = document.createElement("button");
-          ally.textContent = "Make town ally";
-          ally.title = "They stay in town and add a passive guard bonus (+1 armor, max +2). They do not join tactical battles.";
-          ally.disabled = busy;
-          ally.onclick = () => townAction(() => town.recruitCompanion(person.id));
+          ally.textContent = waiting ? "Ask again later" : "Ask to stay";
+          ally.title = waiting
+            ? `They need time to think. Ask again in ${waitText(offer.waitTicks)}. They stay in town and add a passive guard bonus.`
+            : "They stay in town and add a passive guard bonus (+1 armor, max +2). They do not join tactical battles. They will need time to consider.";
+          ally.disabled = busy || waiting || !townEligibility.eligible;
+          ally.onclick = () => {
+            const result = town.recruitCompanion(person.id);
+            engine.flush();
+            if (result && result.ok) {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: `${person.name} agrees to stay with you.` });
+            } else {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: recruitReason(result) });
+            }
+            renderAll();
+          };
           actions.append(ally);
         }
       }
@@ -2755,12 +3086,18 @@
         leave.onclick = () => { if (party) party.dismiss(person.id); engine.flush(); renderAll(); };
         actions.append(leave);
       } else if (eligibility) {
+        const cooling = !!(partyOffer && partyOffer.stage !== "none" && partyOffer.waitTicks > 0);
+        const needsTrust = !!(partyOffer && partyOffer.stage !== "none" && partyOffer.waitTicks <= 0 && partyOffer.relation < partyOffer.needed);
         const join = document.createElement("button");
-        join.textContent = "Join party";
-        join.disabled = busy || !eligibility.eligible;
-        join.title = eligibility.eligible
-          ? "They will fight beside you in tactical battles. Their row decides distance and reach."
-          : recruitReason(eligibility);
+        join.textContent = cooling ? "Ask again later" : "Join party";
+        join.disabled = busy || !eligibility.eligible || cooling || needsTrust;
+        join.title = !eligibility.eligible
+          ? recruitReason(eligibility)
+          : cooling ? `They need time to think. Ask again in ${waitText(partyOffer.waitTicks)}.`
+            : needsTrust ? `They need relation ${partyOffer.needed} (currently ${partyOffer.relation}) before they will decide.`
+              : partyOffer && partyOffer.stage === "considering"
+                ? "They are considering your offer. Their answer is not guaranteed."
+                : "They will need time to think before they agree to march with you.";
         join.onclick = () => {
           const attempt = party && party.recruit(person.character.id);
           engine.flush();
@@ -2800,7 +3137,7 @@
       li.append(info, actions);
       ul.append(li);
     }
-    $("peopleHint").textContent = "Converse, trade or fight. Join party recruits a tactical fighter; Make town ally grants a passive guard bonus and they stay behind.";
+    $("peopleHint").textContent = "Named residents stay in the world, not your journal. They may have individual recruitment conditions, routines and consequences. Keep is reserved for ordinary saved NPCs; named residents use Ask to join or remain at their post.";
   }
 
   function renderCompanions() {
@@ -2867,7 +3204,7 @@
       const isActive = activeBeast && activeBeast.id === beast.id;
       name.textContent = `${beast.name}${isActive ? " (active)" : ""}`;
       const sub = document.createElement("small");
-      sub.textContent = `${beast.role} · tamed · ${isActive ? "active: guard armor +1" : "stabled: no combat bonus"} · bond ${beast.bond} · loyalty ${beast.loyalty} · hunger ${beast.hunger}${beast.tricks.length ? ` · ${beast.tricks.join(", ")}` : ""}`;
+      sub.textContent = `${beast.role} ? tamed${beast.traits && beast.traits.length ? ` ? ${beast.traits.join(", ")}` : ""} ? ${isActive ? "active: guard armor +1" : "stabled: no combat bonus"} ? bond ${beast.bond} ? loyalty ${beast.loyalty} ? hunger ${beast.hunger}${beast.tricks.length ? ` ? ${beast.tricks.join(", ")}` : ""}`;
       info.append(name, sub);
       const actions = document.createElement("div");
       actions.className = "people-actions";
@@ -2880,8 +3217,9 @@
       if (nextTrick) {
         const train = document.createElement("button");
         train.textContent = `Train ${nextTrick}`;
-        train.disabled = busy || beast.bond < 30;
-        train.title = beast.bond < 30 ? "Bond 30+ is needed to train." : `Teach ${nextTrick}.`;
+        const trainBond = Number.isFinite(Number(beast.trainBond)) ? Number(beast.trainBond) : 30;
+        train.disabled = busy || beast.bond < trainBond;
+        train.title = beast.bond < trainBond ? `Bond ${trainBond}+ is needed to train.` : `Teach ${nextTrick}.`;
         train.onclick = () => townAction(() => taming.train(beast.id, nextTrick));
         actions.append(train);
       }
@@ -2931,7 +3269,9 @@
       const sub = document.createElement("small");
       const stateLabel = remains.state === "dead" ? "Dead" : remains.state === "captured" ? "Captured" : "Incapacitated";
       const missing = remains.body && remains.body.missing ? remains.body.missing.length : 0;
-      sub.textContent = `${stateLabel} | level ${remains.level || 1}${missing ? ` | ${missing} missing part${missing === 1 ? "" : "s"}` : ""}`;
+      const bountyText = remains.bounty && !remains.bounty.claimed ? ` | bounty ${remains.bounty.amount}g` : "";
+      const restrainedText = remains.restrained ? " | restrained" : "";
+      sub.textContent = `${stateLabel} | level ${remains.level || 1}${missing ? ` | ${missing} missing part${missing === 1 ? "" : "s"}` : ""}${bountyText}${restrainedText}`;
       info.append(name, sub);
       const actions = document.createElement("div");
       actions.className = "people-actions";
@@ -2961,6 +3301,52 @@
         renderAll();
       };
       actions.append(inspect);
+      if (remains.state === "captured") {
+        if (!remains.restrained) {
+          const rope = items && typeof items.count === "function" ? items.count("rope") : 0;
+          const restrain = document.createElement("button");
+          restrain.textContent = "Restrain";
+          restrain.disabled = busy || rope <= 0;
+          restrain.title = rope > 0 ? "Bind the prisoner with rope. The rope is not consumed." : "You need rope to restrain a prisoner.";
+          restrain.onclick = () => {
+            const result = chars.restrain(remains.id);
+            engine.flush();
+            if (!result.ok) addChronicle({ when: engine.now.text, type: "game:hint", text: result.reason === "rope" ? "You need rope to restrain this prisoner." : "That prisoner cannot be restrained." });
+            renderAll();
+          };
+          actions.append(restrain);
+        } else {
+          const jailSite = crime && typeof crime.jailSite === "function" ? crime.jailSite() : "";
+          const site = map && typeof map.siteForLocation === "function" ? map.siteForLocation(loc.id) : null;
+          const atJail = !!jailSite && !!site && site.key === jailSite;
+          const deliver = document.createElement("button");
+          deliver.textContent = "Deliver prisoner";
+          deliver.disabled = busy || !atJail;
+          deliver.title = atJail
+            ? `Hand over ${remains.name}. The jail fee is ${bounty ? bounty.jailFee : 0} gold and is deducted from any bounty.`
+            : "Take the restrained prisoner to the town jail to hand them over.";
+          deliver.onclick = () => {
+            const gross = remains.bounty && !remains.bounty.claimed ? Number(remains.bounty.amount) || 0 : 0;
+            const fee = bounty && Number.isFinite(Number(bounty.jailFee)) ? Number(bounty.jailFee) : 0;
+            const net = Math.max(0, gross - fee);
+            if (!confirm(`Hand over ${remains.name}? Bounty ${gross} gold, jail fee ${fee}, net ${net}.`)) return;
+            const result = bounty && typeof bounty.deliver === "function" ? bounty.deliver(remains.id) : { ok: false, reason: "missing" };
+            engine.flush();
+            if (result.ok) {
+              addChronicle({ when: engine.now.text, type: "game:hint", text: `${result.name} is handed over. Bounty ${result.gross} gold, fee ${result.fee}, net ${result.net}.` });
+            } else {
+              const reason = result.reason === "unrestrained" ? "They must be restrained first."
+                : result.reason === "away" ? "Deliver prisoners at the town jail."
+                  : result.reason === "delivered" ? "They have already been delivered."
+                    : result.reason === "claimed" ? "That bounty has already been claimed."
+                      : "The handover failed.";
+              addChronicle({ when: engine.now.text, type: "game:hint", text: reason });
+            }
+            renderAll();
+          };
+          actions.append(deliver);
+        }
+      }
       if (remains.state !== "dead") {
         const finish = document.createElement("button");
         finish.textContent = "Finish off";
@@ -3033,6 +3419,12 @@
       const eligibility = party && typeof party.eligibility === "function" ? party.eligibility(person.character.id) : null;
       profile.recruitEligible = !!(eligibility && eligibility.eligible);
       profile.recruitReason = eligibility ? eligibility.reason : "";
+    } else if (person.kind === "town") {
+      // Authored named residents live in the named world record, never in the journal/ledger.
+      profile.ledgerEligible = false;
+      profile.ledgerRecorded = false;
+      profile.recruitEligible = false;
+      profile.recruitReason = "";
     }
     dialogue.start(profile);
     engine.flush();
@@ -3049,7 +3441,7 @@
     $("dialogueNpcName").textContent = view.npc.name;
     const factionText = (view.factions || []).map((faction) => faction.label).join(", ");
     const activityText = view.activity && view.activity.activity ? ` · ${view.activity.activity}` : "";
-    $("dialogueMeta").textContent = `${view.voiceLabel} voice · ${view.relation.label}${factionText ? ` · ${factionText}` : ""}${activityText} · level ${view.npc.level}`;
+    $("dialogueMeta").textContent = `${view.npc.named ? "Named resident · " : ""}${view.voiceLabel} voice · ${view.relation.label}${factionText ? ` · ${factionText}` : ""}${activityText} · level ${view.npc.level}`;
     $("dialogueLine").textContent = view.line;
     const budget = $("dialogueBudget");
     const left = Number.isFinite(Number(view.socialLeft)) ? Number(view.socialLeft) : 0;
@@ -3108,24 +3500,31 @@
         }
         if (result && result.action === "attack") {
           const npc = result.npc;
+          const namedModule = engine.modules.get("named");
+          const namedId = npc.townId || npc.id;
+          const liveNamed = namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(namedId)
+            ? namedModule.ensureLive(namedId) : null;
           dialogue.end();
           engine.flush();
-          const target = engine.state.modules.characters.temp[npc.id] || engine.state.modules.characters.named[npc.id];
+          const target = engine.state.modules.characters.temp[npc.id] || engine.state.modules.characters.named[npc.id] || liveNamed;
           if (target) startCombat(target, { initiative: result.provoked ? "enemy" : "", provoked: result.provoked === true });
           else renderAll();
           return;
         }
         if (result && result.action === "ledger") {
-          const record = ledger && ledger.record(result.npc.id);
+          const isTown = !!(result.npc.townId && town && typeof town.keepNpc === "function");
+          const record = isTown ? town.keepNpc(result.npc.townId) : (ledger && ledger.record(result.npc.id));
           engine.flush();
           if (record && record.ok) {
-            addChronicle({ when: engine.now.text, type: "game:hint", text: `${result.npc.name} is written into your ledger.` });
+            addChronicle({ when: engine.now.text, type: "game:hint", text: `${result.npc.name} is written into your ledger and journal.` });
             result.npc.ledgerRecorded = true;
+            result.npc.ledgerEligible = false;
             dialogue.start(result.npc);
             engine.flush();
             renderAll();
           } else {
-            addChronicle({ when: engine.now.text, type: "game:hint", text: "They cannot be recorded in the ledger." });
+            const message = record && record.message ? record.message : "They cannot be recorded in the ledger.";
+            addChronicle({ when: engine.now.text, type: "game:hint", text: message });
             renderAll();
           }
           return;
@@ -3140,11 +3539,15 @@
             engine.flush();
             renderAll();
           } else {
+            const waitMinutes = attempt && attempt.waitTicks ? Math.max(1, Math.round(Number(attempt.waitTicks) * Number(engine.now.tickMinutes || 10))) : 0;
             const reason = attempt && attempt.reason === "payment"
               ? `They want ${attempt.price} gold before they leave.`
-              : attempt && attempt.reason === "relation" ? "They do not trust you enough yet."
+              : attempt && attempt.reason === "relation" ? `They need a closer bond before they will decide (relation ${attempt.needed}).`
                 : attempt && attempt.reason === "restricted" ? (attempt.message || "They cannot leave their post.")
-                  : "They decline to join.";
+                  : attempt && attempt.reason === "consider" ? `They need time to think. Ask again in about ${waitMinutes} minutes.`
+                    : attempt && attempt.reason === "cooldown" ? `They need more time before answering again (about ${waitMinutes} minutes).`
+                      : attempt && attempt.reason === "refused" ? `They decline for now. Ask again after about ${waitMinutes} minutes.`
+                        : "They decline to join.";
             addChronicle({ when: engine.now.text, type: "game:hint", text: reason });
             dialogue.start(result.npc);
             engine.flush();
@@ -3692,10 +4095,14 @@
         const button = document.createElement("button");
         button.className = (part.key === range.targetPart ? "on" : "") + (part.lost ? " lost" : "");
         button.innerHTML = `${part.label}<span class="hp">${part.hp}/${part.hpMax}${part.permanent ? " ? permanent" : ""}</span>`;
-        button.title = "Target the " + part.label.toLowerCase();
+        button.title = "Target the " + part.label.toLowerCase() + ` — hit chance ${Math.round((part.hitChance || 0) * 100)}%`;
         button.onclick = () => { combat.setTarget(part.key); engine.flush(); renderAll(); };
         targets.append(button);
       }
+      const targetPart = (range.enemyBody && range.enemyBody.parts || []).find((part) => part.key === range.targetPart);
+      $("duelTargetInfo").textContent = targetPart
+        ? `You are targeting ${s.enemy.name} (${targetPart.label.toLowerCase()}). Hit chance: ${Math.round((targetPart.hitChance || 0) * 100)}%. Distance ${range.distance}, your reach ${range.playerRange}.${range.canReach ? "" : " You must close the distance first."}`
+        : `You are targeting ${s.enemy.name}. Distance ${range.distance}, your reach ${range.playerRange}.`;
       setBar("duelPlayerBlood", range.playerBody ? range.playerBody.blood : 100, 100);
       setBar("duelEnemyBlood", range.enemyBody ? range.enemyBody.blood : 100, 100);
       if (range.playerBody) {
@@ -3721,6 +4128,19 @@
     $("duelPlayerMeta").textContent = `STR ${s.player.str} | DEX ${s.player.dex} | Armor ${s.player.armor} | Base dodge ${s.player.baseDodge || 0}%`;
     $("duelPlayerHp").textContent = `${s.player.hp}/${s.player.hpMax} HP`;
     $("duelPlayerBar").style.width = `${Math.max(0, Math.min(100, Math.round((s.player.hp / s.player.hpMax) * 100)))}%`;
+    const playerPct = s.player.hpMax ? s.player.hp / s.player.hpMax : 1;
+    const blood = range && range.playerBody ? Number(range.playerBody.blood) : 100;
+    $("duelPlayerHp").classList.toggle("low-vital", playerPct <= 0.4 && playerPct > 0.2);
+    $("duelPlayerHp").classList.toggle("critical-vital", playerPct <= 0.2);
+    $("duelPlayerBloodText").classList.toggle("low-vital", blood <= 30 && blood > 15);
+    $("duelPlayerBloodText").classList.toggle("critical-vital", blood <= 15);
+    const warnings = [];
+    if (playerPct <= 0.2) warnings.push(`CRITICAL: ${Math.round(playerPct * 100)}% HP`);
+    else if (playerPct <= 0.4) warnings.push(`Low HP: ${Math.round(playerPct * 100)}%`);
+    if (blood <= 15) warnings.push("CRITICAL: heavy bleeding");
+    else if (blood <= 30) warnings.push("Low blood");
+    $("duelPlayerWarning").textContent = warnings.join(" · ");
+    $("duelPlayerWarning").classList.toggle("critical", playerPct <= 0.2 || blood <= 15);
     $("duelEnemyName").textContent = s.enemy.name;
     $("duelEnemyMeta").textContent = `STR ${s.enemy.str} | DEX ${s.enemy.dex} | Armor ${s.enemy.armor} | Base dodge ${s.enemy.baseDodge || 0}%`;
     $("duelEnemyHp").textContent = `${s.enemy.hp}/${s.enemy.hpMax} HP`;
@@ -3824,7 +4244,7 @@
           const button = document.createElement("button");
           button.textContent = `Calm (${calm.chance}%)`;
           button.className = "calm";
-          button.title = `${s.enemy.name} is below ${calm.threshold}% HP. ${calm.hasBait ? "Bait ready (+bonus)." : "No bait."}`;
+          button.title = `${s.enemy.name} is below ${calm.threshold}% HP.${calm.traits && calm.traits.length ? ` Traits: ${calm.traits.join(", ")}.` : ""} ${calm.hasBait ? "Bait ready (+bonus)." : "No bait."}`;
           button.disabled = !yourTurn;
           button.onclick = () => {
             const result = taming.tame(s.enemy.id);
@@ -4453,6 +4873,7 @@
       : info && info.order && info.order.length
         ? "Order: " + info.order.map((entry) => entry.id === "main" ? "You" : (info.allies.concat(info.enemies).find((f) => f.id === entry.id) || {}).name || entry.id).join(" → ")
         : "";
+    $("battleTargetInfo").textContent = "";
     const actions = $("battleActions");
     actions.innerHTML = "";
     if (previewMode) {
@@ -4499,6 +4920,18 @@
         option.value = part; option.textContent = part;
         partSelect.append(option);
       }
+      const updateTargetInfo = () => {
+        const target = targets.find((fighter) => fighter.id === select.value);
+        const reach = ((info && info.reach) || []).find((entry) => entry.enemyId === select.value && entry.allyId === "main");
+        const chance = battle && typeof battle.hitChance === "function"
+          ? battle.hitChance("main", select.value, partSelect.value) : null;
+        $("battleTargetInfo").textContent = target
+          ? `You are targeting ${target.name} (${partSelect.value}). Hit chance: ${chance === null ? "?" : Math.round(chance * 100)}%. ${reach ? `Distance ${reach.distance}, your reach ${reach.range}.` : ""}${reach && !reach.canReach ? " You cannot reach that target from this row." : ""}`
+          : "No target available.";
+      };
+      select.onchange = updateTargetInfo;
+      partSelect.onchange = updateTargetInfo;
+      updateTargetInfo();
       const attack = document.createElement("button");
       attack.textContent = "Attack";
       attack.disabled = !targets.length;
@@ -4852,7 +5285,10 @@
     if (blocking && openDrawerName) closeDrawerSilent();
     renderHud();
     renderCharacter();
+    renderClasses();
     renderJournal();
+    renderAchievements();
+    renderResidence();
     renderScene();
     renderAsciiMap();
     renderTown();
@@ -4888,6 +5324,7 @@
       !$("eventOverlay").classList.contains("hidden") ||
       !$("incidentOverlay").classList.contains("hidden") ||
       !$("travelOverlay").classList.contains("hidden") ||
+      !$("residenceOverlay").classList.contains("hidden") ||
       !$("battleOverlay").classList.contains("hidden") ||
       !$("gameOverOverlay").classList.contains("hidden") ||
       !$("jailOverlay").classList.contains("hidden");
@@ -5049,6 +5486,13 @@
 
   $("sheetButton").onclick = () => toggleDrawer("sheet");
   $("journalButton").onclick = () => toggleDrawer("journal");
+  $("residenceButton").onclick = () => {
+    setDrawer("");
+    $("menuOverlay").classList.add("hidden");
+    $("residenceOverlay").classList.remove("hidden");
+    renderAll();
+  };
+  $("residenceClose").onclick = () => { $("residenceOverlay").classList.add("hidden"); renderAll(); };
   $("chronicleButton").onclick = () => toggleDrawer("chronicle");
   $("menuButton").onclick = toggleMenu;
   $("menuClose").onclick = () => { $("menuOverlay").classList.add("hidden"); renderAll(); };
@@ -5143,7 +5587,7 @@
 
   // ---------- death / jail ----------
   function hideStoryOverlays() {
-    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay", "travelOverlay", "battleOverlay", "menuOverlay"]) {
+    for (const id of ["gameOverOverlay", "jailOverlay", "incidentOverlay", "duelOverlay", "eventOverlay", "dialogueOverlay", "tradeOverlay", "aiOverlay", "cardsOverlay", "convoOverlay", "travelOverlay", "battleOverlay", "menuOverlay", "residenceOverlay"]) {
       const el = $(id);
       if (el) el.classList.add("hidden");
     }
@@ -5183,6 +5627,20 @@
 
   // ---------- engine events ----------
   engine.on("event", addChronicle);
+  engine.on("event:characters:remains", (event) => {
+    const data = event && event.data ? event.data : {};
+    const state = engine.state.modules.characters || { temp: {}, named: {} };
+    const character = (state.temp || {})[data.id] || (state.named || {})[data.id];
+    if (!character) return;
+    const hostile = character.nature === "beast"
+      || (character.relation && Number(character.relation.value) <= -31)
+      || ["mob", "encounter", "attraction", "corpse_event"].includes(character.source);
+    if (!hostile) return;
+    addChronicle({
+      when: engine.now.text, type: "game:hint",
+      text: `Leaving ${character.name}'s corpse unattended may attract unwanted attention.`
+    });
+  });
   for (const name of ["travel:completed", "combat:ended", "town:slept", "quest:completed", "mainCharacter:leveled"]) {
     engine.on(`event:${name}`, () => autosave(name));
   }
@@ -5190,7 +5648,7 @@
     renderHud(); renderCharacter(); renderScene(); renderSurvival();
     if (engine.now.tick > 0 && engine.now.tick % 30 === 0) autosave("tick");
   });
-  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:waited", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:order", "battle:yield", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:dismissed", "party:formation", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "dialogue:socialUsed", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
+  for (const name of ["mainCharacter:saved", "creator:created", "location:visited", "actions:loaded", "action:resolved", "travel:completed", "travel:started", "travel:progress", "travel:event", "travel:stage", "travel:resolved", "travel:resumed", "travel:cancelled", "combat:started", "combat:damage", "combat:defended", "combat:dodged", "combat:prepared", "combat:waited", "combat:unavailable", "combat:move", "combat:event", "combat:target", "combat:partLost", "combat:statusDamage", "combat:stunned", "combat:ended", "character:spawned", "character:tempCleared", "equipment:added", "equipment:equipped", "equipment:unequipped", "equipment:removed", "game:progress", "town:message", "town:dialogue", "town:topic", "town:dialogueClosed", "town:roomRented", "town:slept", "town:trouble", "town:camp", "town:healed", "town:factionChanged", "town:npcRelation", "town:companionJoined", "town:companionLeft", "town:companionConsidered", "town:npcKept", "quest:accepted", "quest:progress", "quest:ready", "quest:completed", "mainCharacter:goldChanged", "mainCharacter:goldInsufficient", "mainCharacter:healed", "mainCharacter:skillChanged", "mainCharacter:reputationChanged", "mainCharacter:xp", "mainCharacter:leveled", "mainCharacter:statPointSpent", "mainCharacter:manaChanged", "mainCharacter:partLost", "mainCharacter:woundsHealed", "mainCharacter:defeated", "mainCharacter:death", "mainCharacter:revived", "player:captured", "crime:committed", "crime:witnessed", "crime:reported", "crime:known", "crime:jailed", "crime:released", "crime:served", "crime:labor", "loot:generated", "factions:changed", "factions:locationChanged", "factions:hostile", "factions:revealed", "characters:factionsChanged", "characters:memory", "characters:cleaned", "world:corpseEncounter", "world:incident", "world:incidentResolved", "battle:started", "battle:turn", "battle:move", "battle:unavailable", "battle:order", "battle:yield", "battle:ended", "ledger:recorded", "ledger:recognized", "party:recruited", "party:recruitRefused", "party:recruitConsidered", "party:dismissed", "party:formation", "named:threatened", "named:hostile", "named:bountyPlaced", "named:bountyCleared", "named:death", "named:favor", "named:promiseBroken", "named:questOffered", "named:questCompleted", "named:recruited", "named:recruitmentRefused", "named:worldEvent", "named:knowledgeShared", "town:questRegistered", "quest:failed", "summons:created", "summons:dismissed", "summons:expired", "attraction:spawned", "attraction:investigating", "attraction:confront", "attraction:ignored", "attraction:quiet", "ambush:resolved", "ambush:opening", "characters:partLost", "characters:remains", "characters:looted", "characters:harvested", "characters:finished", "characters:rescued", "characters:restrained", "characters:delivered", "bounty:claimed", "bounty:delivered", "items:changed", "combat:heal", "combat:itemUsed", "dialogue:started", "dialogue:topic", "dialogue:ended", "dialogue:talked", "dialogue:relation", "dialogue:socialUsed", "trade:opened", "trade:bought", "trade:sold", "trade:closed", "trade:failed", "survival:changed", "survival:empty", "populace:spawned", "taming:tamed", "taming:failed", "taming:fed", "taming:trained", "taming:activeChanged", "taming:stabled", "taming:released", "achievement:progress", "achievement:unlocked", "class:unlocked", "class:selected", "residence:assigned", "residence:released", "residence:entered", "event:started", "event:resolved", "event:closed", "event:blocked"]) {
     engine.on(`event:${name}`, renderAll);
   }
   for (const name of ["npc:cardSaved", "npc:cardRemoved"]) {
@@ -5201,8 +5659,9 @@
   }
   engine.on("event:character:saved", (event) => {
     const snapshot = event && event.data && event.data.character;
-    if (!snapshot || !npcModule || !cardFactory) return;
+    if (!snapshot || snapshot.journalExempt === true || !npcModule || !cardFactory) return;
     const live = (engine.state.modules.characters.named || {})[snapshot.id] || snapshot;
+    if (live && live.journalExempt === true) return;
     const location = live.locationId ? (engine.state.modules.locations.locations || {})[live.locationId] : null;
     const publicFactions = factions && typeof factions.publicView === "function"
       ? factions.publicView(snapshot.id) : null;
@@ -6217,9 +6676,12 @@
       out.push(entry);
     };
     const state = engine.state.modules.characters || { named: {}, temp: {} };
+    const namedModule = engine.modules.get("named");
     for (const [bucket, list] of [["named", state.named || {}], ["temp", state.temp || {}]]) {
       for (const character of Object.values(list)) {
         if (!character || !character.id) continue;
+        if (character.journalExempt === true) continue;
+        if (namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(character.id)) continue;
         if (character.state && character.state !== "alive") continue;
         add({
           id: character.id,
@@ -6233,6 +6695,7 @@
     }
     const townNpcs = (window.TownData && Array.isArray(TownData.npcs)) ? TownData.npcs : [];
     for (const npc of townNpcs) {
+      if (namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(npc.id)) continue;
       add({
         id: npc.id,
         name: npc.name,
@@ -6739,6 +7202,9 @@
 
   function ensureCardForPerson(person) {
     if (!person || !npcModule || !cardFactory) return null;
+    const namedModule = engine.modules.get("named");
+    if (person.kind === "town" || (namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(person.id))) return null;
+    if (person.character && person.character.journalExempt === true) return null;
     const existing = npcModule.get(person.id);
     if (existing) return existing;
     fillCardCandidates();

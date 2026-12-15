@@ -1,4 +1,4 @@
-/* Town module v1.0 — venues, gold services, room rental, simple dialogue and quests.
+/* Town module v1.3 — venues, gold services, room rental, simple dialogue and quests.
    It owns the `town` slice and reads only its own content plus the map/location ids it is
    told about. It never edits another module's slice: gold, healing and training go through
    the mainCharacter module's public methods, and NPCs spawn through character:spawn.
@@ -24,7 +24,16 @@
 
   const SETTINGS = D.settings && typeof D.settings === "object" ? D.settings : {};
   const ROOM_PRICE = Math.max(0, int(SETTINGS.roomPriceGold, 10));
-  const SLEEP_MINUTES = Math.max(60, int(SETTINGS.sleepMinutes, 1440));
+  const SLEEP_MINUTES = Math.max(60, int(SETTINGS.sleepMinutes, 480));
+  const SLEEP = SETTINGS.sleep && typeof SETTINGS.sleep === "object" ? SETTINGS.sleep : {};
+  const SLEEP_RECOVERY = SLEEP.recovery && typeof SLEEP.recovery === "object" ? SLEEP.recovery : {};
+  const SLEEP_HUNGER = Math.max(0, int(SLEEP.hungerPerEightHours, 10));
+  const SLEEP_THIRST = Math.max(0, int(SLEEP.thirstPerEightHours, 10));
+  const ACCOMMODATIONS = SLEEP.accommodations && typeof SLEEP.accommodations === "object" ? SLEEP.accommodations : {};
+  const CASINO = SETTINGS.casino && typeof SETTINGS.casino === "object" ? SETTINGS.casino : {};
+  const CASINO_BET = Math.max(1, int(CASINO.betGold, 10));
+  const CASINO_CHANCE = clamp(int(CASINO.winChancePercent, 35), 0, 100);
+  const CASINO_PAYOUT = Math.max(1, int(CASINO.payoutMultiplier, 3));
   const TROUBLE = SETTINGS.trouble && typeof SETTINGS.trouble === "object" ? SETTINGS.trouble : {};
   const TROUBLE_SOURCE = text(TROUBLE.source) || "backstreets";
   const TROUBLE_MIN = Math.max(1, int(TROUBLE.minCount, 1));
@@ -60,10 +69,23 @@
       title: text(npc.title),
       voice: text(npc.voice),
       site: text(npc.site),
+      background: text(npc.background),
+      age: Number.isFinite(Number(npc.age)) ? clamp(int(npc.age, 0), 0, 1000) : null,
+      gender: text(npc.gender),
+      race: text(npc.race) || "human",
+      level: clamp(int(npc.level, 1), 1, 100),
+      archetype: text(npc.archetype) || "peasant",
+      occupation: text(npc.occupation) || text(npc.title),
+      personality: npc.personality && typeof npc.personality === "object"
+        ? { id: text(npc.personality.id), name: text(npc.personality.name) }
+        : null,
+      traits: Array.isArray(npc.traits) ? npc.traits.map(text).filter(Boolean).slice(0, 8) : [],
+      behavior: npc.behavior && typeof npc.behavior === "object" ? { ...npc.behavior } : {},
       greeting: text(npc.greeting),
       schedule: Array.isArray(npc.schedule) ? npc.schedule.map((entry) => ({
         from: Math.max(0, int(entry.from, 0)),
         to: Math.min(24, int(entry.to, 24)),
+        site: text(entry.site),
         activity: text(entry.activity),
         phase: text(entry.phase)
       })).filter((entry) => entry.activity) : [],
@@ -76,30 +98,33 @@
     }));
   const NPC_BY_ID = new Map(NPCS.map((npc) => [npc.id, npc]));
 
+  const mapQuest = (quest) => ({
+    id: text(quest && quest.id),
+    site: text(quest && quest.site),
+    giver: text(quest && quest.giver),
+    name: text(quest && quest.name) || text(quest && quest.id),
+    summary: text(quest && quest.summary),
+    objectives: Array.isArray(quest && quest.objectives) ? quest.objectives.map((objective, index) => ({
+      key: text(objective.key) || `objective_${index + 1}`,
+      type: QUEST_TYPES.has(objective.type) ? objective.type : "visit",
+      source: text(objective.source),
+      site: text(objective.site),
+      npc: text(objective.npc),
+      topic: text(objective.topic),
+      item: text(objective.item),
+      race: text(objective.race),
+      count: Math.max(1, int(objective.count, 1)),
+      label: text(objective.label) || text(objective.key)
+    })) : [],
+    rewards: quest && quest.rewards && typeof quest.rewards === "object" ? quest.rewards : {},
+    readyText: text(quest && quest.readyText),
+    expiresTicks: Math.max(0, int(quest && quest.expiresTicks, 0)),
+    namedSource: text(quest && quest.namedSource),
+    namedTemplateId: text(quest && quest.namedTemplateId)
+  });
   const QUESTS = D.quests
-    .filter((quest) => quest && text(quest.id) && text(quest.site))
-    .map((quest) => ({
-      id: text(quest.id),
-      site: text(quest.site),
-      giver: text(quest.giver),
-      name: text(quest.name) || text(quest.id),
-      summary: text(quest.summary),
-      objectives: Array.isArray(quest.objectives) ? quest.objectives.map((objective, index) => ({
-        key: text(objective.key) || `objective_${index + 1}`,
-        type: QUEST_TYPES.has(objective.type) ? objective.type : "visit",
-        source: text(objective.source),
-        site: text(objective.site),
-        npc: text(objective.npc),
-        topic: text(objective.topic),
-        item: text(objective.item),
-        race: text(objective.race),
-        count: Math.max(1, int(objective.count, 1)),
-        label: text(objective.label) || text(objective.key)
-      })) : [],
-      rewards: quest.rewards && typeof quest.rewards === "object" ? quest.rewards : {},
-      readyText: text(quest.readyText)
-    }))
-    .filter((quest) => quest.objectives.length);
+    .map(mapQuest)
+    .filter((quest) => quest.id && quest.site && quest.objectives.length);
   const QUEST_BY_ID = new Map(QUESTS.map((quest) => [quest.id, quest]));
 
   // Living-world content: factions, NPC activities and companion hooks. These are data-driven
@@ -130,14 +155,17 @@
   };
   const ACTIVITY_BY_TITLE = [
     { match: /guildmaster/i, work: "training recruits in the yard" },
-    { match: /innkeeper/i, work: "behind the bar" },
+    { match: /tavern owner|proprietor|innkeeper/i, work: "behind the bar" },
+    { match: /tavern maid|maid|servant/i, work: "serving the tables" },
+    { match: /mayor|alderman/i, work: "hearing petitions in the square" },
     { match: /blacksmith|smith/i, work: "at the forge" },
     { match: /merchant|trader/i, work: "minding the stall" },
     { match: /fixer/i, work: "working the lanes" },
     { match: /caravan/i, work: "watching the road" }
   ];
   const RELATION_START = 10;
-  const COMPANION_MIN_RELATION = 50;
+  const COMPANION_MIN_RELATION = 60;
+  const COMPANION_CONSIDER_TICKS = 144;
 
   function createTownModule() {
     let engine = null, bound = false;
@@ -150,16 +178,31 @@
     const mapModule = () => engine.modules.get("map");
     const locationState = () => engine.state.modules.locations || {};
 
+    // Dynamic quests are registered by other systems (named NPCs today) but still use the
+    // town quest lifecycle. Definitions persist in the town slice so save/load restores them.
+    const dynamicQuests = new Map();
+    const allQuests = () => QUESTS.concat([...dynamicQuests.values()]);
+    const questById = (id) => dynamicQuests.get(text(id)) || QUEST_BY_ID.get(text(id));
+    const giverAvailable = (quest) => {
+      if (!quest || !quest.giver) return true;
+      const named = engine.modules.get("named");
+      if (named && typeof named.isNamed === "function" && named.isNamed(quest.giver)
+        && typeof named.isAvailable === "function" && !named.isAvailable(quest.giver)) return false;
+      return true;
+    };
+
     const defaults = () => ({
       roomRented: false,
       rentedAtTick: null,
       rentedAt: "",
       quests: {},
+      customQuests: {},
       spawns: {},
       talked: {},
       npcRelations: {},
       factions: {},
       companions: {},
+      companionOffers: {},
       lastDialogue: null,
       lastMessage: null,
       lastSleepAtTick: null,
@@ -170,11 +213,22 @@
     const normalize = () => {
       const s = engine.slice("town", defaults());
       if (!s.quests || typeof s.quests !== "object" || Array.isArray(s.quests)) s.quests = {};
+      if (!s.customQuests || typeof s.customQuests !== "object" || Array.isArray(s.customQuests)) s.customQuests = {};
+      for (const [id, raw] of Object.entries(s.customQuests)) {
+        if (dynamicQuests.has(id)) continue;
+        const definition = mapQuest(raw && typeof raw === "object" ? { ...raw, id } : null);
+        if (definition.id && definition.site && definition.objectives.length) dynamicQuests.set(definition.id, definition);
+      }
       if (!s.spawns || typeof s.spawns !== "object" || Array.isArray(s.spawns)) s.spawns = {};
       if (!s.talked || typeof s.talked !== "object" || Array.isArray(s.talked)) s.talked = {};
       if (!s.npcRelations || typeof s.npcRelations !== "object" || Array.isArray(s.npcRelations)) s.npcRelations = {};
       if (!s.factions || typeof s.factions !== "object" || Array.isArray(s.factions)) s.factions = {};
       if (!s.companions || typeof s.companions !== "object" || Array.isArray(s.companions)) s.companions = {};
+      if (!s.companionOffers || typeof s.companionOffers !== "object" || Array.isArray(s.companionOffers)) s.companionOffers = {};
+      for (const [key, offer] of Object.entries(s.companionOffers)) {
+        if (!offer || typeof offer !== "object") { delete s.companionOffers[key]; continue; }
+        if (!Number.isFinite(Number(offer.lastTick))) offer.lastTick = null;
+      }
       for (const npc of NPCS) {
         if (!Number.isFinite(Number(s.npcRelations[npc.id]))) s.npcRelations[npc.id] = RELATION_START;
       }
@@ -197,11 +251,12 @@
       if (!s.lastDialogue || typeof s.lastDialogue !== "object") s.lastDialogue = null;
       if (!s.lastMessage || typeof s.lastMessage !== "object") s.lastMessage = null;
       for (const id of Object.keys(s.quests)) {
-        if (!QUEST_BY_ID.has(id)) { delete s.quests[id]; continue; }
+        if (!questById(id)) { delete s.quests[id]; continue; }
         const q = s.quests[id];
         if (!q || typeof q !== "object") { delete s.quests[id]; continue; }
-        q.status = ["active", "ready", "done"].includes(q.status) ? q.status : "active";
+        q.status = ["active", "ready", "done", "failed"].includes(q.status) ? q.status : "active";
         if (!q.progress || typeof q.progress !== "object" || Array.isArray(q.progress)) q.progress = {};
+        if (!Number.isFinite(Number(q.expiresAtTick))) q.expiresAtTick = null;
       }
       return s;
     };
@@ -298,6 +353,13 @@
       const delta = int(amount, 0);
       if (!delta) return before;
       s.npcRelations[npc.id] = clamp(before + delta, -100, 100);
+      // Once a town NPC has been kept as a live named character, both records describe
+      // the same person. Keep the character relation aligned with the town relation.
+      const chars = characters();
+      const live = (chars.named || {})[npc.id] || (chars.temp || {})[npc.id];
+      if (live && live.relation && typeof live.relation === "object") {
+        live.relation.value = s.npcRelations[npc.id];
+      }
       s.updatedAtTick = engine.now.tick;
       engine.fire({
         type: "town:npcRelation",
@@ -311,11 +373,25 @@
       const npc = NPC_BY_ID.get(text(npcId));
       if (!npc) return null;
       const hour = engine.now.hour;
+      const named = engine.modules.get("named");
+      const override = named && typeof named.scheduleOverride === "function" ? named.scheduleOverride(npc.id) : null;
+      if (override) {
+        return {
+          npcId: npc.id,
+          activity: override.activity || "dealing with urgent business",
+          phase: "disruption",
+          hour,
+          siteKey: override.siteKey || npc.site,
+          disrupted: true,
+          disruptionReason: override.reason || "",
+          untilTick: override.untilTick || null
+        };
+      }
       const custom = Array.isArray(npc.schedule) ? npc.schedule.find((entry) => {
         const from = int(entry.from, 0), to = int(entry.to, 24);
         return from <= to ? (hour >= from && hour < to) : (hour >= from || hour < to);
       }) : null;
-      if (custom) return { npcId: npc.id, activity: text(custom.activity), phase: text(custom.phase) || "day", hour };
+      if (custom) return { npcId: npc.id, activity: text(custom.activity), phase: text(custom.phase) || "day", hour, siteKey: text(custom.site) || npc.site };
       let activity = "going about their business";
       let phase = "day";
       if (hour < 6 || hour >= 22) { activity = "resting off duty"; phase = "night"; }
@@ -324,28 +400,85 @@
         const match = ACTIVITY_BY_TITLE.find((entry) => entry.match.test(npc.title));
         activity = match ? match.work : "going about their business";
       } else { activity = "at the hearth"; phase = "evening"; }
-      return { npcId: npc.id, activity, phase, hour };
+      return { npcId: npc.id, activity, phase, hour, siteKey: npc.site };
     };
+
+    // A named resident is present where their current schedule entry places them. If the
+    // named module is loaded, dead or removed residents are not shown or talkable.
+    const npcPresentAt = (npc, siteKey) => {
+      if (!npc) return false;
+      const named = engine.modules.get("named");
+      if (named && typeof named.isAvailable === "function" && named.isNamed && named.isNamed(npc.id) && !named.isAvailable(npc.id)) return false;
+      const activity = npcActivity(npc.id);
+      const where = activity && activity.siteKey ? activity.siteKey : npc.site;
+      return where === text(siteKey);
+    };
+
+    const npcPresentHere = (npc) => npcPresentAt(npc, currentSiteKey());
 
     const companionList = () => Object.values(normalize().companions);
     const companionBonus = () => Math.min(2, companionList().length);
 
+    const companionOffer = (npcId) => {
+      const s = normalize();
+      const id = text(npcId);
+      const offer = s.companionOffers[id] || null;
+      if (!offer) return { stage: "none", waitTicks: 0, ready: false };
+      const elapsed = engine.now.tick - int(offer.lastTick, 0);
+      const waitTicks = offer.lastTick === null ? 0 : Math.max(0, COMPANION_CONSIDER_TICKS - elapsed);
+      return { stage: "considering", waitTicks, ready: waitTicks <= 0 };
+    };
+
+    const companionEligibility = (npcId) => {
+      const npc = NPC_BY_ID.get(text(npcId));
+      if (!npc) return { eligible: false, reason: "npc" };
+      const named = engine.modules.get("named");
+      if (named && typeof named.isNamed === "function" && named.isNamed(npc.id)) {
+        return { eligible: false, reason: "named", message: "Named residents use their individual recruitment conditions." };
+      }
+      const s = normalize();
+      if (s.companions[npc.id]) return { eligible: false, reason: "already" };
+      if (currentSiteKey() !== npc.site) return { eligible: false, reason: "away" };
+      const relation = npcRelationValue(npc.id);
+      if (relation < COMPANION_MIN_RELATION) return { eligible: false, reason: "relation", needed: COMPANION_MIN_RELATION, relation };
+      return { eligible: true, needed: COMPANION_MIN_RELATION, relation, offer: companionOffer(npc.id) };
+    };
+
     const recruitCompanion = (npcId, depth = 0) => {
       const npc = NPC_BY_ID.get(text(npcId));
       if (!npc) return { ok: false, reason: "npc" };
+      const named = engine.modules.get("named");
+      if (named && typeof named.isNamed === "function" && named.isNamed(npc.id)) {
+        return { ok: false, reason: "named", message: "Named residents use their individual recruitment conditions." };
+      }
       if (currentSiteKey() !== npc.site) return { ok: false, reason: "away" };
       const s = normalize();
       if (s.companions[npc.id]) return { ok: false, reason: "already" };
       const relation = npcRelationValue(npc.id);
       if (relation < COMPANION_MIN_RELATION) return { ok: false, reason: "relation", needed: COMPANION_MIN_RELATION, relation };
+      const offer = s.companionOffers[npc.id] || null;
+      if (!offer) {
+        s.companionOffers[npc.id] = { stage: "considering", lastTick: engine.now.tick };
+        s.updatedAtTick = engine.now.tick;
+        engine.fire({
+          type: "town:companionConsidered",
+          text: `${npc.name} asks for time to think about staying with you.`,
+          data: { id: npc.id, name: npc.name, waitTicks: COMPANION_CONSIDER_TICKS }
+        }, depth);
+        return { ok: false, reason: "consider", waitTicks: COMPANION_CONSIDER_TICKS };
+      }
+      const elapsed = engine.now.tick - int(offer.lastTick, 0);
+      const waitTicks = offer.lastTick === null ? 0 : Math.max(0, COMPANION_CONSIDER_TICKS - elapsed);
+      if (waitTicks > 0) return { ok: false, reason: "cooldown", waitTicks };
       s.companions[npc.id] = {
         id: npc.id, name: npc.name, role: npc.title, level: 1, morale: 70,
         joinedAtTick: engine.now.tick, joinedAt: engine.now.text
       };
+      delete s.companionOffers[npc.id];
       s.updatedAtTick = engine.now.tick;
       engine.fire({
         type: "town:companionJoined",
-        text: `${npc.name} agrees to travel with you.`,
+        text: `${npc.name} agrees to stay with you.`,
         data: { id: npc.id, name: npc.name, role: npc.title }
       }, depth);
       return { ok: true, companion: { ...s.companions[npc.id] } };
@@ -362,6 +495,34 @@
       return { ok: true };
     };
 
+    const sleepOptions = (siteKey) => {
+      const venue = venueFor(siteKey);
+      if (!venue || !venue.services.includes("sleep")) return { ok: false, reason: "unknown" };
+      const serviceDef = SERVICES.sleep || {};
+      const key = text(serviceDef.accommodation) || "tavern";
+      const accommodation = ACCOMMODATIONS[key] || {};
+      const nowMinute = engine.now.hour * 60 + engine.now.minute;
+      let maxMinutes = null;
+      if (Number.isFinite(Number(accommodation.maxUntilHour))) {
+        let target = (Number(accommodation.maxUntilHour) % 24) * 60;
+        if (nowMinute >= target) target += 1440;
+        maxMinutes = Math.max(0, target - nowMinute);
+      }
+      const choices = Array.isArray(serviceDef.hours) && serviceDef.hours.length
+        ? serviceDef.hours.map((value) => Math.max(1, int(value, 1)))
+        : [1, 4, 6, 8];
+      return {
+        ok: true, accommodation: key, label: text(accommodation.label) || "Rest",
+        maxUntilHour: Number.isFinite(Number(accommodation.maxUntilHour)) ? Number(accommodation.maxUntilHour) : null,
+        maxMinutes, maxHours: maxMinutes === null ? null : Math.round((maxMinutes / 60) * 10) / 10,
+        hours: choices.map((hours) => ({
+          hours,
+          minutes: maxMinutes === null ? hours * 60 : Math.min(hours * 60, maxMinutes),
+          available: maxMinutes === null || maxMinutes >= 1
+        }))
+      };
+    };
+
     const publicService = (id) => {
       const service = SERVICES[id];
       if (!service) return null;
@@ -371,7 +532,9 @@
         label: text(service.label) || id,
         description: text(service.description),
         priceGold: price,
-        requiresRoom: service.requiresRoom === true
+        requiresRoom: service.requiresRoom === true,
+        accommodation: text(service.accommodation),
+        hours: Array.isArray(service.hours) ? service.hours.map((value) => Math.max(1, int(value, 1))) : []
       };
     };
 
@@ -379,6 +542,7 @@
       const venue = venueFor(siteKey);
       if (!venue) return null;
       const s = normalize();
+      const namedModule = engine.modules.get("named");
       return {
         key: venue.key,
         site: venue.site,
@@ -389,14 +553,21 @@
           .map(publicService)
           .filter(Boolean)
           .map((service) => ({ ...service, available: service.id !== "sleep" || s.roomRented })),
-        npcs: venue.npcs.map((id) => NPC_BY_ID.get(id)).filter(Boolean).map((npc) => ({
-          id: npc.id, name: npc.name, title: npc.title,
-          talked: s.talked[npc.id] === true,
-          relation: { value: npcRelationValue(npc.id), label: relationLabel(npcRelationValue(npc.id)) },
-          activity: npcActivity(npc.id),
-          companion: !!s.companions[npc.id]
-        })),
-        quests: venue.quests.map((id) => QUEST_BY_ID.get(id)).filter(Boolean).map((quest) => questView(quest, s))
+        npcs: NPCS.filter((npc) => npcPresentAt(npc, venue.site)).map((npc) => {
+          const activity = npcActivity(npc.id);
+          const named = !!(namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(npc.id));
+          return {
+            id: npc.id, name: npc.name, title: npc.title,
+            talked: s.talked[npc.id] === true,
+            relation: { value: npcRelationValue(npc.id), label: relationLabel(npcRelationValue(npc.id)) },
+            activity,
+            companion: !!s.companions[npc.id],
+            kept: !!((characters().named || {})[npc.id]),
+            named,
+            homeSite: npc.site
+          };
+        }),
+        quests: questsFor(venue.site)
       };
     };
 
@@ -424,7 +595,11 @@
         status,
         objectives,
         progressText: objectives.map((objective) => `${objective.label} (${objective.value}/${objective.count})`).join(" · "),
-        rewards: { ...quest.rewards }
+        rewards: { ...quest.rewards },
+        expiresAtTick: state && Number.isFinite(Number(state.expiresAtTick)) ? Number(state.expiresAtTick) : null,
+        expiresTicks: quest.expiresTicks || 0,
+        namedSource: quest.namedSource || "",
+        namedTemplateId: quest.namedTemplateId || ""
       };
     };
 
@@ -432,12 +607,24 @@
       const venue = venueFor(siteKey);
       if (!venue) return [];
       const s = normalize();
-      return venue.quests.map((id) => QUEST_BY_ID.get(id)).filter(Boolean).map((quest) => questView(quest, s));
+      const ids = new Set(venue.quests || []);
+      for (const quest of dynamicQuests.values()) {
+        if (quest.site === venue.site) ids.add(quest.id);
+      }
+      return [...ids]
+        .map((id) => questById(id))
+        .filter((quest) => quest && giverAvailable(quest))
+        .map((quest) => questView(quest, s))
+        .filter((view) => {
+          if (!view.namedSource || view.status !== "available") return true;
+          const giver = NPC_BY_ID.get(view.giver);
+          return giver ? npcPresentAt(giver, venue.site) : true;
+        });
     };
 
     const activeQuests = () => {
       const s = normalize();
-      return QUESTS
+      return allQuests()
         .filter((quest) => s.quests[quest.id] && ["active", "ready"].includes(s.quests[quest.id].status))
         .map((quest) => questView(quest, s));
     };
@@ -458,7 +645,7 @@
       const changed = [];
       for (const [id, state] of Object.entries(s.quests)) {
         if (state.status !== "active") continue;
-        const quest = QUEST_BY_ID.get(id);
+        const quest = questById(id);
         if (!quest) continue;
         let touched = false;
         for (const objective of quest.objectives) {
@@ -506,7 +693,7 @@
       const changed = [];
       for (const [id, state] of Object.entries(s.quests)) {
         if (state.status !== "active") continue;
-        const quest = QUEST_BY_ID.get(id);
+        const quest = questById(id);
         if (!quest || !quest.objectives.some((objective) => objective.type === "item")) continue;
         const view = questView(quest, s);
         if (!view.objectives.every((objective) => objective.done)) continue;
@@ -527,6 +714,7 @@
     const rememberSpawn = (data) => {
       const id = text(data && data.id);
       if (!id) return;
+      if (data.journalExempt === true || text(data.source) === "named") return;
       const s = normalize();
       s.spawns[id] = {
         id,
@@ -559,7 +747,7 @@
     const talk = (npcId, depth = 0) => {
       const npc = NPC_BY_ID.get(text(npcId));
       if (!npc) return null;
-      if (currentSiteKey() !== npc.site) return null;
+      if (!npcPresentHere(npc)) return null;
       const s = normalize();
       s.talked[npc.id] = true;
       s.lastDialogue = dialogueFor(npc);
@@ -575,7 +763,7 @@
 
     const topic = (npcId, topicKey, depth = 0) => {
       const npc = NPC_BY_ID.get(text(npcId));
-      if (!npc) return null;
+      if (!npc || !npcPresentHere(npc)) return null;
       const chosen = npc.topics.find((entry) => entry.key === text(topicKey));
       if (!chosen) return null;
       const s = normalize();
@@ -598,23 +786,77 @@
       return true;
     };
 
+    const registerQuest = (rawQuest, depth = 0) => {
+      const definition = mapQuest(rawQuest && typeof rawQuest === "object" ? rawQuest : null);
+      if (!definition.id || !definition.site || !definition.objectives.length) {
+        return { ok: false, reason: "invalid" };
+      }
+      const existing = questById(definition.id);
+      if (existing) return { ok: true, existing: true, quest: questView(existing) };
+      dynamicQuests.set(definition.id, definition);
+      const s = normalize();
+      s.customQuests[definition.id] = JSON.parse(JSON.stringify(definition));
+      s.updatedAtTick = engine.now.tick;
+      engine.fire({
+        type: "town:questRegistered",
+        text: "",
+        data: { questId: definition.id, name: definition.name, site: definition.site, giver: definition.giver }
+      }, depth);
+      return { ok: true, existing: false, quest: questView(definition, s) };
+    };
+
+    const failQuest = (questId, reason = "", depth = 0) => {
+      const quest = questById(text(questId));
+      if (!quest) return null;
+      const s = normalize();
+      const state = s.quests[quest.id];
+      if (!state || state.status === "done" || state.status === "failed") return questView(quest, s);
+      state.status = "failed";
+      state.failedAtTick = engine.now.tick;
+      state.failedAt = engine.now.text;
+      state.failureReason = text(reason);
+      s.updatedAtTick = engine.now.tick;
+      const view = questView(quest, s);
+      engine.fire({
+        type: "quest:failed",
+        text: `${quest.name} has failed${reason ? `: ${reason}` : "."}`,
+        data: { questId: quest.id, name: quest.name, site: quest.site, giver: quest.giver, reason: text(reason) }
+      }, depth);
+      return view;
+    };
+
+    const checkExpiredQuests = (depth = 0) => {
+      const s = normalize();
+      let failed = 0;
+      for (const [id, state] of Object.entries(s.quests)) {
+        if (!state || !["active", "ready"].includes(state.status)) continue;
+        if (!Number.isFinite(Number(state.expiresAtTick))) continue;
+        if (engine.now.tick < Number(state.expiresAtTick)) continue;
+        failQuest(id, "the opportunity passed", depth + 1);
+        failed += 1;
+      }
+      return failed;
+    };
+
     const acceptQuest = (questId, depth = 0) => {
-      const quest = QUEST_BY_ID.get(text(questId));
+      const quest = questById(text(questId));
       if (!quest) return null;
       if (currentSiteKey() !== quest.site) return null;
+      if (!giverAvailable(quest)) return null;
       const s = normalize();
       const existing = s.quests[quest.id];
-      if (existing && existing.status !== "available") return questView(quest, s);
+      if (existing && existing.status !== "available" && existing.status !== "failed") return questView(quest, s);
       s.quests[quest.id] = {
         status: "active", progress: {},
-        acceptedAtTick: engine.now.tick, acceptedAt: engine.now.text
+        acceptedAtTick: engine.now.tick, acceptedAt: engine.now.text,
+        expiresAtTick: quest.expiresTicks > 0 ? engine.now.tick + quest.expiresTicks : null
       };
       s.updatedAtTick = engine.now.tick;
       const view = questView(quest, s);
       engine.fire({
         type: "quest:accepted",
         text: `Quest accepted: ${quest.name}.`,
-        data: { questId: quest.id, name: quest.name, site: quest.site, summary: quest.summary, objectives: view.objectives }
+        data: { questId: quest.id, name: quest.name, site: quest.site, giver: quest.giver, summary: quest.summary, objectives: view.objectives, expiresAtTick: s.quests[quest.id].expiresAtTick }
       }, depth);
       evaluateItemQuests(depth + 1);
       return view;
@@ -643,9 +885,10 @@
     };
 
     const turnInQuest = (questId, depth = 0) => {
-      const quest = QUEST_BY_ID.get(text(questId));
+      const quest = questById(text(questId));
       if (!quest) return null;
       if (currentSiteKey() !== quest.site) return null;
+      if (!giverAvailable(quest)) return null;
       const s = normalize();
       const state = s.quests[quest.id];
       if (!state) return null;
@@ -672,7 +915,7 @@
       engine.fire({
         type: "quest:completed",
         text: quest.readyText || `Quest complete: ${quest.name}.`,
-        data: { questId: quest.id, name: quest.name, site: quest.site, rewards: { ...quest.rewards }, text: quest.readyText }
+        data: { questId: quest.id, name: quest.name, site: quest.site, giver: quest.giver, rewards: { ...quest.rewards }, text: quest.readyText }
       }, depth);
       return view;
     };
@@ -706,7 +949,7 @@
       return { count, source };
     };
 
-    const service = (siteKey, serviceId, depth = 0) => {
+    const service = (siteKey, serviceId, depth = 0, options = {}) => {
       const venue = venueFor(siteKey);
       const id = text(serviceId);
       if (!venue || !venue.services.includes(id)) return { ok: false, reason: "unknown" };
@@ -714,6 +957,29 @@
       const s = normalize();
       s.lastMessage = null;
       const character = main();
+
+      if (id === "gamble") {
+        if (!character || !character.spendGold(CASINO_BET, `a wager at ${venue.name}`, depth)) {
+          emitMessage(`You need ${CASINO_BET} gold to gamble.`, depth, "warn");
+          return { ok: false, reason: "gold", price: CASINO_BET };
+        }
+        const roll = Math.round(engine.rng.next() * 1000) / 10;
+        const win = roll < CASINO_CHANCE;
+        if (win) {
+          const payout = CASINO_BET * CASINO_PAYOUT;
+          if (character && typeof character.addGold === "function") character.addGold(payout, `a win at ${venue.name}`, depth + 1);
+          engine.fire({
+            type: "casino:won",
+            text: `The wheel stops in your favour. You win ${payout} gold.`,
+            data: { amount: payout, bet: CASINO_BET, profit: payout - CASINO_BET, site: venue.site, chance: CASINO_CHANCE, roll }
+          }, depth + 1);
+          s.updatedAtTick = engine.now.tick;
+          return { ok: true, win: true, bet: CASINO_BET, payout, roll };
+        }
+        emitMessage(`The wheel takes your ${CASINO_BET} gold.`, depth);
+        s.updatedAtTick = engine.now.tick;
+        return { ok: true, win: false, bet: CASINO_BET, payout: 0, roll };
+      }
 
       if (id === "rent_room") {
         if (s.roomRented) {
@@ -742,13 +1008,43 @@
           emitMessage("Rent a room before you sleep.", depth, "warn");
           return { ok: false, reason: "no_room" };
         }
+        const serviceDef = SERVICES.sleep || {};
+        const accommodationKey = text(serviceDef.accommodation) || "tavern";
+        const accommodation = ACCOMMODATIONS[accommodationKey] || {};
+        const nowMinute = engine.now.hour * 60 + engine.now.minute;
+        let maxMinutes = null;
+        if (Number.isFinite(Number(accommodation.maxUntilHour))) {
+          let target = (Number(accommodation.maxUntilHour) % 24) * 60;
+          if (nowMinute >= target) target += 1440;
+          maxMinutes = Math.max(0, target - nowMinute);
+        }
+        const requestedHours = clamp(int(options.hours, 8), 1, 24);
+        const requestedMinutes = requestedHours * 60;
+        const minutes = maxMinutes === null ? requestedMinutes : Math.min(requestedMinutes, maxMinutes);
+        if (minutes < 1) {
+          emitMessage("It is too close to 8:00 AM to sleep here.", depth, "warn");
+          return { ok: false, reason: "too_late", maxMinutes: 0 };
+        }
+        const hours = Math.round((minutes / 60) * 100) / 100;
         const before = engine.now.text;
-        if (character) character.restoreHp(`a night at ${venue.name}`, depth);
+        const hungerLoss = Math.round(SLEEP_HUNGER * (hours / 8) * 10) / 10;
+        const thirstLoss = Math.round(SLEEP_THIRST * (hours / 8) * 10) / 10;
+        engine.fire({
+          type: "town:sleepBegan",
+          text: "You settle in to rest.",
+          data: {
+            site: venue.site, accommodation: accommodationKey,
+            minutes, hours, requestedHours, maxMinutes,
+            hungerLoss, thirstLoss
+          }
+        }, depth);
+        if (character && typeof character.sleepRecover === "function") {
+          character.sleepRecover(hours, SLEEP_RECOVERY, depth + 1);
+        } else if (character && typeof character.restoreHp === "function") {
+          character.restoreHp(`sleep at ${venue.name}`, depth + 1);
+        }
         const tick = Math.max(1, int(engine.now.tickMinutes, 10));
-        const ticks = Math.max(1, Math.ceil(SLEEP_MINUTES / tick));
-        // Tell survival to pause decay/damage while the character is asleep. A night's
-        // sleep should never kill a character through thirst or hunger.
-        engine.fire({ type: "town:sleepBegan", text: "You settle in for the night.", data: { site: venue.site, minutes: ticks * tick } }, depth);
+        const ticks = Math.max(1, Math.ceil(minutes / tick));
         engine.step(ticks);
         s.roomRented = false;
         s.lastSleepAtTick = engine.now.tick;
@@ -756,13 +1052,14 @@
         s.updatedAtTick = engine.now.tick;
         engine.fire({
           type: "town:slept",
-          text: `You wake after a full night's rest — ${engine.now.text}.`,
+          text: `You wake after ${hours} hour${hours === 1 ? "" : "s"} of rest - ${engine.now.text}.`,
           data: {
             site: venue.site, before, after: engine.now.text,
-            minutes: ticks * tick, ticks
+            minutes, hours, requestedHours, maxMinutes, accommodation: accommodationKey,
+            hungerLoss, thirstLoss, ticks
           }
         }, depth);
-        return { ok: true, before, after: engine.now.text };
+        return { ok: true, before, after: engine.now.text, minutes, hours, maxMinutes };
       }
 
       if (id === "heal_wounds") {
@@ -848,11 +1145,119 @@
       return { ok: false, reason: "unknown" };
     };
 
+    // Authored town NPCs are local profiles, not live characters. Keeping one creates the
+    // normal Named NPC record with the same id, so cards, memory, ledger, schedules and
+    // residences all use the existing character pipeline instead of a second NPC database.
+    const npcMembership = (npcId) => {
+      const factionModule = engine.modules.get("factions");
+      if (factionModule && typeof factionModule.membershipFor === "function") {
+        return factionModule.membershipFor(npcId);
+      }
+      return { public: [], hidden: [] };
+    };
+
+    const keepNpc = (npcId, depth = 0) => {
+      const npc = NPC_BY_ID.get(text(npcId));
+      if (!npc) return { ok: false, reason: "npc" };
+      const namedModule = engine.modules.get("named");
+      if (namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(npc.id)) {
+        return {
+          ok: false,
+          reason: "named",
+          message: "Named residents stay in their own world record, not your journal."
+        };
+      }
+      const charsMod = engine.modules.get("characters");
+      if (!charsMod || typeof charsMod.ensureNamed !== "function") {
+        return { ok: false, reason: "characters" };
+      }
+      const npcModule = engine.modules.get("npc");
+      if (npcModule && typeof npcModule.canSave === "function") {
+        const allowed = npcModule.canSave(npc.id);
+        if (!allowed.ok) return { ok: false, reason: allowed.reason, message: allowed.message };
+      }
+      const map = mapModule();
+      const site = map && typeof map.siteFor === "function" ? map.siteFor(npc.site) : null;
+      const locationId = currentSiteKey() === npc.site
+        ? currentLocationId()
+        : (site && site.id ? site.id : "");
+      const venue = venueFor(npc.site);
+      const profile = mod.npcProfile(npc.id);
+      const membership = npcMembership(npc.id);
+      const factionModule = engine.modules.get("factions");
+      const publicFactions = factionModule && typeof factionModule.publicView === "function"
+        ? factionModule.publicView(npc.id)
+        : (membership.public || []).map((key) => ({ key, label: key }));
+      const player = main();
+      const playerName = player && player.character ? player.character.name || "" : "";
+      const ensured = charsMod.ensureNamed(depth + 1, {
+        id: npc.id,
+        name: npc.name,
+        role: npc.title,
+        occupation: npc.occupation || npc.title,
+        archetype: npc.archetype,
+        level: npc.level,
+        age: npc.age === null ? undefined : npc.age,
+        gender: npc.gender || undefined,
+        race: npc.race,
+        personality: npc.personality || undefined,
+        traits: npc.traits.length ? npc.traits.slice() : undefined,
+        behavior: Object.keys(npc.behavior).length ? { ...npc.behavior } : undefined,
+        voice: npc.voice,
+        greeting: npc.greeting,
+        background: npc.background,
+        knownTopics: npc.topics.map((topic) => topic.label),
+        relation: { value: npcRelationValue(npc.id), type: "neutral" },
+        factions: membership,
+        locationId,
+        schedule: npc.schedule.map((entry) => ({ ...entry })),
+        activity: npcActivity(npc.id),
+        source: "town",
+        saved: true
+      });
+      if (!ensured || !ensured.ok) return ensured || { ok: false, reason: "characters" };
+      const s = normalize();
+      delete s.spawns[npc.id];
+      const character = ensured.character;
+      if (character) {
+        character.townId = npc.id;
+        character.saved = true;
+      }
+      if (npcModule && typeof npcModule.registerSavedNpc === "function" && character) {
+        npcModule.registerSavedNpc(character, {
+          profile,
+          townNpc: npc,
+          locationName: venue ? venue.name : "",
+          factions: publicFactions,
+          playerName,
+          refreshCard: true
+        }, depth + 1);
+      }
+      const ledger = engine.modules.get("ledger");
+      let recorded = null;
+      if (ledger && typeof ledger.record === "function") recorded = ledger.record(npc.id, depth + 1);
+      s.updatedAtTick = engine.now.tick;
+      engine.fire({
+        type: "town:npcKept",
+        text: `${npc.name} is written into your journal.`,
+        data: { id: npc.id, name: npc.name, created: ensured.created === true, ledger: !!(recorded && recorded.ok) }
+      }, depth);
+      return {
+        ok: true,
+        id: npc.id,
+        name: npc.name,
+        created: ensured.created === true,
+        character,
+        ledgerRecorded: !!(recorded && recorded.ok)
+      };
+    };
+
     const mod = {
       name: "town", depends: ["mainCharacter", "map"],
 
       init(eng) {
         engine = eng;
+        dynamicQuests.clear();
         normalize();
         if (bound) return;   // init runs again on reset: subscribe only once
         bound = true;
@@ -860,6 +1265,17 @@
         engine.on("event:dialogue:talked", (e) => {
           const npcId = text(e.data && e.data.npcId);
           if (NPC_BY_ID.has(npcId)) advance({ type: "talk", npc: npcId, greeting: true }, e.depth + 1);
+        });
+        engine.on("event:dialogue:topic", (e) => {
+          const data = e.data || {};
+          const profile = data.npc && typeof data.npc === "object" ? data.npc : {};
+          const npcId = text(profile.townId || profile.id);
+          const npc = NPC_BY_ID.get(npcId);
+          if (!npc) return;
+          const raw = text(data.topic);
+          const topicKey = raw.startsWith("custom:") ? raw.slice(7) : raw;
+          if (!topicKey || !npc.topics.some((entry) => entry.key === topicKey)) return;
+          advance({ type: "talk", npc: npc.id, topic: topicKey }, e.depth + 1);
         });
         engine.on("event:dialogue:relation", (e) => {
           const data = e.data || {};
@@ -893,7 +1309,12 @@
 
       onLoad(eng) {
         engine = eng;
+        dynamicQuests.clear();
         normalize();
+      },
+
+      onTick() {
+        if (engine.now.tick % 6 === 0) checkExpiredQuests();
       },
 
       venueFor,
@@ -901,11 +1322,19 @@
       npcProfile: (npcId) => {
         const npc = NPC_BY_ID.get(text(npcId));
         if (!npc) return null;
-        const venue = venueFor(npc.site);
         const activity = npcActivity(npc.id);
+        const venue = venueFor(activity && activity.siteKey ? activity.siteKey : npc.site);
+        const namedModule = engine.modules.get("named");
+        const named = !!(namedModule && typeof namedModule.isNamed === "function" && namedModule.isNamed(npc.id));
         const behavior = global.CharacterBehavior;
         const weights = behavior && typeof behavior.weightsFor === "function"
-          ? behavior.weightsFor({ role: npc.title, occupation: npc.title, traits: [], behavior: {} }, null)
+          ? behavior.weightsFor({
+              role: npc.title,
+              occupation: npc.occupation || npc.title,
+              archetype: npc.archetype,
+              traits: npc.traits,
+              behavior: npc.behavior
+            }, null)
           : {};
         const factionModule = engine.modules.get("factions");
         return {
@@ -913,8 +1342,16 @@
           name: npc.name,
           title: npc.title,
           role: npc.title,
-          occupation: npc.title,
-          level: 1,
+          occupation: npc.occupation || npc.title,
+          level: npc.level,
+          background: npc.background,
+          age: npc.age,
+          gender: npc.gender,
+          race: npc.race,
+          archetype: npc.archetype,
+          personality: npc.personality,
+          traits: npc.traits.slice(),
+          behavior: { ...npc.behavior },
           voice: npc.voice,
           greeting: npc.greeting,
           customTopics: npc.topics.map((topic) => ({ ...topic })),
@@ -922,19 +1359,23 @@
           factions: factionModule && typeof factionModule.publicView === "function" ? factionModule.publicView(npc.id) : [],
           relation: { value: npcRelationValue(npc.id), type: "neutral" },
           activity,
-          siteKey: npc.site,
+          siteKey: activity && activity.siteKey ? activity.siteKey : npc.site,
           busy: !!activity && (activity.phase === "night" || /sleep|rest|asleep|closed/.test(text(activity.activity).toLowerCase())),
           injured: false,
           hostile: npcRelationValue(npc.id) <= -31,
           townId: npc.id,
-          allowAttack: false,
+          named,
+          allowAttack: named,
           place: venue ? venue.name : ""
         };
       },
       questsFor,
       activeQuests,
+      registerQuest,
+      failQuest,
+      checkExpiredQuests,
       questView: (questId) => {
-        const quest = QUEST_BY_ID.get(text(questId));
+        const quest = questById(text(questId));
         return quest ? questView(quest) : null;
       },
       roomRented: () => normalize().roomRented,
@@ -945,6 +1386,8 @@
       // Living-world state.
       npcRelation: (npcId) => npcRelationValue(npcId),
       npcActivity,
+      npcPresentAt,
+      npcPresentHere,
       adjustNpcRelation,
       factions: () => factionView(),
       factionValue,
@@ -952,7 +1395,11 @@
       companions: () => companionList().map((companion) => ({ ...companion })),
       companionBonus,
       recruitCompanion,
+      companionOffer,
+      companionEligibility,
       dismissCompanion,
+      keepNpc,
+      isKept: (npcId) => !!((characters().named || {})[text(npcId)]),
 
       talk,
       topic,
@@ -960,6 +1407,7 @@
       acceptQuest,
       turnInQuest,
       service,
+      sleepOptions,
 
       // The enemies this module spawned at a site, still present in Temporary Spawn.
       // Only real trouble counts: ordinary townsfolk spawned by populace are not threats.

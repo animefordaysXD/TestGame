@@ -13,7 +13,8 @@ rules, hidden affiliations, hostility thresholds and location standing.
 - **Reveal:** `reveal(id, key)` moves a hidden affiliation into the public list and records
   discovery. Dialogue “Probe their loyalties” fires `factions:probe`.
 - **Standing:** `value`, `adjust`, `locationValue`, `adjustLocation`. Town's faction helpers
-  delegate here when the module is registered.
+  delegate here when the module is registered. Killing a beast (`nature: "beast"`) does not
+  change standing; killing an intelligent race does.
 - **Hostility:** `hostileAt(siteKey)` checks the controlling faction and location against
   configurable thresholds. Extreme hostility spawns enforcers and queues an attack.
   A hostile hidden faction can turn an ordinary NPC.

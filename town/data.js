@@ -21,6 +21,10 @@
    NPCs:
      npcs[{ id, name, title, voice, site, greeting, schedule?, topics[] }]
      schedule[{ from, to, activity, phase? }] - hours are 0-24 and may wrap past midnight.
+     Optional named-resident fields: background, age, gender, race, level, archetype,
+     occupation, personality { id, name }, traits[] and behavior { axis: 0-100 }.
+     Keeping a named resident creates a live Named NPC with the same id; cards, memory,
+     ledger, world schedules and residences then use that one identity.
 
    Quests:
      objectives[{ key, type: "kill"|"visit"|"talk", source?, site?, npc?, topic?, race?, count, label }]
@@ -36,6 +40,16 @@ window.TownData = {
   "settings": {
     "roomPriceGold": 10,
     "sleepMinutes": 480,
+    "casino": { "betGold": 10, "winChancePercent": 35, "payoutMultiplier": 3 },
+    "sleep": {
+      "recovery": { "hpPercentPerHour": 12.5, "partPercentPerHour": 12.5, "bloodPercentPerHour": 12.5 },
+      "hungerPerEightHours": 10,
+      "thirstPerEightHours": 10,
+      "accommodations": {
+        "tavern": { "label": "Tavern room", "maxUntilHour": 8 },
+        "house": { "label": "Owned house", "maxUntilHour": null }
+      }
+    },
     "trouble": {
       "source": "backstreets",
       "minCount": 1,
@@ -61,10 +75,17 @@ window.TownData = {
       "description": "A bed until morning. Pays the innkeeper up front.",
       "priceGold": 10
     },
+    "gamble": {
+      "label": "Gamble",
+      "description": "Bet ten gold on the wheel. A win pays three times the stake.",
+      "priceGold": 10
+    },
     "sleep": {
-      "label": "Sleep for the night",
-      "description": "Rest in the rented room for eight hours. Restores all health and fatigue.",
-      "requiresRoom": true
+      "label": "Sleep",
+      "description": "Rest in the rented room. Choose a duration; tavern sleep ends by 8:00 AM.",
+      "requiresRoom": true,
+      "accommodation": "tavern",
+      "hours": [1, 4, 6, 8]
     },
     "look_for_trouble": {
       "label": "Look for trouble",
@@ -107,15 +128,18 @@ window.TownData = {
       "description": "The common room smells of woodsmoke and wet wool. Mara keeps the cups full and the peace badly.",
       "services": [
         "rent_room",
+        "gamble",
         "sleep"
       ],
       "npcs": [
         "mara",
+        "tansy",
         "pip"
       ],
       "quests": [
         "bandit_bounty",
-        "chapel_errand"
+        "chapel_errand",
+        "maid_tonic"
       ]
     },
     {
@@ -198,6 +222,20 @@ window.TownData = {
       "quests": []
     },
     {
+      "key": "greywatch_square",
+      "site": "greywatch_village",
+      "name": "Greywatch Square",
+      "tagline": "The well, the notice board and the mayor's bench.",
+      "description": "The square is the village's meeting place, market edge and court all at once. Mayor Vane hears petitions beside the well while the notice board collects weather, taxes and bad news.",
+      "services": [],
+      "npcs": [
+        "edric"
+      ],
+      "quests": [
+        "mayor_levy"
+      ]
+    },
+    {
       "key": "old_stone_road",
       "site": "old_stone_road",
       "name": "The Old Stone Road",
@@ -234,10 +272,21 @@ window.TownData = {
       "title": "Healer",
       "voice": "warm",
       "site": "greywatch_temple",
+      "background": "Sera Holt was apprenticed to the chapel before she was old enough to remember choosing it. She has set bones for farmers, stitched watchmen and buried two people she could not save. The chapel keeps her, and she keeps the chapel's door open.",
+      "age": 38,
+      "gender": "female",
+      "race": "human",
+      "level": 3,
+      "archetype": "peasant",
+      "occupation": "Healer",
+      "personality": { "id": "kind_healer", "name": "Kind Healer" },
+      "traits": ["Kind", "Patient", "Humble", "Devout", "Generous"],
+      "behavior": { "aggression": 10, "caution": 45, "sociability": 65, "honesty": 85, "generosity": 85, "loyalty": 75, "curiosity": 40, "ambition": 20 },
       "greeting": "Sera wipes her hands on a clean cloth. 'Sit. Let me see the damage before you bleed on my floor.'",
       "schedule": [
         { "from": 0, "to": 6, "activity": "sleeping in the chapel loft", "phase": "night" },
-        { "from": 6, "to": 22, "activity": "tending the wounded", "phase": "day" }
+        { "from": 6, "to": 22, "activity": "tending the wounded", "phase": "day" },
+        { "from": 22, "to": 24, "activity": "praying over the candle", "phase": "night" }
       ],
       "topics": [
         {
@@ -255,9 +304,19 @@ window.TownData = {
     {
       "id": "mara",
       "name": "Mara Vell",
-      "title": "Innkeeper",
+      "title": "Tavern Owner",
       "voice": "warm",
       "site": "broken_wheel",
+      "background": "Mara Vell owns the Broken Wheel, though she will tell you the tavern owns her. She bought the lease with coin earned driving wagons on the Old Stone Road, and she has never once regretted settling where people are obliged to talk.",
+      "age": 44,
+      "gender": "female",
+      "race": "human",
+      "level": 2,
+      "archetype": "peasant",
+      "occupation": "Innkeeper",
+      "personality": { "id": "cheerful_innkeeper", "name": "Cheerful Innkeeper" },
+      "traits": ["Cheerful", "Charming", "Generous", "Trusting", "Witty"],
+      "behavior": { "aggression": 20, "caution": 45, "sociability": 85, "honesty": 75, "generosity": 80, "loyalty": 80, "curiosity": 55, "ambition": 35 },
       "greeting": "Mara looks up from a cup she has been wiping for a while. 'You look like you've walked a road. Sit down before you fall down.'",
       "schedule": [
         { "from": 6, "to": 9, "activity": "preparing the common room", "phase": "morning" },
@@ -285,6 +344,53 @@ window.TownData = {
           "key": "guild",
           "label": "Ask about the Hunter's Guild",
           "text": "'Garrick runs it. He'll hand a green hand a bow and a job if he thinks you'll come back. Ask him about the wood.'"
+        }
+      ]
+    },
+    {
+      "id": "tansy",
+      "name": "Tansy Reed",
+      "title": "Tavern Maid",
+      "voice": "cheerful",
+      "site": "broken_wheel",
+      "background": "Tansy Reed came to the Broken Wheel for one winter and stayed for three. She carries trays, settles arguments and knows which regulars need a kind word and which need the door. Mara calls her the only reason the common room still has cups.",
+      "age": 19,
+      "gender": "female",
+      "race": "human",
+      "level": 1,
+      "archetype": "peasant",
+      "occupation": "Servant",
+      "personality": { "id": "trusting_youth", "name": "Trusting Youth" },
+      "traits": ["Trusting", "Cheerful", "Curious", "Brave", "Forgetful"],
+      "behavior": { "aggression": 20, "caution": 30, "sociability": 90, "honesty": 80, "generosity": 75, "loyalty": 75, "curiosity": 80, "ambition": 30 },
+      "greeting": "Tansy balances three cups and a loaf of bread without spilling any of them. 'Sit where you like. Mara's in the back, and the stew is only mostly burnt.'",
+      "schedule": [
+        { "from": 6, "to": 10, "activity": "cleaning the common room", "phase": "morning" },
+        { "from": 10, "to": 16, "activity": "serving the tables", "phase": "day" },
+        { "from": 16, "to": 23, "activity": "working the taproom", "phase": "evening" },
+        { "from": 23, "to": 6, "activity": "asleep in the loft", "phase": "night" }
+      ],
+      "topics": [
+        {
+          "key": "common_room",
+          "label": "Ask about the common room",
+          "text": "'You can learn more from a full room than a quiet one. Who's drinking with whom, who's paying, who's pretending not to watch the door. Mara says I should keep my eyes on the cups. I keep them on the people.'"
+        },
+        {
+          "key": "mara",
+          "label": "Ask about Mara",
+          "text": "'She hired me when I had mud on my boots and no coin for the road. She'll grumble about the ledger, but she won't turn anyone out into the rain. Not while there's a fire.'"
+        },
+        {
+          "key": "tonic",
+          "label": "Offer to take the tonic to Sera",
+          "text": "'Sera sent a batch of tonic for the kitchen stores, but I can't leave the room while the evening crowd is coming in. Take it to the chapel and ask her if it's still good.'",
+          "quest": "maid_tonic"
+        },
+        {
+          "key": "rumours",
+          "label": "Ask what the room is saying",
+          "text": "'The road's worse every week. Pedlars come in with empty carts and leave before dark. And someone has been asking after the old tunnels, but not the sort who wants to buy a drink.'"
         }
       ]
     },
@@ -456,9 +562,114 @@ window.TownData = {
           "text": "'Goblins in the trees. Wolves on the flanks. Men who smile at the gate and count your coin.'"
         }
       ]
+    },
+    {
+      "id": "edric",
+      "name": "Edric Vane",
+      "title": "Mayor of Greywatch",
+      "voice": "proud",
+      "site": "greywatch_village",
+      "background": "Edric Vane has been mayor long enough to remember when the square had a second well and the castle sent a clerk instead of a tax collector. He keeps the village's ledgers, settles disputes beside the well and measures every favour by what it will cost Greywatch in the winter.",
+      "age": 57,
+      "gender": "male",
+      "race": "human",
+      "level": 3,
+      "archetype": "scheming_lord",
+      "occupation": "Noble",
+      "personality": { "id": "generous_patron", "name": "Generous Patron" },
+      "traits": ["Generous", "Charming", "Proud", "Kind", "Trusting"],
+      "behavior": { "aggression": 20, "caution": 60, "sociability": 75, "honesty": 65, "generosity": 70, "loyalty": 80, "curiosity": 50, "ambition": 65 },
+      "greeting": "Mayor Vane stands by the well with a ledger under one arm. 'You are the one who has been walking the roads. Good. Greywatch has questions, and I would rather hear answers than rumours.'",
+      "schedule": [
+        { "from": 0, "to": 7, "site": "greywatch_village", "activity": "asleep in the mayor's house", "phase": "night" },
+        { "from": 7, "to": 9, "site": "greywatch_village", "activity": "reading petitions by the well", "phase": "morning" },
+        { "from": 9, "to": 12, "site": "greywatch_village", "activity": "holding court in the square", "phase": "day" },
+        { "from": 12, "to": 13, "site": "broken_wheel", "activity": "taking lunch at the Broken Wheel", "phase": "day" },
+        { "from": 13, "to": 16, "site": "greywatch_village", "activity": "meeting citizens and officials", "phase": "day" },
+        { "from": 16, "to": 19, "site": "greywatch_market", "activity": "walking the market lanes", "phase": "evening" },
+        { "from": 19, "to": 23, "site": "broken_wheel", "activity": "taking a quiet cup at the Broken Wheel", "phase": "evening" },
+        { "from": 23, "to": 24, "site": "greywatch_village", "activity": "writing by candlelight", "phase": "night" }
+      ],
+      "topics": [
+        {
+          "key": "village",
+          "label": "Ask about Greywatch",
+          "text": "'Greywatch is a crossing, a market and a wall between the valley and worse things. The castle takes its tithe, the guild takes its pelts, and I am left to make the rest add up.'"
+        },
+        {
+          "key": "levy",
+          "label": "Ask about the market levy",
+          "text": "'Mira keeps the market's ledger better than my clerk keeps mine. Ask her what the last caravan actually paid, and bring me the figure before the council meets.'",
+          "quest": "mayor_levy"
+        },
+        {
+          "key": "watch",
+          "label": "Ask about the watch",
+          "text": "'The castle keeps the watch, and the watch keeps the castle. On a good night those are the same thing. On a bad night, the village locks its doors and hopes the road stays quiet.'"
+        },
+        {
+          "key": "bandits",
+          "label": "Ask about the bandits",
+          "text": "'Mara has been paying for heads in the backstreets. I would rather have fewer bandits than more bounty notices, but I will not pretend the result is different.'"
+        }
+      ]
     }
   ],
   "quests": [
+    {
+      "id": "maid_tonic",
+      "site": "broken_wheel",
+      "giver": "tansy",
+      "name": "A Tonic for Sera",
+      "summary": "Tansy needs the chapel healer to check a batch of tonic before the evening rush.",
+      "objectives": [
+        {
+          "key": "sera",
+          "type": "talk",
+          "npc": "sera",
+          "topic": "wounds",
+          "count": 1,
+          "label": "Ask Sera about the tonic"
+        }
+      ],
+      "rewards": {
+        "gold": 8,
+        "reputation": 1,
+        "faction": { "key": "town", "amount": 1 },
+        "skill": {
+          "key": "foraging",
+          "points": 3
+        }
+      },
+      "readyText": "Tansy sniffs the tonic, pulls a face and laughs. 'Good. If it kills anyone, it will be the rats first.'"
+    },
+    {
+      "id": "mayor_levy",
+      "site": "greywatch_village",
+      "giver": "edric",
+      "name": "The Market Levy",
+      "summary": "Mayor Vane needs the market's levy figure checked before the council meets.",
+      "objectives": [
+        {
+          "key": "mira",
+          "type": "talk",
+          "npc": "mira",
+          "topic": "market",
+          "count": 1,
+          "label": "Ask Mira about the market levy"
+        }
+      ],
+      "rewards": {
+        "gold": 14,
+        "reputation": 2,
+        "faction": { "key": "town", "amount": 1 },
+        "skill": {
+          "key": "stewardship",
+          "points": 5
+        }
+      },
+      "readyText": "Edric reads your note twice, then nods. 'Good. The council will have its answer, and Mira will have hers.'"
+    },
     {
       "id": "bandit_bounty",
       "site": "broken_wheel",

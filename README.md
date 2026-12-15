@@ -9,7 +9,7 @@
 > [DESIGN.md](DESIGN.md); unapproved ideas live in [IDEAS.md](IDEAS.md).
 
 Current build: core v0.2, characters v0.7 with stats/skills/levels v1.0, main character v0.8,
-creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.2, dialogue v1.0,
+creator v0.2, equipment v0.4, locations v0.5, map v0.3, town v1.3, named v0.1, dialogue v1.0,
 trade v1.1, survival v1.1, populace v1.1, items v1.0, events v1.1, bestiary v1.1, taming v0.1,
 loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.1, summons v0.1,
 progression v1.0, tutorial v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.2,
@@ -18,11 +18,12 @@ npc cards + memory v0.3, aiConversation v0.1, optional API provider v0.1, capabi
 (`editor.html` — a tool, not a module, and never loaded by the game).
 
 **Content snapshot (Dec 2026):** 22 map sites and 29 routes; 125 choice events; 27 items;
-11 town quests plus item-turn-in quests; 9 bestiary mobs split into beasts and intelligent
-races; faction standing, NPC schedules/relations and recruitable town companions; a playable
-beast-taming slice; range-based combat with weapon arts, creature anatomy, per-part armor,
+13 town quests plus item-turn-in quests; 9 bestiary mobs split into beasts and intelligent
+races, with animal-scale ages and short mob personalities (loyal, stubborn, skittish and
+similar) instead of people archetypes; faction standing, NPC schedules/relations and recruitable town companions; a playable
+beast-taming slice whose traits affect trust, training and loyalty; range-based combat with weapon arts, creature anatomy, per-part armor,
 survival modifiers, corpse attraction, ambush initiative, profession loot, localized healing,
-death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles with formation previews, companion orders, battle items, retreat and surrender, a 2D ASCII world map with a dedicated travel popup, a focused single-column play screen with drawer popups for character, journal and chronicle, optional local AI, persistent NPC character cards and memory-aware AI conversation, automatic cards/memory on NPC saves, optional custom local models or OpenAI-compatible API endpoints, witnessed-event memory, gossip foundations and capability-tiered structured dialogue; 63 Node test files.
+death/incapacitation/capture, a crime-and-jail loop, weighted personalities, persistent schedules, faction incidents and independent faction/location standing, a persistent NPC ledger, staged travel choices, companion parties with formation and five-per-side tactical battles with formation previews, companion orders, battle items, retreat and surrender, a 2D ASCII world map with a dedicated travel popup, a focused single-column play screen with drawer popups for character, journal and chronicle, saved-NPC residences with a 20-name journal cap, multi-step companion recruitment with consideration periods and refusal cooldowns, event-driven achievements and unlockable player classes, non-combat taming, duration-based sleep with tavern caps, separate tools/consumables, capture/restraint and bounty handovers, authored named town residents (tavern owner, tavern maid, healer and mayor) with persistent world records outside the journal, individual recruitment gates, threat/violence/favor consequences, witness/report-gated knowledge, contextual quest generation, scheduled presence and off-screen activity, optional local AI, persistent NPC character cards and memory-aware AI conversation, automatic cards/memory on ordinary NPC saves, optional custom local models or OpenAI-compatible API endpoints, witnessed-event memory, gossip foundations and capability-tiered structured dialogue; 69 Node test files.
 
 ## Run
 
@@ -57,7 +58,7 @@ System Access API; it does not prove the real browser folder picker works.
 
 On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd test` or run the test files
 directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node test/locations-disk.test.cjs`,
-`node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`,
+`node test/map.test.cjs`, `node test/ascii-map.test.cjs`, `node test/town.test.cjs`, `node test/town-named.test.cjs`, `node test/named-npc.test.cjs`,
 `node test/dialogue.test.cjs`, `node test/trade.test.cjs`, `node test/survival.test.cjs`, `node test/populace.test.cjs`,
 `node test/progression.test.cjs`, `node test/items.test.cjs`, `node test/bestiary.test.cjs`, `node test/remains.test.cjs`, `node test/memory.test.cjs`,
 `node test/war.test.cjs`, `node test/events.test.cjs`,
@@ -86,6 +87,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `ambush/` — per-creature ambush chance, awareness, counter-ambush and opening initiative
 - `crime/` — criminal classification, witnesses, reporting, sentences, fines, jail and labour
 - `factions/` — faction definitions, memberships, hidden affiliations, faction/location standing and hostile arrivals
+- `named/` - persistent named-resident world records, individual recruitment, consequences, knowledge/memory, contextual quests and off-screen activity
 - `world/` - periodic corpse encounters, persistent named-NPC schedules and autonomous faction incidents
 - `ledger/` - saved NPC records, rival/trade/rescue recognition and ledger view
 - `party/` - companion recruitment, dismissal, party roster and front/back formation
@@ -107,7 +109,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `save/` — seed + baseline + changes save files, JSON export/import and legacy migration
 - `npc/` — local AI runtime (service), card/memory managers, `npc` card+memory module and `aiConversation` module; vendored WebLLM
 - `editor/` — content editor core and schemas (no state, not loaded by the game)
-- `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town, bestiary, progression, combat, war units/abilities and map content
+- `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town venues/NPCs (including named-resident profiles), bestiary, progression, combat, war units/abilities and map content
 - `debug.html` — developer-facing all-panels sandbox (linked from the game header)
 - `Locations/` — JSON mirror folder (written after connecting it in the page)
 - `status.html` — read-only node-tree viewer for the current game state
@@ -172,11 +174,14 @@ them.
   the current journal objective. The left panel holds the portrait, character sheet,
   survival needs and inventory; the right panel holds quests, journal, roads and known
   places; the chronicle runs full-width along the bottom.
-- **People here** lists authored town NPCs and procedurally generated locals. Each person has
-  **Converse**, **Trade** and (for wilderness NPCs) **Attack**. [GAMELOOP.md](GAMELOOP.md)
-  describes the intended loop.
+- **People here** lists residents currently present at the site. Ordinary locals can be
+  **Kept** into the journal/card/ledger/residence systems; named residents cannot. Named
+  residents have **Converse**, **Trade**, **Ask to join** and **Attack**, with individual
+  recruitment gates and persistent world consequences. [GAMELOOP.md](GAMELOOP.md) describes
+  the intended loop.
 - **Converse** opens a personality-driven dialogue overlay. Voices and lines change with the
-  NPC's personality and relation; town NPCs add authored topics and quest hints.
+  NPC's personality and relation; named residents add authored topics, quest hints and
+  status-dependent reactions.
 - **Trade** opens a merchant overlay with procedural gear, trail supplies, consumables, buying
   and selling.
 - **Survival** bars track hunger, thirst and fatigue. Eat and Drink consume rations/water;
@@ -281,7 +286,8 @@ history) from model interpretation (`llm_inferred`) and your edits (`user`). Fac
 and are refreshed from the game, so a model can never overwrite lore, relations, quests or
 inventory. Cards are keyed by the NPC id, saved inside the normal game save, and survive
 reloads. You can edit the inference fields, export a card as JSON, delete it without touching
-the NPC, and open **Converse AI** from the selected card.
+the NPC, and open **Converse AI** from the selected card. Named residents are excluded from
+the card picker and the 20-slot journal; their identities live in the named world record.
 
 **Converse AI** is a separate module (`aiConversation`) and panel. It keeps a short-term
 card-aware conversation, retrieves this NPC's relevant memories into the prompt, and lets the
@@ -316,12 +322,23 @@ events arrive.
 
 ## The starting town
 
-Greywatch is a hub with five authored venues connected to the village:
+Greywatch is a hub of authored venues connected to the village. Its four named residents
+are the tavern owner (**Mara Vell**), the tavern maid (**Tansy Reed**), the healer
+(**Sera Holt**) and the mayor (**Edric Vane**). Each has an authored background, personality
+traits, behavior, schedule, faction membership, dialogue topics and a relation value. They
+are persistent world identities, not journal entries: they keep their own memories,
+knowledge, recruitment requirements, consequences, contextual quests and off-screen routines.
+The mayor's schedule moves him between the square, market and tavern; death, violence and
+broken promises persist in the world record.
 
-- **The Broken Wheel** (tavern) — **Talk** to Mara Vell and Pip. Mara offers the
+- **The Broken Wheel** (tavern) — **Talk** to Mara Vell, Tansy Reed and Pip. Mara offers the
   **A Purse for Bandits** quest, rents a room for **10 gold**, and the rented room adds a
-  **Sleep until morning** service. Sleeping restores all health and advances the clock by
-  exactly one day. Quest accept and turn-in happen here.
+  **Sleep until morning** service. Tansy offers **A Tonic for Sera**, which carries a message
+  to the chapel. Quest accept and turn-in happen here.
+- **Greywatch Square** — Mayor Edric Vane holds court beside the well and offers **The Market
+  Levy**, an errand to Mira in the market.
+- **The Quiet Chapel** — Sera Holt heals wounds, restores blood and lost parts, and answers
+  the tonic and healer topics used by the tavern errand.
 - **The Hunter's Guild** — Garrick Thorne offers **The Hunter's Trial** (cull two beasts in
   Whispering Wood) and gives directions to Nell for the backstreets errand.
 - **Greywatch Backstreets** — Nell has the **A Word with Garrick** errand and a
@@ -614,6 +631,12 @@ module: it owns no state, emits no events and is not registered in `buildEngine`
   rarity tiers) and settings, area actions and outcomes, character names/traits/ages,
   relation bands/types and levels, locations (biomes, hostility bands, level ranges, travel
   graph) and encounters (spawn bands, enemy relation/level, loot rarity bands).
+- Town NPCs expose the named-resident fields: background, age, race, level, stat archetype,
+  occupation, personality id/name, traits and behavior axes. The preview reports venue
+  placement, schedule/topic counts and quest hooks so a resident is not left unreachable.
+- The **Named** editor covers persistent importance/authority/courage, obligations, goals,
+  recruitment requirements, per-NPC off-screen activities and contextual quest templates
+  (objectives, rewards, conditions, cooldowns and expiry).
 - **Open game folder** (Chrome/Edge) writes changes straight into the files. Without a
   folder, **Save changes** downloads each changed file; downloads flatten the path
   (`travel/data.js` becomes `travel-data.js`), so put the file back at its real path.
@@ -625,8 +648,8 @@ module: it owns no state, emits no events and is not registered in `buildEngine`
 - Read-only references (`characters/statsData.js`, `characters/bodyData.js`,
   `combat/data.js`) supply stat names, body parts and the armor multiplier. Armor items
   pick their body parts with a multi-select.
-- The editor does not yet cover `map/data.js`, combat stats, or
-  `CharacterData.behaviorAxes` / `CharacterData.personalities`. It also
-  cannot add a new biome: `editor/schemas.js` hardcodes the same biome order as
+- The editor does not yet edit the definitions in `CharacterData.behaviorAxes` /
+  `CharacterData.personalities`; town NPCs can select those shared values. It also cannot
+  add a new biome: `editor/schemas.js` hardcodes the same biome order as
   `locations/data.js`.
 - Full usage, file formats and how to add a content type: `editor/README.md`.

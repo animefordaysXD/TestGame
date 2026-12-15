@@ -239,6 +239,10 @@
         creator: { lastCreated: null },
         encounters: { enemies: {}, lastVisit: null, lastLoot: null },
         map: { version: 2, loaded: false, seed: 0, total: 0, lastGeneratedTick: null, lastGeneratedAt: "", sites: {}, landmarks: {}, terrain: {} },
+        achievement: { progress: {}, unlocked: {}, last: null, updatedAtTick: null },
+        residence: { houses: {}, assignments: {}, last: null, updatedAtTick: null },
+        bounty: { claims: {}, last: null, updatedAtTick: null },
+        classes: { unlocked: {}, selected: "", levels: {}, xp: {}, points: {}, updatedAtTick: null },
         tutorial: { started: false, steps: { created: false, arrived: false, action: false, travel: false, talk: false, quest: false, danger: false, companion: false, battle: false }, updatedAtTick: null, completedAtTick: null },
         game: { started: false, startedAtTick: null, completedAtTick: null, visited: {}, completed: {}, objectiveOrder: {}, sequence: 0, actions: 0, lastActionOrder: 0, victories: 0, lastVictoryOrder: 0, defeats: 0, updatedAtTick: null },
         actions: { locationId: null, locationName: "", biomeKey: "", actions: [], lastAction: null },
@@ -718,13 +722,31 @@
         : "no progress";
       return node(quest.name || quest.id, `${quest.site} · ${status}${status === "active" ? ` · ${progress}` : ""}`, "state");
     });
-    const townBranch = node("town", `v1.1 · ${townActive.length} active · ${townState.roomRented ? "room rented" : "no room"}`, "module", [
+    const townBranch = node("town", `v1.3 · ${townActive.length} active · ${townState.roomRented ? "room rented" : "no room"}`, "module", [
       node("Room", townState.roomRented ? `rented at tick ${townState.rentedAtTick ?? "?"}` : "not rented", townState.roomRented ? "state" : "warn"),
       node("Dialogue", townState.lastDialogue ? `${townState.lastDialogue.name}: ${townState.lastDialogue.text}` : "no open conversation", "state"),
-      group(`Venues (${TD.venues.length})`, "tavern, guild, backstreets, forge and market", townVenueNodes, "state"),
+      group(`Venues (${TD.venues.length})`, "tavern, square, chapel, guild, backstreets, forge, market, road and camp", townVenueNodes, "state"),
       group(`Quests (${townActive.length} active)`, "accept and turn in at the giver's site", townQuestNodes, "state"),
       node("Rules", "rent_room and sleep spend gold through mainCharacter · sleep restores HP and advances one day · look_for_trouble spawns source-tagged bandits · kill/visit/talk objectives advance quests", "content")
     ], townState.roomRented || townActive.length ? "built" : "empty");
+
+    /* Named NPCs --------------------------------------------------------- */
+    const namedState = modules.named || {};
+    const namedRecords = Object.values(namedState.records || {});
+    const namedBounty = namedState.playerBounty && Number(namedState.playerBounty.amount) > 0
+      ? `${namedState.playerBounty.amount} gold bounty`
+      : "no player bounty";
+    const namedRecordNodes = namedRecords.map((record) => node(
+      record.name || record.id,
+      `${record.tier || "named"} · ${record.alive === false ? "dead" : record.state || "alive"} · ${record.siteKey || "?"} · ${record.activity && record.activity.activity ? record.activity.activity : "no activity"} · relation ${record.relation ?? "?"} · ${record.favors ? record.favors.length : 0} favor(s)`,
+      record.alive === false ? "warn" : "state"
+    ));
+    const namedBranch = node("named", `v0.1 · ${namedRecords.length} record(s) · ${namedBounty}`, "module", [
+      node("Records", `${namedRecords.filter((record) => record.alive !== false).length} alive · ${namedRecords.filter((record) => record.hostile).length} hostile`, "state"),
+      node("World events", `${Array.isArray(namedState.worldEvents) ? namedState.worldEvents.length : 0} recorded`, "state"),
+      group(`Named residents (${namedRecords.length})`, "persistent world identities outside the journal", namedRecordNodes, "state"),
+      node("Rules", "records persist outside cards/ledger/residence · individual recruitment requirements · schedules move with the world · witnesses and reports gate knowledge", "content")
+    ], namedRecords.length ? "built" : "empty");
 
     /* Survival ------------------------------------------------------------ */
     const survivalState = modules.survival || {};
@@ -860,7 +882,7 @@
     ], eventsState.active || (eventsState.history || []).length ? "built" : "empty");
 
     const modulesBranch = node("Modules", "registered modules · event-driven · one slice each", "state", [
-      chars, cardBranch, convoBranch, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, survivalBranch, itemsBranch, choiceEventsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
+      chars, cardBranch, convoBranch, mainCharacter, creatorBranch, equipmentBranch, combatBranch, locationsBranch, encountersBranch, mapBranch, townBranch, namedBranch, survivalBranch, itemsBranch, choiceEventsBranch, bestiaryBranch, progressionBranch, dialogueBranch, tradeBranch, populaceBranch, tutorialBranch, gameBranch, actionsBranch, travelBranch
     ], "built");
 
     /* Content ------------------------------------------------------------- */
@@ -992,6 +1014,7 @@
       node("map.test.cjs", "static sites/routes · map:generated · procedural interiors · determinism · save/load · reset", "test"),
       node("ascii-map.test.cjs", "grid padding · place tokens · current/adjacent travel", "test"),
       node("characters.test.cjs", "personalities · traits/opposites · behavior · stats · relations/levels · generation · legacy load", "test"),
+      node("mobs.test.cjs", "beast age/personality split, old-save repair, intelligent races keep people details", "test"),
       node("relations.test.cjs", "relation bands/types · high label · adjustRelation · events", "test"),
       node("memory.test.cjs", "NPC memory counters/history · per-NPC .memory.json mirror", "test"),
       node("npc-ai.test.cjs", "local model catalogue/selection · worker/generation/cancel · cache · no remote path", "test"),
@@ -1007,6 +1030,9 @@
       node("main-character.test.cjs", "validation · image · base stats · effects · mirror", "test"),
       node("creator.test.cjs", "starting stats · equipment grants · profile validation · save/load · reset", "test"),
       node("tutorial.test.cjs", "four-step progress · event signals · idempotence · completion · save/load · reset", "test"),
+      node("achievement-classes.test.cjs", "duels/innocent kills/combat tames/casino wins ? class unlocks ? selected class ? save/load", "test"),
+      node("residence.test.cjs", "twenty houses ? card assignment/release ? 21st save rejection ? save/load", "test"),
+      node("bounty.test.cjs", "rope restraint ? jail handover ? 50%/100% bounty ? duplicate guard", "test"),
       node("battle-tactics.test.cjs", "default weapons, preview reach, orders, items, retreat, surrender, yield, skill damage", "test"),
       node("game.test.cjs", "journal order · visits/actions/victories · tokens · save/load · reset", "test"),
       node("biome-events.test.cjs", "JSON loading · visit rolls · hostility modifiers · stat effects · reset", "test"),

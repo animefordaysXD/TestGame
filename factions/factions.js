@@ -23,6 +23,15 @@
     return Number.isFinite(n) ? n : fallback;
   };
   const text = (value) => typeof value === "string" ? value.trim() : "";
+  const natureOf = (character) => {
+    if (!character) return "";
+    if (text(character.nature)) return text(character.nature);
+    const stats = global.CharacterStats;
+    const race = stats && typeof stats.raceFor === "function"
+      ? stats.raceFor(character.species || character.race) : null;
+    return race && text(race.nature) ? text(race.nature) : "";
+  };
+  const isBeast = (character) => natureOf(character) === "beast";
 
   const DEFS = (() => {
     const map = new Map();
@@ -412,12 +421,16 @@
           const chars = characters();
           const loser = (chars.temp || {})[data.loserId] || (chars.named || {})[data.loserId];
           if (!loser) return;
+          // Animals and monsters have no faction or settlement standing. Only intelligent
+          // races carry a public allegiance that violence can damage.
+          if (isBeast(loser)) return;
           const current = membershipFor(loser.id);
           const multiplier = text(data.initiative) === "enemy" ? 0.5 : 1;
           const base = data.outcome === "kill" ? -12 : data.outcome === "capture" ? -8 : data.outcome === "incapacitated" ? -4 : -5;
+          // Only the victim's actual affiliation reacts here. Local jurisdiction reacts to
+          // known crimes (below), so a hostile bandit does not damage the town just because
+          // the fight happened there.
           for (const key of current.public) adjust(key, Math.round(base * multiplier), `attack on ${loser.name}`, e.depth + 1);
-          const siteKey = siteKeyFor(loser.locationId);
-          if (siteKey) adjustLocation(siteKey, Math.round(base * 0.5 * multiplier), `violence against ${loser.name}`, e.depth + 1);
         });
         engine.on("event:crime:known", (e) => {
           const data = e.data || {};
@@ -425,6 +438,9 @@
           if (!siteKey) return;
           const severity = Math.max(1, int(data.severity, 1));
           adjustLocation(siteKey, -severity * 2, `crime: ${data.label || data.action || "offence"}`, e.depth + 1);
+          // Murder already adjusted the victim's faction in the combat handler; avoid a
+          // second faction penalty here. Other crimes still hit the controlling authority.
+          if (text(data.action) === "murder") return;
           const controlling = controllingFaction(siteKey);
           const key = controlling ? controlling.key : "town_guard";
           if (DEFS.has(key)) adjust(key, -severity * 2, `crime: ${data.label || data.action || "offence"}`, e.depth + 1);
@@ -452,6 +468,11 @@
       onLoad(eng) { engine = eng; normalize(); importTownStandings(); },
       value, view, bandFor, adjust,
       locationValue, adjustLocation, hostileAt, controllingFaction,
+      enforceAt: (siteKey, locationId = "", depth = 0) => {
+        const hostile = hostileAt(siteKey);
+        if (!hostile.hostile) return 0;
+        return spawnEnforcers(siteKey, hostile, text(locationId) || currentLocationId(), depth);
+      },
       membershipFor, assign, reveal, publicView,
       checkHiddenHostility,
       consumePendingAttack() {

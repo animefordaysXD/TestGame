@@ -13,7 +13,10 @@ methods, and NPCs arrive through `character:spawn`.
 - `services` — `rent_room`, `sleep`, `look_for_trouble`, `camp_rest`, `camp_cook`, `camp_tend`, `camp_train`.
 - `factions[]` — `{ key, label, description, site }` for visible standing.
 - `npcs[]` — `{ id, name, title, site, greeting, schedule[], topics[] }`. Topics carry text
-  and may point at a `quest`.
+  and may point at a `quest`. Named town residents may also carry `background`, `age`,
+  `gender`, `race`, `level`, `archetype`, `occupation`, `personality`, `traits` and
+  `behavior`; the town module passes these through `npcProfile()` so dialogue, cards and the
+  living world use the authored person rather than a generated stand-in.
 - `quests[]` — `{ id, site, giver, name, summary, objectives[], rewards, readyText }`.
   Objective types are `kill`, `visit`, `talk` and `item`; a `talk` objective may require a `topic`, and an `item` objective names the stackable item to bring and consumes it on turn-in.
   Rewards may include gold, reputation, a skill block and a faction block. A quest is turned
@@ -31,6 +34,7 @@ town: {
   npcRelations: { [npcId]: 10 },
   factions: { [key]: 0 },
   companions: { [npcId]: { id, name, role, level, morale, joinedAt } },
+  companionOffers: { [npcId]: { stage, lastTick } },
   lastDialogue: null,
   lastSleepAtTick, lastSleepAt,
   updatedAtTick
@@ -40,9 +44,11 @@ town: {
 ## Flow
 
 1. Visiting a venue site shows the **Town** panel: services, people and quests.
-2. **Rent a room** spends `settings.roomPriceGold` (default 10). **Sleep for the night**
-   is only enabled while a room is rented; it restores all HP, advances `sleepMinutes`
-   (default 480, eight hours), pauses survival decay/damage while asleep, and clears the room.
+2. **Rent a room** spends `settings.roomPriceGold` (default 10). **Sleep** is only enabled
+   while a room is rented; it offers 1/4/6/8 hours, restores HP, surviving body parts and
+   blood per hour, scales hunger/thirst by duration, pauses survival decay/damage while
+   asleep, and clears the room. Accommodation rules are data-driven: the tavern caps sleep
+   at 08:00 AM, while future house/safehouse entries may be unrestricted.
 3. **Talk** opens a topic dialogue. Topics can point at a quest; the quest still needs to
    be accepted from the quest list.
 4. Quest progress arrives from bus events:
@@ -54,6 +60,17 @@ town: {
 5. When every objective is met the quest becomes `ready` and emits `quest:ready`. Turning
    it in at its site grants gold, reputation, skill training and faction standing, raises
    the giver's relation, then emits `quest:completed`.
+6. Authored named residents are owned by `named/`, not the journal. `keepNpc(id)` deliberately
+   rejects them. The named module creates the same-id live `journalExempt` character, so the
+   world schedule and combat work while cards, ledger and residences stay for ordinary saved
+   NPCs. The 20-card journal cap is unaffected by named records.
+7. Authored custom dialogue topics also advance town quests through the
+   `dialogue:topic` event, so `talk` objectives with a `topic` work from the normal
+   Converse overlay.
+8. **Dynamic quests:** `registerQuest(def)` stores another system's validated quest in the
+   town slice and makes it visible at its site. `acceptQuest` stores an optional
+   `expiresAtTick`; `checkExpiredQuests()` fails overdue quests and emits `quest:failed`.
+   A dead named giver removes the offer and turn-in.
 
 ## Services
 
@@ -77,9 +94,12 @@ town: {
 | `town:camp` | module | `{ site, kind }` |
 | `town:factionChanged` | module | `{ key, before, value, amount, reason }` |
 | `town:npcRelation` | module | `{ id, before, value, amount, reason }` |
+| `town:companionConsidered` | module | NPC asks for time before becoming a town ally |
 | `town:companionJoined` / `town:companionLeft` | module | companion id/name |
+| `town:npcKept` | module | legacy ordinary-NPC keep event; named residents are rejected |
 | `town:message` | module | `{ message, kind }` |
-| `quest:accepted` / `quest:progress` / `quest:ready` / `quest:completed` | module | quest summary/progress |
+| `town:questRegistered` | module | `{ questId, name, site, giver }` for dynamic quest definitions |
+| `quest:accepted` / `quest:progress` / `quest:ready` / `quest:completed` / `quest:failed` | module | quest summary/progress or expiry/failure |
 
 ## Adding content
 

@@ -491,7 +491,8 @@ companions and beasts do not.
 | map v0.3: static authored world with 22 sites and 29 routes, authored starting site, ASCII place map, procedural landmark interiors on first visit | working |
 | tutorial v0.1: persistent four-step opening checklist (create, arrive, first action, tavern) with labels in `tutorial/data.js` | working |
 | game v0.1: dark game page with HUD, journal, roads, encounters, combat, inventory and a five-objective arc; `debug.html` keeps the old sandbox | working |
-| town v1.1: tavern, guild, backstreets, Kaldra's Forge and market; rooms, trade, 11 quests, caravan-road and new-site work | working |
+| town v1.3: tavern, square, chapel, guild, backstreets, Kaldra's Forge, market, road and camp; rooms, trade, authored and dynamic quests, scheduled resident presence, caravan-road and new-site work | working |
+| named v0.1: persistent world identities outside the journal, individual recruitment gates, consequences, knowledge/memory, contextual quests and off-screen schedules/activity | working |
 | dialogue/trade/survival/populace v1.0: voices, merchant stock, needs, procedural locals | working |
 | combat v1.1: weapon damage, Strength gating, armor piercing, trained skills/cooldowns and battle items | working |
 | events v1.0: 125 choice events, requirements/checks, flags/cooldowns, location/action/aftermath triggers | working |

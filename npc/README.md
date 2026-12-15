@@ -177,8 +177,12 @@ One record per NPC (`npc.memories[id]`), saved with the game and isolated from o
 
 ## Phase 4: saving an NPC
 
-- The game People panel has a **Keep** action for temporary populace NPCs. It records the NPC
-  in the ledger (which promotes it to a Named NPC) and calls the normal save path.
+- The game People panel has a **Keep** action for temporary populace NPCs. It records the
+  NPC in the ledger (which promotes it to a saved Named NPC) and calls the normal save path.
+- Authored town residents are **not** Keep targets. They live in the `named` world-record
+  module, use live characters marked `journalExempt: true`, and are excluded from cards,
+  the 20-slot journal, ledger and residences. `npc.canSave(id)` returns `{ reason: "named" }`
+  and `registerSavedNpc()` refuses them.
 - `characters.save()` now emits a compact character snapshot in `character:saved`
   (identity, role/occupation, personality/traits/behavior, relation/level, factions,
   locationId, counters and the last 20 interactions).

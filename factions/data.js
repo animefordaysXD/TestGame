@@ -154,6 +154,8 @@ window.FactionsData = {
   "npcMemberships": {
     "sera": { "public": ["chapel"], "hidden": [] },
     "mara": { "public": ["town"], "hidden": [] },
+    "tansy": { "public": ["town"], "hidden": [] },
+    "edric": { "public": ["town"], "hidden": [] },
     "pip": { "public": ["town"], "hidden": [] },
     "garrick": { "public": ["guild"], "hidden": [] },
     "kaldra": { "public": ["forge"], "hidden": [] },

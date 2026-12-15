@@ -129,14 +129,88 @@ async function visit(world, siteKey) {
 
     const slept = [];
     world.engine.on("event:town:slept", (e) => slept.push(e));
-    const sleep = world.town.service("broken_wheel", "sleep");
+    const info = world.town.sleepOptions("broken_wheel");
+    assert.equal(info.ok, true);
+    assert.equal(info.maxUntilHour, 8, "tavern sleep is capped at 8:00 AM");
+    assert.equal(info.maxHours, 2, "at 06:00 only two hours remain");
+    world.character.body.blood = 40;
+    const sleep = world.town.service("broken_wheel", "sleep", 0, { hours: 8 });
     world.engine.flush();
     assert.equal(sleep.ok, true);
+    assert.equal(sleep.hours, 2, "a requested 8 hours is capped to the tavern limit");
     assert.equal(world.town.roomRented(), false, "sleeping uses the room");
-    assert.equal(world.character.stats.hpCurrent, world.character.stats.hpMax, "sleep restores all health");
-    assert.equal(world.engine.now.minutes - minutesBefore, 480, "sleeping advances eight hours");
+    assert.ok(world.character.stats.hpCurrent > 40, "sleep restores some HP");
+    assert.ok(world.character.stats.hpCurrent <= world.character.stats.hpMax, "sleep never exceeds max HP");
+    assert.ok(world.character.body.blood > 40, "sleep restores blood");
+    assert.equal(world.engine.now.minutes - minutesBefore, 120, "sleeping stops at 8:00 AM");
     assert.equal(slept.length, 1);
+    assert.equal(slept[0].data.hours, 2);
     assert.ok(slept[0].data.after > slept[0].data.before);
+  }
+
+  // ----- sleep duration, recovery and hunger/thirst scaling ---------------------------
+  {
+    const world = buildEngine(102);
+    world.engine.state.time.startDate = "1000-01-01T22:00:00Z";
+    world.engine.state.time.minutes = 0;
+    await visit(world, "broken_wheel");
+    world.town.service("broken_wheel", "rent_room");
+    world.character.stats.hpCurrent = Math.max(1, Math.round(world.character.stats.hpMax * 0.25));
+    CharacterBody.damagePart(world.character.body, "torso", 30);
+    const torsoBeforeSleep = CharacterBody.partOf(world.character.body, "torso").hp;
+    world.character.body.blood = 30;
+    const hungerBefore = world.engine.state.modules.survival.hunger;
+    const thirstBefore = world.engine.state.modules.survival.thirst;
+    const before = world.engine.now.minutes;
+    const slept = world.town.service("broken_wheel", "sleep", 0, { hours: 4 });
+    world.engine.flush();
+    assert.equal(slept.hours, 4);
+    assert.equal(world.engine.now.minutes - before, 240, "four hours advance the clock by four hours");
+    assert.ok(world.character.stats.hpCurrent > Math.round(world.character.stats.hpMax * 0.25), "sleep restores HP");
+    assert.ok(CharacterBody.partOf(world.character.body, "torso").hp > torsoBeforeSleep, "sleep restores body-part health");
+    assert.ok(world.character.body.blood > 30, "sleep restores blood");
+    assert.ok(Math.abs((hungerBefore - world.engine.state.modules.survival.hunger) - 5) < 0.6, "four hours costs about five hunger");
+    assert.ok(Math.abs((thirstBefore - world.engine.state.modules.survival.thirst) - 5) < 0.6, "four hours costs about five thirst");
+    assert.equal(world.town.sleepOptions("broken_wheel").maxHours, 6, "after four hours of sleep, six hours remain until 08:00");
+  }
+
+  {
+    const world = buildEngine(103);
+    world.engine.state.time.startDate = "1000-01-01T22:00:00Z";
+    world.engine.state.time.minutes = 0;
+    await visit(world, "broken_wheel");
+    world.town.service("broken_wheel", "rent_room");
+    world.character.stats.hpCurrent = 1;
+    world.character.body.blood = 1;
+    const hungerBefore = world.engine.state.modules.survival.hunger;
+    const thirstBefore = world.engine.state.modules.survival.thirst;
+    const slept = world.town.service("broken_wheel", "sleep", 0, { hours: 8 });
+    world.engine.flush();
+    assert.equal(slept.hours, 8);
+    assert.ok(world.character.stats.hpCurrent <= world.character.stats.hpMax, "eight hours never exceed max HP");
+    assert.ok(world.character.body.blood <= 100, "blood never exceeds its maximum");
+    assert.ok(Math.abs((hungerBefore - world.engine.state.modules.survival.hunger) - 10) < 0.6, "eight hours costs about ten hunger");
+    assert.ok(Math.abs((thirstBefore - world.engine.state.modules.survival.thirst) - 10) < 0.6, "eight hours costs about ten thirst");
+  }
+
+  // ----- casino service emits an authoritative win -----------------------------------
+  {
+    const world = buildEngine(104);
+    await visit(world, "broken_wheel");
+    world.character.gold = 20;
+    const wins = [];
+    world.engine.on("event:casino:won", (e) => wins.push(e));
+    const original = world.engine.rng.next;
+    world.engine.rng.next = () => 0;
+    const result = world.town.service("broken_wheel", "gamble");
+    world.engine.rng.next = original;
+    world.engine.flush();
+    assert.equal(result.ok, true);
+    assert.equal(result.win, true);
+    assert.equal(result.payout, 30);
+    assert.equal(world.character.gold, 40, "bet 10, win 30");
+    assert.equal(wins.length, 1);
+    assert.equal(wins[0].data.amount, 30);
   }
 
   // ----- no room, no sleep; no gold, no room -----------------------------------------
@@ -270,9 +344,14 @@ async function visit(world, siteKey) {
     assert.equal(world.town.npcRelation("garrick"), relationBefore + 50, "NPC relations rise");
     assert.ok(world.town.npcActivity("garrick").activity, "NPCs have a visible activity");
 
+    const firstRecruit = world.town.recruitCompanion("garrick");
+    assert.equal(firstRecruit.ok, false, "town allies do not join on the first ask");
+    assert.equal(firstRecruit.reason, "consider");
+    assert.equal(world.town.recruitCompanion("garrick").reason, "cooldown", "asking again immediately is rejected");
+    world.engine.state.modules.town.companionOffers.garrick.lastTick = world.engine.now.tick - 1000;
     const recruit = world.town.recruitCompanion("garrick");
     world.engine.flush();
-    assert.equal(recruit.ok, true, "a trusted NPC can be recruited");
+    assert.equal(recruit.ok, true, "a trusted NPC can be recruited after considering");
     assert.equal(world.town.companionBonus(), 1, "a companion grants a small combat bonus");
     assert.ok(world.town.companions().some((companion) => companion.id === "garrick"));
 

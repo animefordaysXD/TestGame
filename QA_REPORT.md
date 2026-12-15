@@ -1,8 +1,39 @@
 # QA Report — Long Session and Browser Playtest
 
-**Date:** 2026-12-11  
+**Date:** 2026-12-15  
 **Build:** current working tree (uncommitted)  
 **Mode:** simulated QA tester + player, Node long-session harness plus browser playthrough.
+
+## Named NPC simulation pass
+
+- Added `named/` records for all authored town residents. They own same-id live
+  `characters.named` instances with `journalExempt: true`; no named resident creates a card,
+  ledger entry or residence, and `town.keepNpc()` rejects them.
+- Verified the ordinary journal still accepts 20 saved NPCs, rejects the 21st, and remains
+  unaffected by any number of named records.
+- Verified individual recruitment gates: the mayor has a permanent obligation; Sera requires
+  relation, favor and chapel standing; the first ask starts the existing consideration period
+  and a later decision recruits her without creating journal/card artifacts.
+- Verified threats consider authority/courage/witnesses. Harming Edric Vane produced a known
+  murder, hostile town/town_guard standing, a hostile location, guard enforcers, a persistent
+  120-gold player bounty, death/vacancy state and memories; all survived save/load.
+- Verified contextual quest offers, duplicate prevention, completion/favor trust and
+  expiry/failure/broken-promise consequences.
+- Verified schedule movement: Edric moves from the village to the Broken Wheel at lunch, the
+  tavern lists him only while present, and location/activity survive save/load.
+- Verified significant events can disrupt a routine: a reported threat moved Edric into a
+  watch meeting, the disruption expired on its tick, and his normal court schedule resumed.
+- Verified deterministic off-screen world events occur while the player is elsewhere.
+- Verified knowledge boundaries: a witness learns a crime, an unrelated distant resident does
+  not, an official report informs the authority, local rumours spread only at the same site,
+  and shared knowledge persists.
+- Verified priority ordering and bounded proposal handling: current-site residents rank first;
+  intentions/memories are stored; unverified AI knowledge proposals are rejected; a 220-tick
+  simulation keeps world events, memories, knowledge and logs capped without journal/ledger
+  leakage.
+- Browser smoke: People now labels named residents, removes Keep, shows Ask to join/Attack,
+  reports unmet requirements, and produces no console errors.
+- `npm test`: **69 Node test files pass**.
 
 ## Test harness
 
@@ -604,3 +635,90 @@ slice.
   Chronicle opened; Menu opened and Save closed it with a "Saved ..." status; Local AI
   closed the Menu and opened the AI panel; Escape/backdrop close worked. No console errors.
 - Full suite: 63 Node test files passing.
+
+
+## Beasts vs intelligent races (2026-12-14)
+
+- Beast generation now uses animal age ranges from `bestiary/data.js` (boar 1-8, wolf 1-10,
+  direwolf 2-12, cave bear 2-18, giant spider 1-5, young dragon 1-40). Intelligent races keep
+  the people age range.
+- Beasts use eight mob personalities with two traits each (Loyal, Stubborn, Skittish, Bold,
+  Docile, Fierce, Curious, Territorial) and only the mob behavior axes. Goblins, orcs and
+  werewolves keep the full people personality list.
+- Save/load repairs old beast records: age is clamped to the species range, human traits are
+  replaced with mob traits, and the personality/behavior is converted.
+- Faction and location standing ignore beast kills; intelligent raiders still lower location
+  standing. Murder is not charged for killing an animal.
+- Taming: traits adjust tame chance, starting bond/loyalty/morale, feed bond and the bond
+  needed to train. Loyal beasts are easier and train earlier; Stubborn beasts are harder.
+  Tamed companion records store traits/personality and show them in Companions.
+- Added `test/mobs.test.cjs`; expanded `test/factions.test.cjs` and `test/taming.test.cjs`.
+- Full suite: 64 Node test files passing.
+
+
+## Achievement and class frameworks (2026-12-14)
+
+- Added `achievement/`: definitions, progress, capped one-shot unlocks, generic
+  `achievement:event` reporting, save/load state and UI list.
+- Added `classes/`: unlocked/selected class state, achievement-driven unlocks, future
+  level/xp/points and empty ability/passive/branch fields. Achievement and class state remain
+  separate modules/slices.
+- Initial definitions: High Roller / Gambler (casino gold won), Duelist / Duelist (legacy
+  duels only), Murderer / Murderer (innocent non-beast kills only), Beast Tamer / Beast Tamer
+  (combat tames only).
+- Taming now tags `taming:tamed` with `method` (default `combat`); non-combat taming can
+  pass `noncombat` so it does not count.
+- UI: Journal drawer shows achievement progress; Character drawer shows the active class and
+  a selector for unlocked classes.
+- Added `test/achievement-classes.test.cjs`; full suite is 65 Node test files.
+- Browser smoke: existing save loaded with zeroed achievement/class panels and no console
+  errors.
+
+
+## World systems, progression and gameplay expansion (2026-12-14)
+
+- Residences: new `residence/` module maps existing character cards to 20 houses. Card save
+  assigns the first free house; card removal frees it. Card-only NPCs can still be talked to
+  through a profile built from the card when no live named record exists.
+- Journal cap: `npc.save` and `registerSavedNpc` reject a new 21st card with the exact
+  message "Your journal is full. Forget someone?" Updates to existing cards are allowed.
+- Non-combat taming: `taming.canTame(id, { noncombat: true })` bypasses the HP threshold with
+  a chance penalty; `tame(..., { method: "noncombat" })` fires the tagged event. The Threats
+  panel shows Approach only at bestiary taming sites and only when Beast Tamer is active.
+- Sleep: 1/4/6/8-hour choices, per-hour HP/part/blood recovery, proportional hunger/thirst,
+  and configurable accommodation caps. Tavern sleep is capped at 08:00 AM; the UI shows the
+  permitted duration and caps oversized requests.
+- Items: explicit category (tool/consumable/material), rope tool, tool use without
+  consumption, and battle item validation before consumption.
+- Factions: combat penalises only the victim's actual affiliation; local standing changes on
+  known crimes, not merely because a hostile died there.
+- Capture/bounty: rope restraint for captured NPCs, jail handover with a separately disclosed
+  fee, 50% kill bounty, 100% minus fee for live delivery, delivered prisoners leave remains,
+  and duplicate claims/deliveries are rejected.
+- Combat UI: exact target hit chance from combat calculations in duels and tactical battles,
+  plus low-HP and low-blood warnings with reduced-motion support.
+- Corpse attraction: site-wide swarm cooldown layered over per-corpse caps; relevant deaths
+  add an unattended-corpse warning.
+- Tests added/updated: `residence.test.cjs`, `bounty.test.cjs`, town sleep/casino,
+  item categories, faction attribution, attraction cooldown, non-combat taming.
+- Save compatibility: no save-format bump. New module slices normalise missing fields; old saves
+  gain empty achievements, classes, residences, bounties and cooldowns without resetting
+  existing progress.
+- Full suite: 67 Node test files passing (`npm test`, exit 0).
+- Browser QA: Residences opened with 20 houses, occupied houses opened the saved NPC
+  dialogue, class/achievement panels rendered, and no console errors occurred.
+
+
+## Harder companion recruitment (2026-12-14)
+
+- Party: minimum relation raised to 45; first ask only starts consideration; a 144-tick
+  consideration cooldown blocks immediate re-asks; the decision requires relation 55+ and can
+  still fail. Refusals start a 288-tick cooldown and stack a 12-point chance penalty.
+  Consideration/refusal state persists in the party slice.
+- Town allies: minimum relation 60; first ask starts a 144-tick consideration period; asking
+  again during it is rejected; the second ask after the cooldown succeeds.
+- UI: People panel shows "Ask again later" while cooling down, explains trust requirements,
+  and the dialogue/action notices explain consideration, cooldown and refusal timing.
+- Tests: ledger-party covers first-ask consider, immediate cooldown rejection, refusal
+  cooldown and delayed success; town covers delayed town-ally recruitment.
+- Full suite: 67 Node test files passing.

@@ -186,9 +186,19 @@ window.ItemsData = {
       "key": "survival_knife",
       "name": "Survival Knife",
       "kind": "tool",
+      "category": "tool",
       "price": 8,
       "battle": false,
       "description": "A short, sturdy knife for skinning, gutting and cutting snares."
+    },
+    {
+      "key": "rope",
+      "name": "Rope",
+      "kind": "tool",
+      "category": "tool",
+      "price": 6,
+      "battle": false,
+      "description": "Stout hemp rope. Used to restrain a captured prisoner; not consumed by ordinary use."
     },
     {
       "key": "bear_pelt",

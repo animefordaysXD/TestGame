@@ -125,10 +125,34 @@ assert.ok(questSection.fields.some((field) => field.key === "rewards" && field.t
 assert.ok(questSection.fields.some((field) => field.key === "readyText"), "quests expose turn-in text");
 const objectiveField = questSection.fields.find((field) => field.key === "objectives");
 assert.ok(objectiveField && objectiveField.itemFields.some((field) => field.key === "topic"), "quest objectives can require a topic");
+const npcSection = sections.find((section) => section.id === "town-npcs");
+assert.ok(npcSection, "the town NPC editor exists");
+for (const key of ["background", "age", "race", "level", "archetype", "occupation", "personality", "traits", "behavior"]) {
+  assert.ok(npcSection.fields.some((field) => field.key === key), `town NPCs expose ${key}`);
+}
+assert.equal(npcSection.fields.find((field) => field.key === "personality").type, "group", "personality is an editable id/name group");
+assert.equal(npcSection.fields.find((field) => field.key === "behavior").type, "map", "behavior axes use the shared map editor");
+assert.deepEqual(S.optionsFor("behaviorAxes", ctx), [
+  { value: "aggression", label: "Aggression" },
+  { value: "caution", label: "Caution" },
+  { value: "sociability", label: "Sociability" },
+  { value: "honesty", label: "Honesty" },
+  { value: "generosity", label: "Generosity" },
+  { value: "loyalty", label: "Loyalty" },
+  { value: "curiosity", label: "Curiosity" },
+  { value: "ambition", label: "Ambition" }
+], "behavior-axis options come from the character definitions");
 const mobSection = sections.find((section) => section.id === "bestiary-mobs");
 assert.ok(mobSection && mobSection.fields.some((field) => field.key === "nature"), "the bestiary editor exposes nature");
 assert.ok(mobSection && mobSection.fields.some((field) => field.key === "tameDifficulty"), "the bestiary editor exposes taming difficulty");
 assert.ok(sections.some((section) => section.id === "town-factions"), "the faction editor exists");
+const namedNpcSection = sections.find((section) => section.id === "named-npcs");
+assert.ok(namedNpcSection, "the named NPC editor exists");
+for (const key of ["importance", "authority", "courage", "recruitable", "requirements", "goals", "worldActivities"]) {
+  assert.ok(namedNpcSection.fields.some((field) => field.key === key), `named NPCs expose ${key}`);
+}
+assert.ok(sections.some((section) => section.id === "named-quests"), "named quest templates are editable");
+assert.ok(sections.some((section) => section.id === "named-activities"), "off-screen activities are editable");
 assert.ok(sections.some((section) => section.id === "event-list"), "the choice-event editor exists");
 const eventSection = sections.find((section) => section.id === "event-list");
 assert.ok(eventSection.fields.some((field) => field.key === "choices" && field.type === "json"), "event choices are editable");

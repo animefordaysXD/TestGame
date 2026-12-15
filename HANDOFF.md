@@ -2,8 +2,8 @@
 
 **Repository:** <https://github.com/animefordaysXD/TestGame>
 
-**Last updated:** 2026-12-13
-**Current spec:** `ENGINE_SPEC.md` v1.22
+**Last updated:** 2026-12-15
+**Current spec:** `ENGINE_SPEC.md` v1.24
 **Status:** playable dark medieval game page with a redesigned candlelit/parchment UI. The
 character creator is the landing screen; creating a character starts them in Greywatch
 Village. The page shows a portrait/character column, central scene and actions,
@@ -11,14 +11,96 @@ quests/roads/known-places column and a full-width chronicle. Underneath: levels 
 F-S power ranks and rank-scaled XP, manual stat points, trained combat skills and battle
 items, creature anatomy and body-part health, wild wolf/goblin farming in Whispering Wood,
 Greywatch's tavern/forge/market/guild/blacksmith/temple/docks, NPC memory mirrors, a 22-site
-authored map with procedural landmark interiors, 125 choice events, 27 items, 11 town quests,
+authored map with procedural landmark interiors, 125 choice events, 27 items, 13 town quests,
 body-part equipment, timed travel, save files, a status tree, a content editor, an optional
 on-device AI runtime, persistent NPC character cards and per-NPC memory, and optional
 user-selected local models or OpenAI-compatible API endpoints. A separate `war/` module adds
 deterministic squad battles with an ASCII command page (`war.html`); it is not registered in
 the main game.
 
-**Latest pass (Dec 2026):** Travel popup and full 2D world map. Travel no longer renders in
+**Latest pass (Dec 2026):** Named NPC intelligence and world simulation. Added `named/`, a
+persistent world layer for every authored town resident. Named records carry importance,
+tier, authority, courage, obligations, goals, ambitions, personal recruitment requirements,
+favors, broken promises, flags, relationships, memories, knowledge, generated quest history
+and off-screen activity. They own same-id live `characters.named` instances marked
+`journalExempt: true`, so schedules, presence, crime witnesses and combat work normally while
+cards, the journal cap, ledger and residences stay reserved for ordinary saved NPCs.
+`town.keepNpc()` now rejects named residents. Recruitment is individual: relation/favor/
+faction/reputation/quest/flag conditions plus optional payment; mayors and guildmasters can
+have permanent obligations, and successful recruitment still uses the existing party
+consideration/decision flow. Threats weigh authority, courage and witnesses; harming a named
+resident creates a known crime, hostile faction/location standing, guard response, persistent
+player bounty, death/vacancy state and memories. Knowledge only arrives through witnesses,
+official reports or `shareKnowledge`. Named quest templates register through the town quest
+system with conditions, cooldowns, duplicate prevention, expiry/failure and favor/trust
+effects. Schedule entries may name a site, so `world.updateSchedule()` moves residents and
+`town.venueView()` lists only those currently present. Threats, incidents and non-fatal harm
+can temporarily disrupt a resident's routine through `disruptSchedule()`; the override expires
+on its tick. Off-screen activity runs every 36 ticks
+deterministically with no LLM calls. Rumours propagate only locally with source/credibility;
+priority ordering favours current-site, hostile/disrupted and active-quest residents; and
+`propose()` is a bounded reasoning bridge that rejects unverified knowledge instead of letting
+an LLM invent world facts. Added `test/named-npc.test.cjs`, updated `test/town-named.test.cjs`,
+expanded the editor with Named records/quests/activities and updated docs; full suite is 69
+Node test files.
+
+**Previous pass (Dec 2026):** Authored Greywatch resident profiles. The tavern owner (Mara
+Vell), tavern maid (Tansy Reed), healer (Sera Holt) and mayor (Edric Vane) gained authored
+backgrounds, personality/traits/behavior, schedules, faction memberships, dialogue topics and
+two cross-venue errands. This pass is superseded by the named world layer above.
+
+**Earlier pass (Dec 2026):** Companion recruitment is now a multi-step commitment. Party
+candidates need relation 45+ to be asked; the first ask only starts a 144-tick consideration
+period (about one day at default ticks), asking again during it is rejected, and the actual
+decision needs relation 55+, can still fail, and becomes less likely after each refusal.
+Refusals start a 288-tick cooldown and stack a chance penalty. Town allies likewise need
+relation 60+ and a 144-tick consideration period before agreeing. Offers are stored in the
+party/town slices for save/load, and the People panel/dialogue show “asking again later”,
+trust requirements and remaining time. Added tests for first-ask consideration, immediate
+re-ask cooldown, refusal cooldown and the delayed town-ally join.
+
+**Previous pass (Dec 2026):** Saved-NPC residences, non-combat taming, sleep, inventory
+categories, faction attribution, restraint/bounties, combat information and corpse swarm
+controls. A new `residence/` module assigns the existing character cards to twenty houses
+in a dedicated Residences map; the journal now rejects the 21st saved NPC with “Your journal
+is full. Forget someone?” and deleting a card frees its house. `taming/` now supports a
+non-combat approach gated by the Beast Tamer class; only combat tames count toward the
+achievement. Sleep accepts 1/4/6/8-hour choices, restores HP/body parts/blood per hour,
+scales hunger/thirst by duration, and caps tavern sleep at 08:00 through configurable
+accommodations. Items now distinguish tools and consumables, add rope, and battle items are
+only consumed after a valid use. Faction attribution now penalises the victim’s actual
+affiliation and local standing only through known crimes, so hostile bandits no longer
+damage the town. Captured NPCs can be tied with rope and delivered at the jail; bounties pay
+50% on a confirmed kill or 100% minus the disclosed jail fee on live delivery, once only.
+The duel/battle UI shows targeting hit chances and low-vital warnings; the bestiary/casino
+services provide authoritative events for achievements; corpse attraction has a site-wide
+swarm cooldown and relevant deaths warn about unattended remains. Added residence and bounty
+tests and expanded town/items/factions/attraction/taming tests. Full suite: 67 Node test
+files pass.
+
+**Previous pass (Dec 2026):** Achievement and class frameworks. Added a separate
+`achievement/` module that records event-driven progress from `combat:ended` (with `duel`
+and `innocent` distinctions), `taming:tamed` (combat method only), `casino:won`, and a
+generic `achievement:event` report path; unlocks fire once and persist. Added a separate
+`classes/` module that unlocks Beast Tamer, Gambler, Duelist and Murderer from matching
+achievements, tracks a selected class, and carries empty level/xp/points/abilities/passives/
+branches fields for a future skill tree. The Journal drawer lists achievement progress and
+the Character drawer shows/selects unlocked classes. Added
+`test/achievement-classes.test.cjs`; full suite is 65 Node test files.
+
+**Previous pass (Dec 2026):** Beasts and intelligent races now generate different details.
+Beasts use animal age ranges (boar 1–8, wolf 1–10, direwolf 2–12, cave bear 2–18, giant
+spider 1–5, young dragon 1–40) and a short mob personality pool (Loyal, Stubborn, Skittish,
+Bold, Docile, Fierce, Curious, Territorial) with two traits and only the relevant behavior
+axes; goblins, orcs and werewolves keep the full people personality and age range. Older
+saves are repaired on load: a boar generated at 53 or with Kind/Cruel traits is clamped and
+converted to a mob profile. Tamed beasts keep their traits, which now adjust tame chance,
+starting bond/loyalty/morale, feeding and the bond needed to train (Loyal trains earlier,
+Stubborn later). Killing a beast no longer changes faction or location standing or creates
+a murder charge; intelligent raiders still do. Added `test/mobs.test.cjs` and expanded the
+faction/taming tests. Full suite: 64 Node test files pass.
+
+**Previous pass (Dec 2026):** Travel popup and full 2D world map. Travel no longer renders in
 the scene: a modal opens from any **Travel** button or the new **World map** button, shows
 the 2D ASCII world map, route list, progress, stage text and event choices, cannot be closed
 while the party is moving, and stays open on arrival so another road can be chosen. The map

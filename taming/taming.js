@@ -1,4 +1,4 @@
-/* Taming module v0.1 — calm and keep beasts.
+/* Taming module v0.2 — calm and keep beasts.
    Only creatures with `nature: "beast"` and `tameable: true` can be tamed. Races are never
    tameable; they use the town/dialogue/faction recruitment path instead.
    The module owns the `taming` slice and never edits another module's slice directly. */
@@ -27,6 +27,7 @@
   const DIFFICULTY_WEIGHT = num(SET.difficultyWeight, 1.5);
   const BAIT_BONUS = num(SET.baitBonus, 8);
   const LOW_HP_BONUS = num(SET.lowHpBonus, 5);
+  const NONCOMBAT_PENALTY = Math.max(0, num(SET.nonCombatChancePenalty, 20));
   const MIN_CHANCE = clamp(num(SET.minChance, 5), 0, 100);
   const MAX_CHANCE = clamp(num(SET.maxChance, 95), 0, 100);
   const COOLDOWN_TICKS = Math.max(0, int(SET.cooldownTicks, 120));
@@ -38,6 +39,24 @@
   const TRAIN_MIN_BOND = clamp(num(SET.trainMinBond, 30), 0, 100);
   const ACTIVE_ARMOR_BONUS = Math.max(0, num(SET.activeArmorBonus, 1));
   const XP_PER_TAME = Math.max(0, int(SET.xpPerTame, 10));
+  const TRAIT_EFFECTS = D.traitEffects && typeof D.traitEffects === "object" ? D.traitEffects : {};
+  const TRAIT_BY_NAME = new Map(Object.entries(TRAIT_EFFECTS).map(([key, value]) => [key.toLowerCase(), value || {}]));
+
+  const traitList = (entity) => Array.isArray(entity && entity.traits)
+    ? entity.traits.map(text).filter(Boolean) : [];
+  const traitEffects = (entity) => {
+    const total = { tameChance: 0, bond: 0, loyalty: 0, morale: 0, trainBond: 0, feedBond: 0 };
+    for (const trait of traitList(entity)) {
+      const effect = TRAIT_BY_NAME.get(trait.toLowerCase());
+      if (!effect) continue;
+      for (const key of Object.keys(total)) {
+        const value = Number(effect[key]);
+        if (Number.isFinite(value)) total[key] += value;
+      }
+    }
+    return total;
+  };
+  const trainBondFor = (entity) => clamp(TRAIN_MIN_BOND + traitEffects(entity).trainBond, 0, 100);
 
   function createTamingModule() {
     let engine = null, bound = false;
@@ -107,13 +126,14 @@
       return s.activeId ? s.companions[s.activeId] || null : null;
     };
 
-    const canTame = (beastId) => {
+    const canTame = (beastId, options = {}) => {
+      const noncombat = options && options.noncombat === true;
       const beast = beastFor(beastId);
       if (!beast) return { ok: false, reason: "missing" };
       if (text(beast.nature) !== "beast") return { ok: false, reason: "race", nature: text(beast.nature) };
       if (beast.tameable !== true) return { ok: false, reason: "not_tameable" };
       const hp = hpPercent(beast);
-      if (hp > HP_THRESHOLD) return { ok: false, reason: "hp", hpPercent: hp, threshold: HP_THRESHOLD };
+      if (!noncombat && hp > HP_THRESHOLD) return { ok: false, reason: "hp", hpPercent: hp, threshold: HP_THRESHOLD };
       const s = normalize();
       const attempt = s.attempts[beast.id];
       if (attempt && attempt.tick + COOLDOWN_TICKS > engine.now.tick) {
@@ -123,42 +143,55 @@
       const skill = character && character.skills ? Math.max(0, num(character.skills.animal_handling, 0)) : 0;
       const cunning = character && character.stats ? Math.max(0, num(character.stats.cun, 0)) : 0;
       const difficulty = Math.max(0, num(beast.tameDifficulty, 12));
+      const traits = traitList(beast);
+      const effects = traitEffects(beast);
       const bag = items();
       const hasBait = !!bag && typeof bag.count === "function" && bag.count("bait") > 0;
-      let chance = BASE_CHANCE + skill * SKILL_WEIGHT + cunning * CUNNING_WEIGHT - difficulty * DIFFICULTY_WEIGHT;
+      let chance = BASE_CHANCE + skill * SKILL_WEIGHT + cunning * CUNNING_WEIGHT - difficulty * DIFFICULTY_WEIGHT + effects.tameChance;
+      if (noncombat) chance -= NONCOMBAT_PENALTY;
       if (hasBait) chance += BAIT_BONUS;
       if (hp <= 10) chance += LOW_HP_BONUS;
       chance = Math.round(clamp(chance, MIN_CHANCE, MAX_CHANCE));
       return {
         ok: true, chance, difficulty, hpPercent: hp, threshold: HP_THRESHOLD,
-        skill, cunning, hasBait, beast
+        skill, cunning, hasBait, beast, traits, effects, trainBond: trainBondFor(beast), noncombat
       };
     };
 
     const tame = (beastId, options = {}, depth = 0) => {
-      const check = canTame(beastId);
+      const check = canTame(beastId, options);
       if (!check.ok) return { ...check, success: false };
       const beast = check.beast;
       const bag = items();
       const useBait = options.bait !== false && check.hasBait;
+      const method = text(options && options.method) || "combat";
+      if (method === "noncombat" && options.classAllowed !== true) {
+        return { ok: false, reason: "class", success: false };
+      }
       if (useBait && bag && typeof bag.consume === "function") bag.consume("bait", 1, depth + 1);
       const roll = Math.round(engine.rng.next() * 1000) / 10;
       const success = roll < check.chance;
       const s = normalize();
       s.lastResult = {
         beastId: beast.id, name: beast.name, chance: check.chance, roll,
-        success, bait: useBait, atTick: engine.now.tick
+        success, bait: useBait, method, atTick: engine.now.tick
       };
       if (success) {
         const species = text(beast.species) || text(beast.race);
+        const effects = check.effects || traitEffects(beast);
         s.companions[beast.id] = {
           id: beast.id,
           name: text(beast.name) || species || "Beast",
           species,
           mobKey: text(beast.mobKey),
+          traits: traitList(beast),
+          personality: beast.personality && typeof beast.personality === "object" ? { ...beast.personality } : null,
           role: text(ROLES[species]) || "guard",
           level: Math.max(1, int(beast.level, 1)),
-          bond: 45, loyalty: 50, morale: 70, hunger: 60,
+          bond: clamp(45 + num(effects.bond, 0), 0, 100),
+          loyalty: clamp(50 + num(effects.loyalty, 0), 0, 100),
+          morale: clamp(70 + num(effects.morale, 0), 0, 100),
+          hunger: 60,
           injured: false,
           mountable: false,
           tricks: [],
@@ -173,7 +206,7 @@
         engine.fire({
           type: "taming:tamed",
           text: `${beast.name} yields and follows you.`,
-          data: { id: beast.id, name: beast.name, species, role: s.companions[beast.id].role, chance: check.chance, roll }
+          data: { id: beast.id, name: beast.name, species, role: s.companions[beast.id].role, chance: check.chance, roll, method }
         }, depth);
         engine.fire({ type: "combat:subdue", text: `${beast.name} is calmed.`, data: { beastId: beast.id } }, depth);
         engine.fire({ type: "character:clearTemp", text: "", data: { ids: [beast.id] } }, depth + 1);
@@ -199,7 +232,8 @@
       const itemKey = bag.count(FEED_ITEM) > 0 ? FEED_ITEM : (bag.count(FALLBACK_FEED_ITEM) > 0 ? FALLBACK_FEED_ITEM : "");
       if (!itemKey) return { ok: false, reason: "food" };
       bag.consume(itemKey, 1, depth + 1);
-      companion.bond = clamp(companion.bond + FEED_BOND, 0, 100);
+      const effects = traitEffects(companion);
+      companion.bond = clamp(companion.bond + FEED_BOND + num(effects.feedBond, 0), 0, 100);
       companion.morale = clamp(companion.morale + FEED_MORALE, 0, 100);
       companion.hunger = clamp(companion.hunger + FEED_HUNGER, 0, 100);
       s.updatedAtTick = engine.now.tick;
@@ -217,7 +251,8 @@
       if (!companion) return { ok: false, reason: "missing" };
       const name = text(trick);
       if (!name) return { ok: false, reason: "trick" };
-      if (companion.bond < TRAIN_MIN_BOND) return { ok: false, reason: "bond", needed: TRAIN_MIN_BOND, bond: companion.bond };
+      const needed = trainBondFor(companion);
+      if (companion.bond < needed) return { ok: false, reason: "bond", needed, bond: companion.bond };
       if (companion.tricks.includes(name)) return { ok: false, reason: "known" };
       companion.tricks.push(name);
       companion.bond = clamp(companion.bond - 2, 0, 100);
@@ -306,13 +341,13 @@
       stable,
       release,
       companionBonus,
-      companions: () => companionList().map((companion) => ({ ...companion })),
+      companions: () => companionList().map((companion) => ({ ...companion, trainBond: trainBondFor(companion) })),
       active: () => active() ? { ...active() } : null,
       tricks: () => TRICKS.slice(),
       status() {
         const s = normalize();
         return {
-          companions: companionList().map((companion) => ({ ...companion })),
+          companions: companionList().map((companion) => ({ ...companion, trainBond: trainBondFor(companion) })),
           activeId: s.activeId,
           active: s.activeId ? { ...s.companions[s.activeId] } : null,
           attempts: JSON.parse(JSON.stringify(s.attempts)),

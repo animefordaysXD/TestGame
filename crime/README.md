@@ -24,6 +24,7 @@ A witnessed crime in the wilderness has no authority to report to, so it stays
   larger sentence credit.
 - `release` resolves the charges and moves the player back to `releaseSite`.
 - The jail overlay lists charges, sentence, served time, gold and the three actions.
+- Killing a beast (`nature: "beast"`) is not murder and creates no charge.
 - Actual death is handled by `mainCharacter.setDefeat` and the Game Over overlay, not jail.
 
 ## Deferred

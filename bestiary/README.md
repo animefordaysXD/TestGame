@@ -6,9 +6,17 @@ the module owns the `bestiary` slice and never writes another module's slice dir
 ## Data
 
 `mobs` is a list of creatures. Each entry has `key`, `name`, `race`, `nature`, `tameable`,
-`tameDifficulty`, `archetype`, `levelRange`, `relation` (range and type), `gold`, a `material`
-item key and drop percentages. `sites` maps a map-site `key` to a chance, count range and
-weighted mob list.
+`tameDifficulty`, `ageRange` (beasts only), `archetype`, `levelRange`, `relation` (range and
+type), `gold`, a `material` item key and drop percentages. `sites` maps a map-site `key` to a
+chance, count range and weighted mob list.
+
+`bounty` is an optional reward amount on eligible intelligent raiders (goblin, orc, werewolf); most hostile NPCs have none.
+
+`ageRange` is the animal lifespan used when the character is generated: boar 1-8, wolf 1-10,
+direwolf 2-12, cave bear 2-18, giant spider 1-5, young dragon 1-40. Intelligent races omit it
+and use the people age range. Beasts also get a short mob personality (Loyal, Stubborn,
+Skittish, Bold, Docile, Fierce, Curious, Territorial) with two traits instead of the people
+personality archetypes.
 
 `loot` is a list of corpse drops (`key`, `chance`, `min`, `max`). `harvest` describes a
 tool-gated harvest (`tool`, `skill`, `minSkill`, `items`). Corpse loot is attached to the
@@ -44,8 +52,8 @@ the Old Watchtower, Reedwater Ford, the Salt Mine, Sunder Peak, Dustglass Waste 
 
 - On `location:visited` it clears its previous `source: "mob"` spawns, resolves the site key
   through the map module, rolls the table and fires `character:spawn` with
-  `{ source, name, role, race, species, nature, tameable, tameDifficulty, archetype, level,
-  relation, locationId, mobKey }`.
+  `{ source, name, role, race, species, nature, tameable, tameDifficulty, ageRange, archetype,
+  level, relation, locationId, mobKey }`.
 - On `combat:ended` with `winnerId: "main"` it pays gold through `mainCharacter:addGold`,
   rolls the material through `items:add` and sometimes a gear drop through `equipment:add`,
   then emits `bestiary:kill`.
@@ -71,6 +79,7 @@ for the most recent roll. Temporary Spawn remains the source of truth for living
 
 ## Taming
 
-The taming design is in `BEAST_TAMING.md`. The bestiary already supplies the nature/species/
-difficulty fields; the future `taming` module should consume them rather than reclassifying
-creatures. Beasts use a `beast` archetype profile; intelligent races keep their own archetypes.
+The taming design is in `BEAST_TAMING.md`. The bestiary supplies the nature/species/
+difficulty/age fields; the taming module consumes them rather than reclassifying creatures.
+Beasts use a `beast` archetype profile and a short mob personality; intelligent races keep
+their own archetypes and the full people personality list.

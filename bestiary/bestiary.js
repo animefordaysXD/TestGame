@@ -1,4 +1,4 @@
-/* Bestiary module v1.0 — wolves, goblins and other wild mobs.
+/* Bestiary module v1.1 — wolves, goblins and other wild mobs.
    On location:visited it clears previous `source: "mob"` spawns, rolls the site table and
    fires character:spawn with a race/name/archetype. On a player win it awards gold and a
    material or equipment drop. XP is handled by the progression module from the race baseXp. */
@@ -89,6 +89,8 @@
             nature: text(def.nature) || "beast",
             tameable: def.tameable === true,
             tameDifficulty: Math.max(0, int(def.tameDifficulty, 0)),
+            ageRange: Array.isArray(def.ageRange) ? def.ageRange.slice() : null,
+            bounty: Number(def.bounty) > 0 ? { amount: Math.max(0, int(def.bounty, 0)), source: "bestiary" } : null,
             archetype: def.archetype,
             level,
             relation: { value: relation, type: text(def.relationType) || "beast" },
@@ -218,6 +220,19 @@
         return !!def && text(def.nature) === "beast";
       },
       tameableMobs: () => (D.mobs || []).filter((mob) => text(mob.nature) === "beast" && mob.tameable !== false).map((mob) => ({ ...mob })),
+      tamingAt: (locationId) => {
+        const map = mapModule();
+        const site = map && typeof map.siteForLocation === "function" ? map.siteForLocation(locationId) : null;
+        const table = site ? SITES.get(site.key) : null;
+        if (!table) return [];
+        const seen = new Set();
+        return (table.mobs || []).map((entry) => MOBS.get(entry.key)).filter((def) => {
+          if (!def || seen.has(def.key)) return false;
+          if (text(def.nature) !== "beast" || def.tameable === false) return false;
+          seen.add(def.key);
+          return true;
+        }).map((def) => ({ ...def }));
+      },
       status() {
         const s = normalize();
         return { lastVisit: s.lastVisit ? { ...s.lastVisit } : null, mobs: Object.keys(s.mobs).length };

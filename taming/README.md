@@ -19,6 +19,8 @@ recruitment, dialogue and faction standing instead.
 - `cooldownTicks` — per-beast cooldown after a failed attempt.
 - `feedItem` / `fallbackFeedItem`, `feedBond`, `feedMorale`, `feedHunger`.
 - `trainMinBond`, `activeArmorBonus`, `xpPerTame`.
+- `traitEffects` — beast trait to tame chance, starting bond/loyalty/morale, feed bond and
+  training bond adjustment. Loyal is easier and trains earlier; Stubborn is harder.
 - `roles` — species to role (`guard`, `tracker`, `pack`, `mount`).
 - `tricks` — trainable trick names.
 
@@ -27,19 +29,25 @@ recruitment, dialogue and faction standing instead.
 1. Fight a beast down to the HP threshold.
 2. The duel shows **Calm (chance%)** for tameable beasts.
 3. `canTame(id)` checks nature, tameability, HP and cooldown, then computes the chance from
-   Animal Handling, Cunning, difficulty and bait.
-4. `tame(id)` optionally consumes bait, rolls, and on success creates a companion, awards XP,
-   clears the wild spawn and fires `combat:subdue`. Failure sets a cooldown.
-5. Feed, train, set active/stable and release from the Companion panel.
+   Animal Handling, Cunning, difficulty, the beast's traits and bait.
+4. `tame(id)` optionally consumes bait, rolls, and on success creates a companion with its
+   traits/personality, awards XP, clears the wild spawn and fires `combat:subdue`. Failure
+   sets a cooldown.
+5. The Beast Tamer class also enables a non-combat **Approach** action at bestiary taming
+   sites. It uses the same chance calculation with `nonCombatChancePenalty`, ignores the HP
+   threshold, and tags `taming:tamed` with `method: "noncombat"` so it does not count toward
+   Beast Tamer progress.
+6. Feed, train, set active/stable and release from the Companion panel. Trait effects adjust
+   starting bond/loyalty/morale, feeding and the bond needed to train.
 
 ## Public API
 
 | call | effect |
 |---|---|
-| `canTame(id)` | `{ ok, chance, difficulty, hpPercent, hasBait, ... }` or a refusal reason |
+| `canTame(id)` | `{ ok, chance, difficulty, hpPercent, traits, effects, trainBond, ... }` or a refusal reason |
 | `tame(id, options)` | Attempt; `{ success, companion?, chance, roll }` |
-| `feed(id)` | Consume meat/bait; raises bond, morale and hunger |
-| `train(id, trick)` | Teach a trick if bond is 30+ |
+| `feed(id)` | Consume meat/bait; raises bond, morale and hunger (trait-adjusted bond) |
+| `train(id, trick)` | Teach a trick at the trait-adjusted bond threshold |
 | `setActive(id)` / `stable(id)` / `release(id)` | Roster control |
 | `companions()` / `active()` / `companionBonus()` | Read state |
 | `tricks()` | Available trick names |
@@ -50,8 +58,8 @@ recruitment, dialogue and faction standing instead.
 ```js
 taming: {
   companions: {
-    [id]: { id, name, species, mobKey, role, level, bond, loyalty, morale, hunger,
-            injured, mountable, tricks[], tamedAtTick, tamedAt }
+    [id]: { id, name, species, mobKey, traits[], personality, role, level, bond, loyalty,
+            morale, hunger, injured, mountable, tricks[], tamedAtTick, tamedAt }
   },
   activeId: "",
   attempts: { [id]: { tick, count } },

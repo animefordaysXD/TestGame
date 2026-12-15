@@ -31,10 +31,11 @@
     const charModule = () => engine.modules.get("characters");
     const map = () => engine.modules.get("map");
 
-    const defaults = () => ({ corpses: {}, last: null, updatedAtTick: null });
+    const defaults = () => ({ corpses: {}, sites: {}, last: null, updatedAtTick: null });
     const normalize = () => {
       const s = engine.slice("attraction", defaults());
       if (!s.corpses || typeof s.corpses !== "object" || Array.isArray(s.corpses)) s.corpses = {};
+      if (!s.sites || typeof s.sites !== "object" || Array.isArray(s.sites)) s.sites = {};
       if (!s.last || typeof s.last !== "object") s.last = null;
       if (!Number.isFinite(Number(s.updatedAtTick))) s.updatedAtTick = null;
       return s;
@@ -189,6 +190,8 @@
           nature: text(mob.nature) || "beast",
           tameable: mob.tameable === true,
           tameDifficulty: Math.max(0, int(mob.tameDifficulty, 0)),
+          ageRange: Array.isArray(mob.ageRange) ? mob.ageRange.slice() : null,
+          bounty: Number(mob.bounty) > 0 ? { amount: Math.max(0, int(mob.bounty, 0)), source: "bestiary" } : null,
           archetype: mob.archetype,
           level,
           relation: { value: relationValue, type: text(mob.relationType) || "beast" },
@@ -213,6 +216,7 @@
     const investigatorsAt = (locationId) => livingAt(locationId).filter((character) => character.investigating);
 
     const processCorpse = (corpse, context, depth) => {
+      const s = normalize();
       const state = corpseState(corpse);
       if (!state) return null;
       const max = Math.max(0, int(SET.maxAttractionsPerCorpse, 2));
@@ -221,6 +225,11 @@
       if (state.lastAtTick !== null && engine.now.tick - int(state.lastAtTick, 0) < cooldown) return { skipped: "cooldown" };
       if (state.investigators >= Math.max(0, int(SET.maxInvestigatorsPerCorpse, 2))) return { skipped: "investigators" };
       const siteKey = siteKeyFor(corpse.locationId, context.siteKey);
+      const siteState = siteKey ? s.sites[siteKey] : null;
+      const siteCooldown = Math.max(1, int(SET.siteCooldownTicks, 60));
+      if (siteState && siteState.lastAtTick !== null && engine.now.tick - int(siteState.lastAtTick, 0) < siteCooldown) {
+        return { skipped: "site_cooldown" };
+      }
       const candidates = candidatesFor(corpse, siteKey);
       if (!candidates.length) {
         engine.fire({
@@ -252,7 +261,7 @@
       const result = spawnInvestigator(heading, corpse, context, depth + 1);
       state.attractions += 1;
       state.lastMobKey = text(heading.mob.key);
-      const s = normalize();
+      if (siteKey) s.sites[siteKey] = { lastAtTick: engine.now.tick, corpseId: corpse.id };
       s.last = {
         corpseId: corpse.id, corpseName: corpse.name, type: state.type,
         mobKey: text(heading.mob.key), mobName: text(heading.mob.name),

@@ -10,10 +10,10 @@
 > - `IDEAS.md` - running idea list; decisions graduate to `DESIGN.md`.
 > - `MODULES.md` (this file) - practical per-module map and adjustment guide.
 
-**Last updated:** 2026-12-13
-**Build:** core v0.2, characters v0.6, mainCharacter v0.8, creator v0.1, equipment v0.4,
-locations v0.5, map v0.2, tutorial v0.2, game v0.1, actions v0.3, travel v0.2, combat v1.0,
-encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.1, factions v0.1, world v0.1, ledger v0.1, party v0.1, battle v0.2, summons v0.1, save helper v0.1, local AI runtime v0.1 (service, not a module), optional API provider v0.1 (service), npc cards + memory v0.3, aiConversation v0.1, capability/context/validator services v0.1,
+**Last updated:** 2026-12-14
+**Build:** core v0.2, characters v0.7, mainCharacter v0.8, creator v0.1, equipment v0.4,
+locations v0.5, map v0.2, town v1.3, named v0.1, tutorial v0.2, achievement v0.1, classes v0.1, residence v0.1, bounty v0.1, game v0.1, actions v0.3, travel v0.2, combat v1.0,
+encounters v0.1, loot v0.1, attraction v0.1, ambush v0.1, crime v0.2, factions v0.2, world v0.1, ledger v0.1, party v0.1, battle v0.2, summons v0.1, save helper v0.1, local AI runtime v0.1 (service, not a module), optional API provider v0.1 (service), npc cards + memory v0.3, aiConversation v0.1, capability/context/validator services v0.1,
 status viewer and content editor (both tools, not modules).
 
 ---
@@ -45,6 +45,11 @@ Newest first. Keep entries short; details live in the module sections.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-15 | Named NPC intelligence and world simulation: new `named` module for persistent world identities separate from the journal. Added individual recruitment requirements, threat/violence/favor/broken-promise consequences, known-crime/bounty/guard response, knowledge/report boundaries, contextual named quest templates with expiry, schedule-site movement/presence, deterministic off-screen activity and save/load. Named live characters are `journalExempt`; cards/ledger/residence/journal cap stay for ordinary saved NPCs. Town gained dynamic quest registration/expiry and named presence. Editor gained Named records/quests/activities; full suite 69 files. | `named/*`, `characters/characters.js`, `town/town.js`, `town/data.js`, `world/world.js`, `party/party.js`, `factions/factions.js`, `ledger/ledger.js`, `npc/npc.js`, `editor/schemas.js`, `index.html`, `status.html`, `test/named-npc.test.cjs`, `test/town-named.test.cjs`, `test/editor.test.cjs`, `package.json`, docs |
+| 2026-12-14 | Named Greywatch residents: added the tavern owner (Mara Vell), tavern maid (Tansy Reed), healer (Sera Holt) and mayor (Edric Vane) with authored backgrounds, personality/traits/behavior, schedules, faction memberships, dialogue topics and two cross-venue errands. Added `town.keepNpc()` and `characters.ensureNamed()` so an authored resident can be kept as the same-id live Named NPC, then flow through cards, memory, ledger, authored world schedules and residence. The Converse custom-topic path now advances town `talk` objectives. Added `test/town-named.test.cjs`; full suite 68 files. | `town/data.js`, `town/town.js`, `characters/characters.js`, `npc/npc.js`, `npc/intelligence/character_card_manager.js`, `factions/data.js`, `world/world.js`, `editor/schemas.js`, `editor/README.md`, `test/editor.test.cjs`, `index.html`, `test/town-named.test.cjs`, `package.json`, docs |
+| 2026-12-14 | Harder companion recruitment: party recruitment now requires relation 45+, a first `consider` stage, a 144-tick cooldown before a decision (relation 55+), refusal cooldowns and stacking refusal penalties. Town allies similarly enter a 144-tick consideration period before agreeing. Offers persist in the party/town slices and the UI shows cooldown/trust reasons. | `party/party.js`, `party/data.js`, `town/town.js`, `index.html`, `test/ledger-party.test.cjs`, `test/town.test.cjs`, docs |
+| 2026-12-14 | World systems expansion: saved-NPC residences, journal cap, non-combat taming, duration sleep, tools/consumables, faction attribution, restraint/bounties, target hit chances, low-vital warnings, corpse warnings and site swarm cooldown; achievement/class frameworks. | `achievement/*`, `classes/*`, `residence/*`, `bounty/*`, `npc/npc.js`, `taming/*`, `town/*`, `survival/*`, `items/*`, `characters/*`, `factions/factions.js`, `crime/crime.js`, `bestiary/*`, `battle/*`, `attraction/*`, `index.html`, docs |
+| 2026-12-14 | Beast / intelligent-race split: beasts now use species age ranges and a short mob personality pool with two traits; intelligent races keep people personalities and ages. Old beast saves are repaired on load. Killing beasts no longer changes faction/location standing or commits murder. Taming uses mob traits for chance, bond, loyalty, feeding and training thresholds, and stores traits on companions. Added `test/mobs.test.cjs`. | `characters/characters.js`, `characters/data.js`, `bestiary/*`, `attraction/attraction.js`, `taming/*`, `factions/factions.js`, `crime/crime.js`, `editor/schemas.js`, `index.html`, tests, docs |
 | 2026-12-14 | Focused single-column UI: removed the always-visible character, journal/company and chronicle columns from the main grid. The scene is the main screen; top-bar **Character**, **Journal**, **Chronicle** and **Menu** buttons open drawers/menu popups. Character holds stats/survival/body/companions/inventory; Journal holds the local site map, town quests/standing, quests, first steps, journal, roads, known places, battle party and ledger; Chronicle holds the event log. Save, load, new game and AI tools moved into the Menu popup. Story overlays automatically close an open drawer. | `index.html`, docs |
 | 2026-12-13 | Travel popup + full 2D world map: the journey moved from the inline scene panel to a modal that opens from Travel or the new **World map** button, keeps progress/stage/event choices visible, blocks Close while moving and stays open on arrival. Added `MapAsciiData.world` coordinates for all 22 sites and `map.worldAsciiMap()`, which paints biome texture, draws every authored route as ASCII roads and places site tokens. The scene keeps a local site map when available; the world map lives in the travel popup.
 Travel yields slowed to 280 ms per 5-minute check so progress is readable. | `index.html`, `map/ascii.js`, `map/map.js`, `map/README.md`, `travel/README.md`, `test/ascii-map.test.cjs`, docs |
@@ -107,7 +112,7 @@ Travel yields slowed to 280 ms per 5-minute check so progress is readable. | `in
 | save helper | 0.1 | none (not a module) | none | none | Export/Import save file | `save.test.cjs` |
 | npc intelligence (service) | 0.1 | none (not a module) | none | window CustomEvents `npcai:*` (not engine events) | Local AI panel + test prompt | `npc-ai.test.cjs` |
 | AI API provider (service) | 0.1 | none (not a module) | none | window CustomEvents `npcai:*` | AI panel API mode | `api-runtime.test.cjs` |
-| characters | 0.7 | `nextId`, `named{}`, `temp{}` | `character:spawn/save/clearTemp`, `location:changed`, `combat:damage`, `dialogue:talked/topic`, `trade:bought/sold` | `character:spawned/saved/tempCleared/relationChanged` | NPC cards + body line; memory mirrors | `characters.test.cjs`, `relations.test.cjs`, `memory.test.cjs` |
+| characters | 0.7 | `nextId`, `named{}`, `temp{}` | `character:spawn/save/clearTemp`, `location:changed`, `combat:damage`, `dialogue:talked/topic`, `trade:bought/sold` | `character:spawned/saved/tempCleared/relationChanged` | NPC cards + body line; memory mirrors | `characters.test.cjs`, `mobs.test.cjs`, `relations.test.cjs`, `memory.test.cjs` |
 | npc | 0.3 | `cards{}`, `memories{}`, `last`, `lastMemory`, `updatedAtTick`, `lastError` | none | `npc:cardSaved/Removed`, `npc:memorySaved/Removed/Shared` | NPC Cards panel; memory view in AI Conversation | `npc-cards.test.cjs`, `npc-memory.test.cjs`, `npc-save-integration.test.cjs`, `npc-phase5.test.cjs` |
 | aiConversation | 0.1 | `active`, `last`, `updatedAtTick` | none | `aiConversation:started/message/memoryLinked/ended` | AI Conversation panel | `ai-conversation.test.cjs` |
 | mainCharacter | 0.8 | `character` (xp, level, stat points, gold, optional `creator` summary) | `location:event`, `action:resolved`, `travel:event`, `equipment:equipped/unequipped`, `combat:damage`, `mainCharacter:create/addGold/xp` | `mainCharacter:saved/statChanged/statPointSpent/armorChanged/xp/leveled` | Main character + body grid + XP | `main-character.test.cjs`, `progression.test.cjs` |
@@ -119,23 +124,29 @@ Travel yields slowed to 280 ms per 5-minute check so progress is readable. | `in
 | game | 0.1 | `started`, `visited{}`, `completed{}`, `objectiveOrder{}`, `sequence`, `actions`, `lastActionOrder`, `victories`, `lastVictoryOrder`, `defeats` | `creator:created`, `mainCharacter:saved`, `location:visited`, `action:resolved`, `combat:ended` | `game:progress` | Game page journal/HUD | `game.test.cjs` |
 | actions | 0.3 | `locationId`, `locationName`, `biomeKey`, `actions[]`, `lastAction` | `location:visited`, `action:choose` | `actions:loaded`, `action:chosen/resolved/blocked` | Actions | `actions.test.cjs` |
 | travel | 0.2 | `active`, `paused`, `distance`, route, `elapsedMinutes`, `durationMinutes`, `checks`, `eventCount`, `lastEvent`, `lastCompleted` | `travel:start/advance/continue/cancel` | `travel:started/progress/event/resumed/completed/cancelled` | Travel | `travel.test.cjs` |
-| town | 1.1 | `roomRented`, `rentedAt*`, `quests{}`, `spawns{}`, `talked{}`, `lastDialogue`, `lastSleep*` | `mainCharacter`, `map` | venue services, quests, dialogue and caravan-road spawns | Town panel + Quests | `town.test.cjs` |
+| town | 1.3 | `roomRented`, `rentedAt*`, `quests{}`, `customQuests{}`, `spawns{}`, `talked{}`, `npcRelations{}`, `companions{}`, `lastDialogue`, `lastSleep*` | `mainCharacter`, `map` | venue services, authored/dynamic quests, scheduled presence, named-resident profiles and caravan-road spawns | Town panel + People + Quests | `town.test.cjs`, `town-named.test.cjs` |
+| named | 0.1 | `records{}`, `worldEvents[]`, `playerBounty`, `last`, `lastWorldEvent` | characters, town, factions, world, party, crime | named identity, per-NPC recruitment, consequences, knowledge/memory, contextual quests and off-screen activity | People/chronicle, status | `named-npc.test.cjs` |
 | survival | 1.0 | `hunger`, `thirst`, `fatigue`, `rations`, `water`, `lastMinutes`, `lastDamageMinute` | `mainCharacter`, `action:resolved` | `survival:changed/damaged` | Survival bars | `survival.test.cjs` |
 | combat | 1.1 | `active`, `round`, `turn`, snapshots, `cooldowns{}`, `log[]` | `combat:start/action` | `combat:started/damage/defended/ended/itemUsed` | Duel overlay | `combat.test.cjs`, `items.test.cjs` |
 | encounters | 0.1 | `enemies{}`, `lastVisit`, `lastLoot` | `location:visited`, `character:spawned/tempCleared`, `combat:ended` | `character:clearTemp`, `character:spawn`, `equipment:add` | Location visit status | `encounters.test.cjs` |
 | items | 1.0 | `counts{}` | `items:add`, `combat:itemUsed` | `items:changed` | Items list + duel Items | `items.test.cjs` |
 | events | 1.0 | `active`, `phase`, `eventId`, `choices`, `flags{}`, `cooldowns{}`, `history[]`, `lastResult` | `location:visited`, own `trigger/choose/close` | `event:started/resolved/closed/blocked` | Choice-event overlay | `events.test.cjs` |
-| bestiary | 1.0 | `lastVisit`, `lastKill` | `location:visited`, `combat:ended` | `character:spawn`, `character:clearTemp`, `bestiary:spawned/kill`, `mainCharacter:addGold`, `items:add`, `equipment:add` | Wild mobs, XP and loot | `bestiary.test.cjs` |
+| bestiary | 1.1 | `lastVisit`, `lastKill` | `location:visited`, `combat:ended` | `character:spawn`, `character:clearTemp`, `bestiary:spawned/kill`, `mainCharacter:addGold`, `items:add`, `equipment:add` | Wild mobs, XP and loot | `bestiary.test.cjs` |
+| residence | 0.1 | `houses{}`, `assignments{}`, `last` | `npc:cardSaved/Removed` | `residence:assigned/released/entered` | Residences map | `residence.test.cjs` |
+| bounty | 0.1 | `claims{}`, `last` | `combat:ended` | `bounty:claimed/delivered` | Remains handover | `bounty.test.cjs` |
+| taming | 0.2 | `companions{}`, `activeId`, `attempts{}`, `lastResult` | `combat:subdue`, `taming:*` | `taming:tamed/failed/fed/trained/activeChanged/stabled/released` | Calm button, Companions | `taming.test.cjs` |
 | loot | 0.1 | `last`, `generated` | `combat:ended` | `characters:attachRemains`, `loot:generated` | Corpse loot | `loot.test.cjs` |
 | attraction | 0.1 | `corpses{}`, `last` | `location:visited` | `character:spawn`, `attraction:*` | Investigating mobs | `attraction.test.cjs` |
 | ambush | 0.1 | `last` | none (own `resolve`) | `ambush:resolved` | Duel opening log | `ambush.test.cjs` |
-| crime | 0.1 | `record[]`, `jail`, `last` | `player:captured`, `mainCharacter:defeated`, `combat:ended` | `crime:*` | Jail overlay | `crime.test.cjs` |
-| factions | 0.1 | `values{}`, `memberships{}`, `discovered{}`, `locations{}` | `character:spawned`, `location:visited`, `combat:ended`, `crime:known`, `dialogue:outcome` | `factions:changed/locationChanged/hostile/revealed` | People faction labels | `factions.test.cjs` |
+| crime | 0.2 | `record[]`, `jail`, `last` | `player:captured`, `mainCharacter:defeated`, `combat:ended` | `crime:*` | Jail overlay | `crime.test.cjs` |
+| factions | 0.2 | `values{}`, `memberships{}`, `discovered{}`, `locations{}` | `character:spawned`, `location:visited`, `combat:ended`, `crime:known`, `dialogue:outcome` | `factions:changed/locationChanged/hostile/revealed` | People faction labels | `factions.test.cjs` |
 | world | 0.1 | corpse checks, incident, schedule state | `location:visited`, `character:saved`, ticks | `world:corpseEncounter/incident/incidentResolved` | Incident overlay, threats | `living-world`, `schedules`, `incidents` tests |
 | ledger | 0.1 | `entries{}`, `counts{}` | `combat:ended`, `trade:*`, `characters:rescued` | `ledger:recorded/recognized` | Ledger list | `ledger-party.test.cjs` |
 | party | 0.1 | `members[]` | `character:spawned` (context) | `party:recruited/refused/dismissed/formation` | Party list | `ledger-party.test.cjs` |
 | battle | 0.2 | `allies[]`, `enemies[]`, order, `orders{}`, log, result | own `battle:start/action` | `battle:*`, `combat:damage/heal/ended/withdrew` | Tactical battle preview, commands and log | `battle.test.cjs`, `battle-tactics.test.cjs` |
 | summons | 0.1 | `active{}` | own `create/dismiss`, tick | `summons:*` | none (dormant) | `travel-summons.test.cjs` |
+| achievement | 0.1 | `progress{}`, `unlocked{}`, `last` | `combat:ended`, `taming:tamed`, `casino:won`, `achievement:event` | `achievement:progress/unlocked` | Journal achievements | `achievement-classes.test.cjs` |
+| classes | 0.1 | `unlocked{}`, `selected`, `levels{}`, `xp{}`, `points{}` | `achievement:unlocked` | `class:unlocked/selected` | Character class selector | `achievement-classes.test.cjs` |
 | progression | 1.0 | none (XP lives on mainCharacter) | `combat:ended`, `quest:completed` | via `mainCharacter:xp/leveled` | XP bar + level-up points | `progression.test.cjs` |
 | war (standalone) | 1.1 | `active`, `phase`, `sides`, `squads{}`, `log[]`, `result` | none (own methods) | `war:started/began/order/formation/ability/volley/clash/routed/tick/ended/cleared` | `war.html` ASCII command demo | `war.test.cjs` |
 
@@ -240,14 +251,16 @@ then add the rule that reads it.
 
 ---
 
-## Characters (`characters/characters.js` v0.6)
+## Characters (`characters/characters.js` v0.7)
 
 ### Role
 
-Generates NPCs with a named personality archetype, five personality traits, an
-eight-axis behavior profile, a relation, a level, shared stats and a ten-part humanoid
-body. Keeps them in Temporary Spawn until saved as a Named NPC. Applies combat damage to
-the named NPC. Has no tick generator; spawning is UI-driven.
+Generates NPCs with a named personality archetype, personality traits, a behavior profile, a
+relation, a level, shared stats and a ten-part body. Intelligent races use the 30 people
+archetypes, five traits and eight behavior axes. Beasts use a short mob profile, two traits,
+five behavior axes and a species lifespan. Keeps them in Temporary Spawn until saved as a
+Named NPC. Applies combat damage to the named NPC. Has no tick generator; spawning is
+UI-driven.
 
 Personality and behavior are **data only** for now. No dialogue, NPC event, travel or
 combat rule reads `character.behavior`; it exists so a future AI module can act on it
@@ -257,7 +270,9 @@ the encounters module seeds hostile values and levels, but no progression rule r
 ### Files and state
 
 - `characters/data.js` - names, surnames, age range, 30 traits, opposite pairs,
-  30 personality archetypes, `behaviorAxes`, relation bands/types and level bounds.
+  30 personality archetypes, `behaviorAxes`, relation bands/types and level bounds. Beast
+  data lives here too: `mobAgeRanges`, `mobAgeDefault`, `mobPersonalities` and
+  `mobBehaviorAxes`.
 - `characters/statsData.js` - shared stat definitions.
 - `characters/bodyData.js` - shared ten-part body layout.
 - `characters/body.js` - shared body builder/normaliser.
@@ -266,10 +281,15 @@ the encounters module seeds hostile values and levels, but no progression rule r
 - Slice: `{ nextId, named: { id: character }, temp: { id: character } }`. Defeated entities
   stay in `temp` with `state: "dead" | "incapacitated" | "captured"` and are skipped by
   `clearTemp`.
-- Character: `{ id, gender, name, age, personality, traits[5], behavior, relation, level,
+- Character: `{ id, gender, name, age, personality, traits[], behavior, relation, level,
   source, stats, body, createdAtTick, createdAt }`.
-- `personality` is `{ id, name }`. `behavior` holds one integer 0-100 per axis in
-  `CharacterData.behaviorAxes`. `body` is the shared ten-part shape described above.
+- `personality` is `{ id, name }`. People have five traits and one integer 0-100 per axis in
+  `CharacterData.behaviorAxes`; beasts have two traits and only `mobBehaviorAxes`
+  (`aggression`, `caution`, `sociability`, `loyalty`, `curiosity`). `body` is the shared
+  ten-part shape described above.
+- Beast age is clamped to the species range from `bestiary/data.js.ageRange` (falling back to
+  `CharacterData.mobAgeRanges`): boar 1-8, wolf 1-10, direwolf 2-12, cave bear 2-18, giant
+  spider 1-5, young dragon 1-40. Intelligent races use `CharacterData.ageRange` (16-75).
 - `relation` is `{ value, type }`: value is an integer -100..100, type is a key from
   `CharacterData.relations.types`. Bands: `-100..-31` hostile, `-30..0` unfriendly,
   `1..20` ambivalent, `21..40` accepting, `41..60` friendly, `61..100` type-specific
@@ -287,9 +307,10 @@ the encounters module seeds hostile values and levels, but no progression rule r
 | `rollStat(rng, def)` | Rolls one stat from `npcRange`; `npcBell` averages three rolls |
 | `makeStats(rng)` | Builds a full stat block; resources get `<key>Max` |
 | `personalityById(id)` | Looks up one archetype by id, or `null` |
-| `closestPersonality(traits)` | Picks the archetype with the most trait overlap (legacy saves only) |
-| `makeBehavior(profile, saved)` | Clamps saved axes; fills missing axes from the archetype, then 50 |
-| `normalisePersonality(character)` | Restores `personality`, `traits` and `behavior`; used by generation and `onLoad` |
+| `closestPersonality(traits, list)` | Picks the archetype with the most trait overlap (legacy saves only) |
+| `makeBehavior(profile, saved, axes)` | Clamps saved axes; fills missing axes from the archetype, then 50 |
+| `normalisePersonality(character)` | Restores people or mob `personality`, traits and behavior; used by generation and `onLoad` |
+| `normaliseMobDetails(character)` | Repairs beast age, mob traits, personality and behavior on old saves |
 | `normaliseStats(character)` | Fills/clamps missing stats for old saves |
 | `normaliseBody(character)` | Restores the ten-part body; keeps saved statuses, fills missing parts |
 | `relationValue(raw)` / `relationInfo(value, type)` | Normalize a relation and resolve its band/label |
@@ -1037,6 +1058,31 @@ marker is a UI concern.
 
 ---
 
+## Achievement (`achievement/achievement.js` v0.1)
+
+- **Role:** records accomplished milestones from authoritative domain events. Owns
+  `{ progress, unlocked, last, updatedAtTick }`; does not change game state.
+- **Definitions:** `achievement/data.js` rows use `event`/`metric`, `target`, optional
+  `amountField`, and exact `match` fields. `duel` and `innocent` are enriched from
+  `combat:ended`; taming defaults to `method: "combat"`.
+- **Events:** listens to `combat:ended`, `taming:tamed`, `casino:won` and the generic
+  `achievement:event`; emits `achievement:progress` and `achievement:unlocked`.
+- **API:** `register`, `list`, `progress(key)`, `isUnlocked(key)`, `report(metric, amount)`,
+  `status`. Progress is capped, unlocks are idempotent and saved with the module slice.
+- **UI:** Journal drawer shows achievement progress.
+
+## Classes (`classes/classes.js` v0.1)
+
+- **Role:** records unlocked classes and the selected class, separately from achievements.
+  Owns `{ unlocked, selected, levels, xp, points, updatedAtTick }`.
+- **Definitions:** `classes/data.js` includes `achievement`, `description`, and empty
+  `abilities`/`passives`/`branches` arrays for future expansion.
+- **Unlock:** listens to `achievement:unlocked` and unlocks the matching class; `unlock` and
+  `select` are public. The first unlocked class is auto-selected.
+- **API:** `unlock`, `select`, `isUnlocked`, `has(key)` (active), `selected`, `list`,
+  `status`.
+- **UI:** Character drawer shows the active class and a selector for unlocked classes.
+
 ## Tutorial (`tutorial/tutorial.js` v0.2)
 
 ### Role
@@ -1152,15 +1198,17 @@ progress arrives through events. `debug.html` exposes the old all-panels sandbox
 
 ---
 
-## Town (`town/town.js` v1.0)
+## Town (`town/town.js` v1.3)
 
 ### Role
 
 The starting-town layer: venue services, gold spending, room rental and sleep, NPC dialogue,
-a small quest system, and the first living-world slice. It owns the `town` slice and reads
-content only from `town/data.js`. It never edits another module's slice: gold, healing, skill
-training and reputation go through `mainCharacter` methods, survival through the `survival`
-module, and bandits spawn through `character:spawn`.
+a small quest system, authored named residents, and the first living-world slice. It owns the
+`town` slice and reads content only from `town/data.js`. It never edits another module's
+slice: gold, healing, skill training and reputation go through `mainCharacter` methods,
+survival through the `survival` module, and bandits spawn through `character:spawn`. An
+authored resident is kept through `characters.ensureNamed()` so the existing Named NPC, card,
+memory, ledger, world-schedule and residence systems stay authoritative.
 
 ### Code map
 
@@ -1170,9 +1218,12 @@ module, and bandits spawn through `character:spawn`.
 | `service(siteKey, id)` | Rent a room, sleep, spawn backstreet trouble, or run camp rest/cook/tend |
 | `talk(npcId)` / `topic(npcId, key)` / `closeDialogue()` | Dialogue tree state and `town:dialogue`/`town:topic` events |
 | `acceptQuest(id)` / `turnInQuest(id)` | Quest lifecycle, site-gated, grants rewards and faction standing |
+| `registerQuest(def)` / `failQuest(id)` / `checkExpiredQuests()` | Dynamic quest definitions, expiry/failure and `quest:failed` |
 | `advance(match)` | Shared kill/visit/talk progress and ready detection; talk objectives can require a topic |
+| `npcPresentAt(siteKey)` / `npcPresentHere()` | Current scheduled presence for authored residents and visitors |
 | `npcActivity(npcId)` | Current schedule/activity label from `engine.now.hour` |
-| `npcRelation(npcId)` / `adjustNpcRelation()` | Per-NPC relation, updated by dialogue |
+| `npcRelation(npcId)` / `adjustNpcRelation()` | Per-NPC relation, updated by dialogue and mirrored onto a kept Named NPC |
+| `keepNpc(npcId)` / `isKept(npcId)` | Promote an authored resident into the same-id Named NPC/card/memory/ledger/residence flow |
 | `factions()` / `factionValue()` / `adjustFaction()` | Visible faction standing |
 | `companions()` / `recruitCompanion()` / `dismissCompanion()` | Recruitable town companions and the armor bonus hook |
 | `enemiesFor(siteKey)` | Backstreet spawn ids still present in Temporary Spawn |
@@ -1184,15 +1235,16 @@ module, and bandits spawn through `character:spawn`.
 - `services` — `rent_room`, `sleep`, `look_for_trouble`, `camp_rest`, `camp_cook`, `camp_tend`.
 - `factions[]` — key, label, description, home site.
 - `npcs[]` — greeting, optional `schedule[]`, plus topics; a topic may reference a quest.
+  Named residents may add `background`, `age`, `gender`, `race`, `level`, `archetype`,
+  `occupation`, `personality`, `traits` and `behavior`.
 - `quests[]` — objectives (`kill`/`visit`/`talk`), optional `topic`, rewards, `readyText`.
 
 ### Events
 
 `town:dialogue`, `town:topic`, `town:dialogueClosed`, `town:roomRented`, `town:slept`,
-`town:trouble`, `town:camp`, `town:factionChanged`, `town:npcRelation`,
-`town:companionJoined`, `town:companionLeft`, `town:message`, `quest:accepted`,
-`quest:progress`, `quest:ready`,
-`quest:completed`.
+`town:trouble`, `town:camp`, `town:factionChanged`, `town:npcRelation`, `town:npcKept`,
+`town:companionJoined`, `town:companionLeft`, `town:message`, `town:questRegistered`,
+`quest:accepted`, `quest:progress`, `quest:ready`, `quest:completed`, `quest:failed`.
 
 ### Getting it wrong
 
@@ -1204,6 +1256,51 @@ module, and bandits spawn through `character:spawn`.
   site), not NPC names. `look_for_trouble` uses source `backstreets`.
 - **Gold is on the character.** Use `mainCharacter.spendGold` for transactions; do not edit
   `character.gold` from another module.
+- **Keeping is idempotent.** `keepNpc()` uses the authored id (for example `mara`) for the
+  live Named NPC. Do not generate a second `npc_####` id for the same person; cards, ledger
+  entries, residences and world schedules are keyed by the id.
+- **Custom dialogue topics.** The Converse overlay emits `dialogue:topic`; the town module
+  strips the `custom:` prefix and advances matching `talk` objectives. A new topic that
+  should complete an errand must exist in the NPC's `topics[]`.
+
+---
+
+## Named NPCs (`named/named.js` v0.1)
+
+### Role
+
+Persistent world identities for authored town residents. The module extends `TownData.npcs`
+with importance, authority, courage, obligations, goals, recruitment requirements, memories,
+knowledge, generated quests and off-screen activity. It owns world records but never owns a
+second NPC name database. Live named characters are `journalExempt`; ordinary NPCs keep the
+existing journal/card/ledger/residence path.
+
+### Code map
+
+| Symbol | What it does |
+|---|---|
+| `isNamed(id)` / `record(id)` / `list()` | Classification and public record access |
+| `ensureLive(id)` | Same-id live `characters.named` instance, silent for journal callbacks |
+| `syncAll()` / `activityFor(id)` / `presenceAt(siteKey)` | Schedule/activity and presence sync |
+| `disruptSchedule()` / `scheduleOverride()` | Temporary routine changes after threats, incidents or injuries |
+| `recruitmentStatus(id)` / `requestJoin(id)` | Per-NPC requirements/obligations, then the existing party flow |
+| `threatResponse()` / `handleHarm()` | Threat, crime, bounty, faction hostility, guard response and death |
+| `recordFavor()` / `breakPromise()` | Lasting favors, trust loss and recruitment consequences |
+| `offerQuest()` / `maybeOfferFor()` | Contextual quest templates registered through the town quest system |
+| `memoriesFor()` / `knowledgeFor()` / `shareKnowledge()` / `propagateRumour()` | Source-aware memory, reports and site-local rumours |
+| `priorityFor()` / `simulationPriorities()` | Priority-based named simulation ordering |
+| `propose()` | Bounded reasoning/AI proposal bridge; only verified knowledge mutates knowledge |
+| `worldEvents()` / `playerBounty()` / `status()` | Off-screen history, player bounty and save inspection |
+
+### Gotchas
+
+- **Named identities are not journal entries.** `town.keepNpc()` rejects them and
+  `npc.canSave()` returns `named`.
+- **No universal recruitment formula.** Permanent obligations are intentional; the mayor and
+  guildmaster cannot simply be collected.
+- **No omniscience.** Use witness records, `crime:known`, or `shareKnowledge()`; distant NPCs
+  do not learn by magic.
+- **No LLM in the routine loop.** Off-screen activity is deterministic and bounded.
 
 ---
 
@@ -1376,23 +1473,27 @@ marsh, ridge, bay, watchtower, ford, mine, peak, waste and pale reach have their
 XP comes from `progression` using the mob's race `baseXp`. Subdued/tamed beasts do not trigger
 loot or kill XP.
 
-## Taming (`taming/taming.js` v0.1)
+## Taming (`taming/taming.js` v0.2)
 
 Calm and keep `nature: "beast"` creatures. It owns the `taming` slice and never edits another
 module's slice. Intelligent races are rejected with `reason: "race"`.
 
 - **Tame check:** target must be `nature: "beast"`, `tameable: true`, and at or below
   `settings.hpThresholdPercent` (30% by default). Chance = base + Animal Handling weight +
-  Cunning weight - difficulty weight + bait/low-HP bonuses, clamped to 5-95%.
+  Cunning weight - difficulty weight + trait effects + bait/low-HP bonuses, clamped to 5-95%.
+- **Mob traits:** `taming/data.js.traitEffects` maps beast traits to tame chance, starting
+  bond/loyalty/morale, feed bond and the training bond threshold. Loyal is easier and trains
+  earlier; Stubborn is harder and needs a higher bond.
 - **Attempt:** optional bait is consumed; success creates a companion, awards XP, clears the
   wild spawn, and fires `combat:subdue` so the duel ends with `subdued: true`. Failure starts a
   per-beast cooldown.
-- **Companion state:** `{ id, name, species, mobKey, role, level, bond, loyalty, morale,
-  hunger, injured, mountable, tricks[], tamedAt* }`.
+- **Companion state:** `{ id, name, species, mobKey, traits[], personality, role, level, bond,
+  loyalty, morale, hunger, injured, mountable, tricks[], tamedAt* }`.
 - **Actions:** `canTame`, `tame`, `feed`, `train`, `setActive`, `stable`, `release`,
   `companionBonus`, `companions`, `active`, `tricks`, `status`.
-- **Feeding/training:** feeding consumes meat (or bait) and raises bond/morale/hunger.
-  Training needs bond 30+ and teaches a trick. Camp `camp_train` trains Animal Handling for gold.
+- **Feeding/training:** feeding consumes meat (or bait) and raises bond/morale/hunger; traits
+  can add bond. Training needs the trait-adjusted bond threshold and teaches a trick. Camp
+  `camp_train` trains Animal Handling for gold.
 - **Companion bonus:** an active guard beast grants +1 armor to the combat snapshot.
 - **UI:** the duel shows a Calm button for tameable beasts under the HP threshold; the
   Companion panel shows bond/loyalty/hunger with Feed, Train, Set active/Stable and Release.
@@ -1440,7 +1541,7 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
   condition. The UI passes `initiative` into `combat:start`.
 - **Data:** `ambush/data.js` profiles keyed by mob/species/race/archetype/role.
 
-## Crime and jail (`crime/crime.js` v0.1)
+## Crime and jail (`crime/crime.js` v0.2)
 
 - **Role:** classify criminal actions, separate detection/reporting/attribution, store a
   record, and run the jail loop.
@@ -1450,6 +1551,7 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
   `criminal`. The witness list feeds the NPC module's witnessed memory.
 - **Attribution:** a witnessed crime is only reported when the site has an authority in
   `crime/data.js`; otherwise it stays `known: false`.
+- **Beasts:** killing an animal (`nature: "beast"`) is not murder and creates no charge.
 - **Capture:** a guard/knight capture reaches `jailPlayer`. Sentence minutes/fine are summed
   from active known crimes; the player is moved to the jail site and set `captured`.
 - **Release:** `payFine` (gold check), `serveTime(minutes)` (advances the clock) and
@@ -1459,7 +1561,7 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
   Game Over is a separate overlay shown only for `dead`.
 - **Test:** `crime.test.cjs`, `defeat.test.cjs`.
 
-## Factions (`factions/factions.js` v0.1)
+## Factions (`factions/factions.js` v0.2)
 
 - **Role:** independent organisations and location standing. Reuses `TownData.factions` for
   the original Greywatch groups and adds hidden orders, bandits, mercenaries and smugglers.
@@ -1469,6 +1571,7 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
   separate and excluded from `publicView`, dialogue and ordinary inspection.
 - **Consequences:** combat, known crime, dialogue outcomes and quest turn-ins adjust faction
   and location values independently. Town's faction API delegates here when registered.
+  Killing a beast (`nature: "beast"`) is ignored; only intelligent races carry standing.
 - **Hostility:** faction/location thresholds; extreme hostility spawns enforcers and queues
   an immediate attack. A hostile hidden faction can turn a seemingly ordinary NPC.
 - **Future:** faction-versus-faction relations and kingdom diplomacy are not implemented.
@@ -1497,8 +1600,10 @@ module's slice. Intelligent races are rejected with `reason: "race"`.
 ## Party (`party/party.js` v0.1)
 
 - **Role:** small directly accompanying group, not an army. Four companions plus the player.
-- **Recruit:** relation, role restrictions, state, party size and optional payment; acceptance
-  also depends on reputation and personality.
+- **Recruit:** relation 45+, role restrictions, state, party size and optional payment. The
+  first ask only starts consideration; a 144-tick cooldown precedes the decision, which needs
+  relation 55+. Refusals add a 288-tick cooldown and stack a chance penalty. Offers persist in
+  `offers{}`. Acceptance also depends on reputation and personality.
 - **Formation:** front/back rows persist and feed the tactical battle snapshots.
 - **Dismiss:** removes the member but keeps their named identity.
 - **UI:** Party list with row toggle and dismiss; ?Ask to join? in dialogue.

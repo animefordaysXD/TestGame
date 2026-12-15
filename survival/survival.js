@@ -211,12 +211,14 @@
           s.sleeping = false;
           s.lastMinutes = engine.now.minutes;
           s.lastDamageMinute = engine.now.minutes;
+          const data = e.data || {};
+          const hungerLoss = Math.max(0, Number(data.hungerLoss) || 0);
+          const thirstLoss = Math.max(0, Number(data.thirstLoss) || 0);
           s.fatigue = 100;
-          // A night costs a little food and water, but never enough to reach zero.
-          s.hunger = clamp(s.hunger - 6, 5, 100);
-          s.thirst = clamp(s.thirst - 8, 5, 100);
+          s.hunger = clamp(s.hunger - hungerLoss, 5, 100);
+          s.thirst = clamp(s.thirst - thirstLoss, 5, 100);
           s.updatedAtTick = engine.now.tick;
-          emit("survival:changed", "A full night's sleep restores your fatigue.", { kind: "sleep", fatigue: 100, hunger: s.hunger, thirst: s.thirst }, e.depth + 1);
+          emit("survival:changed", `Sleep restores your fatigue. Hunger ${Math.round(s.hunger)}/100, thirst ${Math.round(s.thirst)}/100.`, { kind: "sleep", hours: Number(data.hours) || 0, fatigue: 100, hunger: s.hunger, thirst: s.thirst }, e.depth + 1);
         });
         engine.on("event:survival:supply", (e) => {
           const data = e.data || {};

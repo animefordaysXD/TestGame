@@ -712,6 +712,49 @@
         return { key: def.key, value: character.stats[def.key], pending: mod.pendingPoints() };
       },
 
+      // Sleep recovery is deliberately per-hour and separate from healing items: HP,
+      // every surviving body part and blood each recover a percentage of their maximum.
+      // Lost parts are not regrown. Accommodation rules live in TownData, not here.
+      sleepRecover(hours, options = {}, depth = 0) {
+        const character = normalizeCharacter();
+        if (!character) return null;
+        const totalHours = Math.max(0, Number(hours) || 0);
+        if (!totalHours) return { hours: 0, hp: character.stats.hpCurrent, blood: character.body ? character.body.blood : null, parts: 0 };
+        const hpPct = Math.max(0, Number(options.hpPercentPerHour) || 0);
+        const partPct = Math.max(0, Number(options.partPercentPerHour) || 0);
+        const bloodPct = Math.max(0, Number(options.bloodPercentPerHour) || 0);
+        const hpBefore = Math.round(Number(character.stats.hpCurrent) || 0);
+        const hpMax = Math.max(1, Math.round(Number(character.stats.hpMax) || 1));
+        character.stats.hpCurrent = clamp(hpBefore + Math.round(hpMax * hpPct / 100 * totalHours), 0, hpMax);
+        let partsHealed = 0;
+        if (B && character.body && character.body.parts) {
+          for (const part of Object.values(character.body.parts)) {
+            if (!part || part.lost) continue;
+            const amount = Math.max(0, Math.round((Number(part.hpMax) || 0) * partPct / 100 * totalHours));
+            if (!amount) continue;
+            const before = Number(part.hp) || 0;
+            B.healPart(character.body, part.key, amount);
+            partsHealed += Math.max(0, Number(part.hp) - before);
+          }
+        }
+        const bloodBefore = character.body ? Number(character.body.blood) || 0 : 0;
+        if (B && character.body && bloodPct) {
+          B.restoreBlood(character.body, Math.max(0, Math.round(100 * bloodPct / 100 * totalHours)));
+        }
+        const bloodAfter = character.body ? Number(character.body.blood) || 0 : null;
+        engine.fire({
+          type: "mainCharacter:slept",
+          text: `${character.name} rests for ${totalHours} hour${totalHours === 1 ? "" : "s"}.`,
+          data: {
+            hours: totalHours,
+            hp: character.stats.hpCurrent, hpMax,
+            blood: bloodAfter, bloodGained: Math.max(0, bloodAfter - bloodBefore),
+            partsHealed
+          }
+        }, depth + 1);
+        return { hours: totalHours, hp: character.stats.hpCurrent, blood: bloodAfter, parts: partsHealed };
+      },
+
       heal(amount, reason = "", depth = 0) {
         const character = normalizeCharacter();
         if (!character) return null;
