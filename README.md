@@ -110,6 +110,7 @@ directly with `node test/stats.test.cjs`, `node test/locations.test.cjs`, `node 
 - `npc/` — local AI runtime (service), card/memory managers, `npc` card+memory module and `aiConversation` module; vendored WebLLM
 - `editor/` — content editor core and schemas (no state, not loaded by the game)
 - `editor.html` — form editor for biome events, travel, equipment, items, stats/ranks, town venues/NPCs (including named-resident profiles), bestiary, progression, combat, war units/abilities and map content
+- `mindmap.html` — interactive visual mindmap of every module/service/tool, its features and its interaction links
 - `debug.html` — developer-facing all-panels sandbox (linked from the game header)
 - `Locations/` — JSON mirror folder (written after connecting it in the page)
 - `status.html` — read-only node-tree viewer for the current game state

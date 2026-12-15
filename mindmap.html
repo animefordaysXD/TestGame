@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Greyreach — Module Mindmap</title>
+<style>
+  :root {
+    --bg: #0c0a08;
+    --panel: #17120e;
+    --panel-2: #1f1812;
+    --line: #4b3a26;
+    --line-soft: #2b2118;
+    --ink: #e8dcc8;
+    --muted: #a59783;
+    --dim: #756857;
+    --gold: #c9a45e;
+    --gold-bright: #ecdfc6;
+    --event: #7fb3c8;
+    --api: #c9a45e;
+    --dep: #8d7b62;
+    --ui: #a684b5;
+    --danger: #c86f6f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 Georgia, "Times New Roman", serif; }
+  button, input { font: inherit; }
+  button { color: inherit; }
+
+  .topbar {
+    position: fixed; inset: 0 0 auto 0; height: 58px; z-index: 20;
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+    background: rgba(12, 9, 7, .97); border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+  .brand { display: flex; flex-direction: column; line-height: 1.15; min-width: 210px; }
+  .brand strong { color: var(--gold-bright); letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
+  .brand span { color: var(--dim); font-size: 11px; }
+  .stats { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .search-wrap { position: relative; flex: 1; max-width: 330px; margin-left: auto; }
+  .search-wrap input {
+    width: 100%; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: #100d0a; color: var(--ink); outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,94,.16); }
+  .btn {
+    height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px;
+    background: #120e0a; color: var(--muted); cursor: pointer; font-size: 12px;
+  }
+  .btn:hover { color: var(--gold-bright); border-color: var(--gold); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .toggle input { accent-color: var(--gold); }
+
+  .layout {
+    display: grid; grid-template-columns: 252px minmax(0, 1fr) 340px;
+    height: 100vh; padding-top: 58px;
+  }
+  .sidebar, .detail {
+    background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 14px;
+  }
+  .detail { border-right: 0; border-left: 1px solid var(--line); }
+  .sidebar h2, .detail h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .sidebar h3 { margin: 16px 0 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .legend { display: grid; gap: 7px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+  .legend-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+  .legend-line { width: 34px; height: 0; border-top: 2px solid var(--line); }
+  .legend-line.event { border-top-style: dashed; border-color: var(--event); }
+  .legend-line.api { border-color: var(--api); }
+  .legend-line.dep { border-color: var(--dep); }
+  .legend-line.ui { border-top-style: dotted; border-color: var(--ui); }
+  .legend-line.tree { border-color: #5e4a32; }
+
+  .cat-filters { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+  .cat-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid transparent;
+    border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; text-align: left; font-size: 12px;
+  }
+  .cat-btn:hover, .cat-btn.active { background: var(--panel-2); color: var(--ink); border-color: var(--line-soft); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+
+  .module-list { display: grid; gap: 3px; }
+  .module-item {
+    display: flex; align-items: center; gap: 7px; width: 100%; padding: 5px 7px;
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    color: var(--muted); text-align: left; cursor: pointer; font-size: 12px;
+  }
+  .module-item:hover, .module-item.active { background: var(--panel-2); color: var(--gold-bright); border-color: var(--line-soft); }
+  .module-item .kind { margin-left: auto; font-size: 10px; color: var(--dim); }
+  .module-item.hidden { display: none; }
+
+  .stage { position: relative; min-width: 0; overflow: hidden; background: radial-gradient(circle at 50% 50%, #17110c 0%, #0c0a08 68%); }
+  #mindmap { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+  #mindmap.dragging { cursor: grabbing; }
+  .stage-hint {
+    position: absolute; left: 14px; bottom: 12px; color: var(--dim); font-size: 11px;
+    background: rgba(12,9,7,.72); border: 1px solid var(--line-soft); padding: 5px 8px; border-radius: 6px; pointer-events: none;
+  }
+  .zoom-box { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 5px; }
+  .zoom-box .btn { background: rgba(18,14,10,.92); }
+
+  .tree-edge { fill: none; stroke: #4f3e2b; stroke-width: 1.4; opacity: .72; }
+  .edge { fill: none; stroke-width: 1.5; opacity: .16; transition: opacity .15s ease, stroke-width .15s ease; pointer-events: none; }
+  .edge.api { stroke: var(--api); }
+  .edge.event { stroke: var(--event); stroke-dasharray: 5 5; }
+  .edge.dep { stroke: var(--dep); }
+  .edge.ui { stroke: var(--ui); stroke-dasharray: 2 5; }
+  #mindmap.show-all .edge { opacity: .46; }
+
+  .node { cursor: pointer; transition: opacity .15s ease; }
+  .node rect { filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+  .node .node-title { fill: var(--ink); font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+  .node .node-sub { fill: var(--dim); font-size: 9.5px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+  .node:hover rect { stroke-width: 2.4; }
+  .node.selected rect { stroke: var(--gold-bright); stroke-width: 2.8; filter: drop-shadow(0 0 10px rgba(201,164,94,.45)); }
+  .node.neighbor rect { stroke-width: 2; }
+  .node.category .node-title { font-size: 12.5px; letter-spacing: .02em; fill: var(--gold-bright); }
+  .node.root .node-title { font-size: 17px; letter-spacing: .08em; fill: var(--gold-bright); }
+  .node.root .node-sub { font-size: 10.5px; fill: var(--muted); }
+  .node.match rect { stroke: var(--gold-bright); stroke-width: 2.6; }
+  .node.search-dim { opacity: .18; }
+
+  #mindmap.focus-mode .node { opacity: .22; }
+  #mindmap.focus-mode .node.active, #mindmap.focus-mode .node.neighbor { opacity: 1; }
+  #mindmap.focus-mode .edge { opacity: .025; }
+  #mindmap.focus-mode .edge.active { opacity: .93; stroke-width: 2.4; }
+  #mindmap.focus-mode .tree-edge { opacity: .25; }
+  #mindmap.focus-mode .tree-edge.active { opacity: .9; stroke-width: 2; }
+
+  .detail .eyebrow { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; margin: 0 0 4px; }
+  .detail h1 { margin: 0 0 4px; font-size: 22px; color: var(--gold-bright); line-height: 1.1; }
+  .detail .version { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .detail .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .detail p { color: var(--muted); margin: 0 0 11px; }
+  .detail ul { margin: 0 0 14px; padding-left: 18px; color: var(--ink); }
+  .detail li { margin: 0 0 4px; }
+  .detail code, .slice { font-family: Consolas, "Courier New", monospace; font-size: 11px; color: #d8c29b; background: #0f0c09; border: 1px solid var(--line-soft); border-radius: 5px; padding: 2px 5px; }
+  .slice { display: block; padding: 8px 10px; margin: 0 0 14px; overflow-wrap: anywhere; }
+  .detail h2 { margin-top: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip {
+    border: 1px solid var(--line-soft); background: #120e0a; color: var(--muted); border-radius: 99px;
+    padding: 4px 9px; cursor: pointer; font-size: 11.5px;
+  }
+  .chip:hover { color: var(--gold-bright); border-color: var(--gold); }
+  .chip small { color: var(--dim); margin-left: 4px; }
+  .empty-detail { color: var(--dim); font-size: 12px; }
+  .legend-box { border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px; background: #120e0a; margin-bottom: 12px; }
+
+  @media (max-width: 1120px) {
+    .layout { grid-template-columns: 220px minmax(0, 1fr); }
+    .detail { position: fixed; right: 0; top: 58px; bottom: 0; width: 320px; z-index: 15; transform: translateX(100%); transition: transform .18s ease; box-shadow: -10px 0 26px rgba(0,0,0,.4); }
+    .detail.open { transform: translateX(0); }
+    .stats { display: none; }
+  }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .brand span, .toggle { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <strong>The Greyreach · Module Mindmap</strong>
+    <span>Every module, feature and interaction</span>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search modules, features, events…" autocomplete="off"></div>
+  <label class="toggle"><input type="checkbox" id="showAll"> show all links strong</label>
+  <button class="btn" id="resetBtn" title="Reset zoom and pan">Reset view</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Legend</h2>
+    <div class="legend">
+      <div class="legend-row"><span class="legend-line tree"></span> mindmap branch</div>
+      <div class="legend-row"><span class="legend-line api"></span> direct API / state / data</div>
+      <div class="legend-row"><span class="legend-line event"></span> engine event</div>
+      <div class="legend-row"><span class="legend-line dep"></span> dependency / shared facts</div>
+      <div class="legend-row"><span class="legend-line ui"></span> UI / orchestration</div>
+    </div>
+    <h3>Categories</h3>
+    <div class="cat-filters" id="categoryFilters"></div>
+    <h3>All modules &amp; services</h3>
+    <div class="module-list" id="moduleList"></div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <svg id="mindmap" viewBox="-680 -680 1360 1360" role="img" aria-label="Interactive module mindmap">
+      <g id="viewport">
+        <g id="treeEdges"></g>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+    <div class="stage-hint">Click a node · drag to pan · wheel to zoom · click a linked chip in the detail panel</div>
+    <div class="zoom-box">
+      <button class="btn" id="zoomOut" aria-label="Zoom out">−</button>
+      <button class="btn" id="zoomIn" aria-label="Zoom in">+</button>
+    </div>
+  </section>
+
+  <aside class="detail" id="detail"></aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const CATEGORIES = {
+    core:      { label: "Core, Services & Tools", short: "Core & Tools", color: "#b9985a", desc: "The engine clock/event bus/save layer, shared character foundations, AI service layers and authoring tools." },
+    character: { label: "Characters & Gear", short: "Characters", color: "#7fa6c9", desc: "Generated characters, the main character, creation, equipment, progression, achievements and classes." },
+    world:     { label: "World, Places & Society", short: "World", color: "#82b38a", desc: "Locations, map, travel, living-world schedules, towns, named residents, factions, population, crime, bounty, encounters, bestiary, encounters, attraction, ambush, loot and taming." },
+    social:    { label: "NPCs & Social Systems", short: "NPCs & Social", color: "#c48d7c", desc: "Cards and memory, AI conversation, deterministic dialogue, trade, party recruitment, residences and the ledger." },
+    survival:  { label: "Actions, Events & Supplies", short: "Supplies", color: "#b7a55c", desc: "Location actions, choice events, stackable items and survival needs." },
+    combat:    { label: "Conflict & Tactics", short: "Conflict", color: "#c86f6f", desc: "Duel combat, tactical battles, dormant summons and the standalone war sandbox." },
+    flow:      { label: "Game Flow & Guidance", short: "Game Flow", color: "#9d8bc4", desc: "The page game loop, journal objectives and first-hour tutorial." }
+  };
+
+  const CATEGORY_ORDER = ["core", "character", "world", "social", "survival", "combat", "flow"];
+
+  // Every node below is derived from the current codebase. Links are undirected in the graph;
+  // each one is declared once (or twice and merged) in the source data above.
+  const MODULES = [
+    // ---------------------------------------------------------------- core
+    { key: "engine", category: "core", name: "Engine", version: "0.2", kind: "core module",
+      role: "The clock, event bus, deterministic RNG, module registry and whole-state save/load core.",
+      slice: "time, eventLog, version, seed, rngState",
+      features: ["Ticks and day/date clock", "Queued event bus with depth cap", "Seeded RNG for deterministic play", "Module registration, reset, step and state serialization"],
+      links: [] },
+    { key: "foundations", category: "core", name: "Character Foundations", version: "data + helpers", kind: "shared foundations",
+      role: "Shared stats, races, skills, body anatomy, personality/behavior weights and NPC generator data used by character and conflict modules.",
+      slice: "none (read-only shared data)",
+      features: ["Stat/skill/race/level definitions", "Body parts, blood and status helpers", "Personality archetypes and behavior axes", "Age ranges and trait pools"],
+      links: [["characters", "dep", "stats/body/personality"], ["mainCharacter", "dep", "stats/body"], ["combat", "dep", "body damage & stats"], ["equipment", "dep", "body parts"]] },
+    { key: "save", category: "core", name: "Save Helper", version: "0.1", kind: "service",
+      role: "Captures and restores the entire engine state as exportable JSON and localStorage slots.",
+      slice: "none (service, not a module)",
+      features: ["Seed + baseline + changes save format", "JSON export/import", "Legacy save migration", "Quick save / reload UI hooks"],
+      links: [["engine", "api", "serialize / restore state"], ["game", "ui", "save/load menu"], ["status", "api", "reads save state"]] },
+    { key: "npc-ai-runtime", category: "core", name: "NPC AI Runtime", version: "0.1", kind: "service",
+      role: "Optional local on-device LLM runtime used for cards and AI conversation; never authoritative for game state.",
+      slice: "none (service; browser CustomEvents npcai:*)",
+      features: ["Local model loading and generation", "Capability profiles", "Card generation, memory summaries and conversation inference", "Fallback without a model"],
+      links: [["npc", "api", "card/memory generation"], ["aiConversation", "api", "AI conversation replies"], ["api-provider", "api", "selectable alternative provider"]] },
+    { key: "api-provider", category: "core", name: "API Provider", version: "0.1", kind: "service",
+      role: "Optional OpenAI-compatible API provider selected explicitly by the player.",
+      slice: "none (service; browser CustomEvents npcai:*)",
+      features: ["Base URL / model / key configuration", "Streaming and cancellation", "Same validation pipeline as local runtime", "Not used unless explicitly configured"],
+      links: [["npc", "api", "card/memory generation"], ["aiConversation", "api", "AI conversation replies"]] },
+    { key: "editor", category: "core", name: "Editor", version: "0.4", kind: "tool (not loaded by game)",
+      role: "Form-based content editor for strict-JSON data files, with validation, previews and folder download/save.",
+      slice: "none (tool)",
+      features: ["Edits events, travel, equipment, items, stats, town, named NPCs, quests, combat, war and map data", "Validation errors block saving; warnings do not", "Previews for lists and content", "Preserves headers and unknown fields"],
+      links: [["town", "dep", "town/quests/NPC data"], ["named", "dep", "named records, quests, activities"], ["characters", "dep", "names, traits, personalities"], ["items", "dep", "items data"], ["combat", "dep", "combat tuning"], ["bestiary", "dep", "mob tables"], ["war", "dep", "war data"]] },
+    { key: "status", category: "core", name: "Status Viewer", version: "read-only", kind: "tool",
+      role: "Read-only node-tree viewer for live game state, module slices, content data, events and tests.",
+      slice: "none (tool)",
+      features: ["Loads a save from localStorage", "Live state / content / event / test tree", "Expand, collapse, zoom and SVG export"],
+      links: [["engine", "api", "reads saved state"], ["save", "api", "reads save slot"]] },
+
+    // ---------------------------------------------------------------- character
+    { key: "characters", category: "character", name: "Characters", version: "0.7", kind: "module",
+      role: "Generates NPCs and owns the Temporary Spawn and Named NPC / world-character stores.",
+      slice: "nextId, named{}, temp{}",
+      features: ["Procedural names, ages, races, personalities, traits and behavior", "Beast vs intelligent-race generation", "Live named bridge with journalExempt", "Remains, capture, restraint, memory and faction fields", "Save/load normalization and optional disk mirror"],
+      links: [["npc", "event", "character:saved / character:spawned"], ["mainCharacter", "dep", "shared stats/body"], ["combat", "event", "combat:damage / combat:ended"], ["dialogue", "event", "dialogue:talked / topic / relation"], ["trade", "event", "trade:bought / sold"], ["world", "event", "character:saved"], ["town", "event", "character:spawned"], ["named", "api", "ensureNamed + live identity"], ["factions", "event", "character:spawned"], ["crime", "api", "witnesses / named / temp"], ["bounty", "api", "bounty field on character"], ["loot", "api", "remains / loot / harvest"], ["party", "api", "party member lookup"], ["residence", "api", "named-character lookup"]] },
+    { key: "mainCharacter", category: "character", name: "Main Character", version: "0.8", kind: "module",
+      role: "Owns the player's stats, HP, mana, gold, reputation, skills, defeat state and creator summary.",
+      slice: "character (xp, level, stat points, gold, skills, body, creator summary)",
+      features: ["HP/body/part health and rest/heal APIs", "Gold spend/add with feedback events", "Reputation and skill training", "Defeat/capture/revival state", "Sleep recovery and combat damage intake"],
+      links: [["equipment", "event", "equipment:equipped / unequipped"], ["survival", "event", "survival:changed / damaged"], ["combat", "event", "combat:start / damage / ended"], ["progression", "event", "mainCharacter:xp / leveled"], ["actions", "event", "action:resolved"], ["events", "event", "event:resolved effects"], ["travel", "event", "travel:event / completed"], ["town", "api", "gold, healing, training, reputation"], ["creator", "event", "mainCharacter:create"], ["equipment", "api", "armor total"]] },
+    { key: "creator", category: "character", name: "Creator", version: "0.1", kind: "module",
+      role: "Character creation flow: name, gender, age, background, origin, focus and preview.",
+      slice: "lastCreated",
+      features: ["Background/origin/focus combinations", "Starting kit and equipment", "Stat preview and starting gold", "Starts the first game objective"],
+      links: [["mainCharacter", "event", "mainCharacter:create"], ["equipment", "event", "equipment:add"], ["game", "event", "creator:created"], ["tutorial", "event", "creator:created"], ["characters", "dep", "shared stats/races"]] },
+    { key: "equipment", category: "character", name: "Equipment", version: "0.4", kind: "module",
+      role: "Owns owned gear, armor by body part, weapon slot and equip/remove operations.",
+      slice: "nextId, items{}, equippedByPart{}, equippedWeaponId",
+      features: ["Armor covers body parts and replaces conflicts", "Weapon damage/type/strength requirements", "Item rarity and stat bonuses", "Armor total feeds combat and HUD"],
+      links: [["mainCharacter", "event", "equipment:equipped / unequipped"], ["creator", "event", "equipment:add"], ["combat", "api", "weapon/armor total"], ["battle", "api", "weapon/armor for combatants"], ["trade", "api", "buy/sell gear"], ["loot", "event", "equipment:add"]] },
+    { key: "progression", category: "character", name: "Progression", version: "1.0", kind: "module",
+      role: "Awards XP for kills and quests, applies race/rank multipliers and level-up points.",
+      slice: "none (XP lives on mainCharacter)",
+      features: ["Race base XP and rank multipliers", "Level gap and XP curve", "Level-up points", "Quest XP awards"],
+      links: [["combat", "event", "combat:ended"], ["town", "event", "quest:completed"], ["mainCharacter", "api", "award XP / levels"]] },
+    { key: "achievement", category: "character", name: "Achievement", version: "0.1", kind: "module",
+      role: "Event-driven achievement progress and one-time unlocks.",
+      slice: "progress{}, unlocked{}, last",
+      features: ["Combat/taming/casino/generic event progress", "Duel, innocent, combat-tame and win distinctions", "One-time unlocks with persistence", "Journal achievement list"],
+      links: [["combat", "event", "combat:ended"], ["taming", "event", "taming:tamed (combat only)"], ["town", "event", "casino:won"], ["classes", "event", "achievement:unlocked"]] },
+    { key: "classes", category: "character", name: "Classes", version: "0.1", kind: "module",
+      role: "Unlocks player classes from achievements and stores selected class plus future skill-tree fields.",
+      slice: "unlocked{}, selected, levels{}, xp{}, points{}",
+      features: ["Beast Tamer, Gambler, Duelist and Murderer", "Achievement-gated unlocks", "Selected class persisted", "Empty skill-tree scaffolding for later"],
+      links: [["achievement", "event", "achievement:unlocked"], ["taming", "api", "Beast Tamer non-combat gate"]] },
+
+    // ---------------------------------------------------------------- world
+    { key: "locations", category: "world", name: "Locations", version: "0.5", kind: "module",
+      role: "Owns the generated location graph, current location and travel connections.",
+      slice: "seed, nextId, locations{}, currentId",
+      features: ["Procedural locations with biome/hostility/level/weather", "Travel graph and connections", "Visit flow and location events", "Static authored sites integration"],
+      links: [["map", "event", "location:added / map:load"], ["travel", "api", "routes / current location"], ["events", "event", "location:visited"], ["populace", "event", "location:visited"], ["encounters", "event", "location:visited"], ["bestiary", "event", "location:visited"], ["world", "event", "location:visited"], ["factions", "event", "location:visited"], ["actions", "event", "location:visited"], ["crime", "api", "site key / jail movement"], ["game", "event", "location:visited"], ["tutorial", "event", "location:visited"]] },
+    { key: "map", category: "world", name: "Map", version: "0.2", kind: "module",
+      role: "Static world map, route graph, procedural landmarks/interiors and ASCII world map.",
+      slice: "version, loaded, seed, sites{}, landmarks{}, terrain{}",
+      features: ["22 authored sites and 29 routes", "Landmark interiors generated on first visit", "siteFor / siteForLocation helpers", "ASCII local and world maps"],
+      links: [["locations", "event", "location:visited / add / link"], ["travel", "api", "site routes / distances"], ["town", "api", "site keys & ids"], ["named", "api", "site ids / schedule sites"], ["factions", "api", "site keys & locations"], ["world", "api", "site keys"], ["editor", "dep", "world data & ASCII map"]] },
+    { key: "travel", category: "world", name: "Travel", version: "0.2", kind: "module",
+      role: "Timed travel with 5-minute checks, pauses, events and arrival handoff.",
+      slice: "active, paused, route, elapsedMinutes, durationMinutes, checks, eventCount, lastEvent, lastCompleted",
+      features: ["Staged travel and progress UI", "Event interruption and resume", "Travel popup/world-map integration", "Arrival triggers location visit"],
+      links: [["locations", "api", "route endpoints / arrival"], ["map", "api", "sites / routes"], ["events", "event", "travel:event pause/resume"], ["mainCharacter", "event", "travel:event / completed"], ["tutorial", "event", "travel:completed"], ["game", "event", "travel:completed"]] },
+    { key: "world", category: "world", name: "World Simulation", version: "0.1", kind: "module",
+      role: "Persistent schedules, deviations, autonomous faction incidents and periodic corpse-triggered encounters.",
+      slice: "corpseChecks{}, corpseCooldownUntil, incident, incidentCooldowns{}, pendingAttackId, last",
+      features: ["Named/saved NPC schedules from WorldData or authored schedule[]", "Schedule deviations and location transitions", "Autonomous robbery/brawl/debt incidents", "Corpse attraction encounters with swarm cooldown", "Tick-based coarse simulation"],
+      links: [["characters", "event", "character:saved / remains"], ["locations", "event", "location:visited"], ["map", "api", "site keys / schedule sites"], ["factions", "api", "standing / incident outcomes"], ["attraction", "api", "corpse candidates"], ["combat", "event", "combat:ended"], ["named", "api", "named schedules / world records"], ["town", "api", "named activity / venue presence"]] },
+    { key: "town", category: "world", name: "Town", version: "1.3", kind: "module",
+      role: "Venues, services, authored residents, dialogue topics, gold services, dynamic quests, standing and town companions.",
+      slice: "roomRented, rentedAt*, quests{}, customQuests{}, spawns{}, talked{}, npcRelations{}, companions{}, companionOffers{}, lastDialogue, lastMessage, lastSleep*",
+      features: ["Authored venues and services", "Authored + dynamic quests and expiry", "Named resident profiles and schedule presence", "Relations, factions, followers/town allies", "Sleep durations/caps, camp services, casino and healer", "Health/dialogue/quest event listeners"],
+      links: [["mainCharacter", "api", "gold, healing, training, reputation"], ["map", "api", "site keys"], ["factions", "api", "standing"], ["characters", "event", "character:spawned / named"], ["named", "api", "dynamic quests / presence / recruitment gate"], ["dialogue", "event", "dialogue:talked / topic / relation"], ["combat", "event", "combat:ended quest kills"], ["items", "api", "quest item checks/consume"], ["crime", "api", "jail site"], ["world", "api", "schedule presence"]] },
+    { key: "named", category: "world", name: "Named NPCs", version: "0.1", kind: "module",
+      role: "Persistent world identities for authored residents, outside the player journal: recruitment gates, consequences, knowledge, quests and off-screen routines.",
+      slice: "records{}, worldEvents[], playerBounty, last, lastWorldEvent, updatedAtTick",
+      features: ["Named records, importance, authority, courage, obligations, goals", "Same-id live journalExempt characters", "Individual recruitment requirements and permanent obligations", "Threat/violence/favor/broken-promise consequences", "Witness/report/rumour knowledge with credibility", "Contextual quest templates, expiry and favors", "Schedule presence, disruptions and off-screen events", "Priority simulation and bounded AI proposal bridge"],
+      links: [["town", "api", "profiles, dynamic quests, relation, npcActivity"], ["characters", "api", "ensureNamed / live records"], ["factions", "api", "membership and standing"], ["world", "api", "schedule movement"], ["party", "api", "recruitment flow"], ["crime", "api", "witnesses and known crimes"], ["npc", "api", "journal/card exclusion"], ["ledger", "api", "ledger exclusion"], ["dialogue", "event", "talked, topic, intimidated, provoked"], ["combat", "event", "combat:ended harm/death"], ["party", "event", "party:recruited / dismissed"], ["locations", "event", "location:visited context"], ["map", "api", "location ids"], ["residence", "api", "named excluded from houses"]] },
+    { key: "factions", category: "world", name: "Factions", version: "0.2", kind: "module",
+      role: "Faction definitions, memberships, hidden affiliations, faction/location standing and hostile arrivals.",
+      slice: "values{}, memberships{}, discovered{}, locations{}",
+      features: ["Public and hidden memberships", "Independent faction and location standing", "Hostile thresholds and enforcer spawns", "Membership reveal/probe", "Crime/combat/dialogue consequence hooks"],
+      links: [["characters", "event", "character:spawned"], ["town", "api", "standing / faction view"], ["dialogue", "event", "dialogue:outcome / factions:probe"], ["crime", "event", "crime:known"], ["combat", "event", "combat:ended"], ["locations", "event", "location:visited"], ["map", "api", "site keys"], ["named", "api", "membership / influence"], ["world", "api", "incident outcomes"]] },
+    { key: "populace", category: "world", name: "Populace", version: "1.1", kind: "module",
+      role: "Procedural ordinary locals spawned at authored sites; these are temporary and can be kept into the journal.",
+      slice: "lastVisit",
+      features: ["Site tables with chance, count, level and weighted roles", "Source: populace", "Temporary spawn cleanup on location change", "Ordinary NPCs for the People panel"],
+      links: [["locations", "event", "location:visited"], ["map", "api", "site keys"], ["characters", "event", "character:spawn / clearTemp"]] },
+    { key: "crime", category: "world", name: "Crime & Jail", version: "0.2", kind: "module",
+      role: "Criminal classification, witnesses, reporting, known crimes, fines, jail time and labour.",
+      slice: "record[], jail, last, updatedAtTick",
+      features: ["Theft/assault/murder/disturbance/trespass definitions", "Witness collection from live and venue NPCs", "Witnessed → reported → known stages", "Fine/jail/labour release loop", "Named NPC victim/crime integration"],
+      links: [["characters", "api", "witnesses / victims"], ["factions", "event", "crime:known"], ["combat", "event", "combat:ended"], ["mainCharacter", "api", "defeated / jailed"], ["town", "api", "jail site / venue witnesses"], ["named", "api", "victim wrongs & reports"], ["factions", "api", "jurisdiction authority"]] },
+    { key: "bounty", category: "world", name: "Bounty", version: "0.1", kind: "module",
+      role: "One-time bounty claims for kills or live prisoner delivery with a disclosed jail fee.",
+      slice: "claims{}, last, updatedAtTick",
+      features: ["50% kill payout, 100% minus jail fee delivery", "Restrained prisoner handover at jail", "One-time claim per NPC", "Remains handover UI"],
+      links: [["characters", "api", "bounty field / prisoner delivery"], ["mainCharacter", "api", "payouts"], ["crime", "api", "jail site"], ["combat", "event", "combat:ended kill"]] },
+    { key: "encounters", category: "world", name: "Encounters", version: "0.1", kind: "module",
+      role: "Site visit encounter spawns and simple encounter drops.",
+      slice: "enemies{}, lastVisit, lastLoot",
+      features: ["Chance-based hostile spawns per site", "Temporary Spawn source tracking", "Clear only encounter spawns on visit", "Loot/equipment handoff"],
+      links: [["locations", "event", "location:visited"], ["map", "api", "site tables"], ["characters", "event", "character:spawn / tempCleared"], ["combat", "event", "combat:ended"], ["equipment", "event", "equipment:add"]] },
+    { key: "bestiary", category: "world", name: "Bestiary", version: "1.1", kind: "module",
+      role: "Wild mob spawn tables, taming metadata, kill loot and XP/gold rewards.",
+      slice: "lastVisit, lastKill",
+      features: ["9 mobs split beast vs intelligent race", "Animal ages and mob personalities", "Kill loot, materials and gear chances", "Site wild-mob actions and spawn/cleanup"],
+      links: [["locations", "event", "location:visited"], ["map", "api", "site keys"], ["characters", "event", "character:spawn / clearTemp"], ["combat", "event", "combat:ended"], ["mainCharacter", "event", "addGold / XP"], ["items", "event", "items:add"], ["equipment", "event", "equipment:add"], ["taming", "dep", "mob metadata"]] },
+    { key: "attraction", category: "world", name: "Attraction", version: "0.1", kind: "module",
+      role: "Corpse typing and investigator spawns drawn to remains.",
+      slice: "corpses{}, last",
+      features: ["Humanoid/animal/monstrous corpse typing", "Per-site scavenger candidates", "Investigating mob spawn and cleanup", "Quiet/confront choices"],
+      links: [["locations", "event", "location:visited"], ["map", "api", "site key"], ["characters", "event", "character:spawn / remains"], ["world", "api", "corpse candidates"]] },
+    { key: "ambush", category: "world", name: "Ambush", version: "0.1", kind: "module",
+      role: "Per-creature ambush chance, awareness, counter-ambush and opening initiative.",
+      slice: "last",
+      features: ["Awareness / ambush resolution", "Opening initiative/advantage", "Ambush event log data"],
+      links: [["combat", "api", "opening initiative"], ["characters", "api", "target stats/behavior"]] },
+    { key: "loot", category: "world", name: "Loot", version: "0.1", kind: "module",
+      role: "Profession, level and named-NPC corpse loot profiles.",
+      slice: "last, generated",
+      features: ["Gold/material/gear drops by role/level", "Attach loot to remains", "Loot generation events"],
+      links: [["combat", "event", "combat:ended"], ["characters", "api", "attachRemains"], ["mainCharacter", "api", "gold / loot"], ["items", "event", "items:add"], ["equipment", "event", "equipment:add"]] },
+    { key: "taming", category: "world", name: "Taming", version: "0.2", kind: "module",
+      role: "Beast taming slice: calm, bond/loyalty/morale/hunger, feed, train, stable and active companion.",
+      slice: "companions{}, activeId, attempts{}, lastResult",
+      features: ["Beast-only taming", "Combat and Beast Tamer non-combat approach", "Traits affect chance, bond, feeding and training", "Stable / active companions", "Camp training integration"],
+      links: [["combat", "event", "combat:subdue / tamed"], ["classes", "api", "Beast Tamer gate"], ["achievement", "event", "taming:tamed"], ["town", "api", "camp_train"], ["bestiary", "dep", "mob metadata"]] },
+
+    // ---------------------------------------------------------------- social
+    { key: "npc", category: "social", name: "NPC Cards & Memory", version: "0.3", kind: "module",
+      role: "Persistent character cards, per-NPC memory records, witness/gossip memories and journal cap.",
+      slice: "cards{}, memories{}, last, lastMemory, updatedAtTick, lastError",
+      features: ["Character cards keyed by NPC id", "Memory records, compaction and retrieval", "Witnessed events and shared reports", "Journal cap of 20 ordinary saves", "Card save/remove and memory export/import"],
+      links: [["characters", "event", "character:saved / spawned"], ["residence", "event", "npc:cardSaved / cardRemoved"], ["ledger", "api", "record triggers save/card"], ["aiConversation", "api", "cards + memory context"], ["npc-ai-runtime", "api", "card generation + memory summaries"], ["named", "api", "named residents excluded"]] },
+    { key: "aiConversation", category: "social", name: "AI Conversation", version: "0.1", kind: "module",
+      role: "Persistent card-aware AI conversation state with a 24-message window; no model or memory access inside the module.",
+      slice: "active, last, updatedAtTick",
+      features: ["Short-term conversation window", "Card-aware context and memory retrieval", "Social patience and bounded relation changes", "Model replies are advisory, not authoritative"],
+      links: [["npc", "api", "cards and memories"], ["npc-ai-runtime", "api", "local model generation"], ["api-provider", "api", "API model generation"], ["dialogue", "api", "social patience/status"]] },
+    { key: "dialogue", category: "social", name: "Dialogue", version: "1.0", kind: "module",
+      role: "Deterministic personality-driven dialogue: voices, topics, patience, intimidation, provocation and relation changes.",
+      slice: "active, npc, voice, line, options, history, socialLeft/Used, topicCounts, lastOutcome",
+      features: ["30 personality voices and weighted topic lines", "Authored town topics + quest hooks", "Daily social patience with costs", "Threat/provoke/intimidate outcomes", "Town and named interactions via events"],
+      links: [["characters", "event", "dialogue:talked / topic / relation"], ["mainCharacter", "api", "reputation / patience"], ["town", "event", "dialogue:talked / topic / relation"], ["factions", "event", "dialogue:outcome / probe"], ["named", "event", "talked, topic, intimidated, provoked"], ["characters", "api", "behavior/personality"]] },
+    { key: "trade", category: "social", name: "Trade", version: "1.1", kind: "module",
+      role: "Procedural merchant stock and buy/sell overlay using character gold and faction/site prices.",
+      slice: "active, npc, offers, last",
+      features: ["Procedural gear, supplies and consumables", "Buy/sell with site/faction price multipliers", "Equipped-gear sale warning", "Merchant trade events feed memory/ledger"],
+      links: [["mainCharacter", "api", "gold spend/add"], ["characters", "event", "trade:bought / sold"], ["equipment", "api", "buy/sell gear"], ["items", "api", "trail supplies / consumables"]] },
+    { key: "party", category: "social", name: "Party", version: "0.1", kind: "module",
+      role: "Small companion group with formation, multi-step recruitment, consideration/refusal and persistence.",
+      slice: "members[], leaderId, offers{}, last, updatedAtTick",
+      features: ["Max 5 combatants including player", "Relation + consideration + refusal cooldown", "Role restrictions and payment", "Named-specific requirement gate", "Front/back formation"],
+      links: [["characters", "api", "member lookup / persistence"], ["named", "api", "named recruitment requirements"], ["ledger", "api", "ensurePersistent"], ["mainCharacter", "api", "gold / reputation"], ["battle", "api", "party combatants"]] },
+    { key: "residence", category: "social", name: "Residence", version: "0.1", kind: "module",
+      role: "Twenty-house view over saved-NPC character cards; card creation assigns a house and deletion frees it.",
+      slice: "houses{}, assignments{}, last, updatedAtTick",
+      features: ["20-house capacity", "Automatic assignment on card create", "Release on card delete", "Enter house to talk to saved NPC"],
+      links: [["npc", "event", "npc:cardSaved / cardRemoved"], ["characters", "api", "saved character lookup"], ["named", "api", "named residents are not cards"]] },
+    { key: "ledger", category: "social", name: "Ledger", version: "0.1", kind: "module",
+      role: "Persistent ledger of ordinary saved NPCs with recognition rules (rival, trading partner, rescued).",
+      slice: "entries{}, counts{}, last, updatedAtTick",
+      features: ["Record / recognize ordinary NPCs", "Rival after 5 fights, trading partner after 10 trades", "Rescue recognition", "Excludes named residents"],
+      links: [["characters", "api", "record triggers save"], ["factions", "api", "public faction view"], ["npc", "api", "card/memory via saved event"], ["party", "api", "ensurePersistent"], ["combat", "event", "combat:ended"], ["trade", "event", "trade:bought / sold"], ["named", "api", "named residents excluded"]] },
+
+    // ---------------------------------------------------------------- survival
+    { key: "actions", category: "survival", name: "Actions", version: "0.3", kind: "module",
+      role: "Biome-aware area actions with time, costs, outcomes, supplies and site overrides.",
+      slice: "locationId, locationName, biomeKey, actions[], lastAction",
+      features: ["Actions loaded on location visit", "Costs: time, HP, supplies, skill checks", "Outcomes with stat/equipment/gold effects", "Biome and site overrides"],
+      links: [["locations", "event", "location:visited"], ["mainCharacter", "api", "stats/gold/HP effects"], ["equipment", "api", "outcome equipment"], ["events", "api", "aftermath event triggers"], ["survival", "api", "time/supplies"], ["game", "event", "action:resolved"], ["tutorial", "event", "action:resolved"]] },
+    { key: "events", category: "survival", name: "Choice Events", version: "1.1", kind: "module",
+      role: "125 choice events with requirements, checks, flags, cooldowns, outcomes and history.",
+      slice: "active, phase, eventId, choices, flags{}, cooldowns{}, history[], lastResult",
+      features: ["Location, travel, action, aftermath, camp and war events", "Stat/skill checks and requirements", "Flags, cooldowns and recency weighting", "Health/gold/item/XP effects through mainCharacter"],
+      links: [["locations", "event", "location:visited"], ["travel", "event", "travel:event"], ["actions", "event", "action:resolved"], ["mainCharacter", "api", "event effect APIs"], ["survival", "api", "camp needs"]] },
+    { key: "items", category: "survival", name: "Items", version: "1.0", kind: "module",
+      role: "Stackable consumables, tools and crafting materials with counts and item-use validation.",
+      slice: "counts{}",
+      features: ["Consumables vs tools vs materials", "Bandages, draughts, bombs, rope, pelts, ore, etc.", "Use from inventory or duel Items", "Quest item checks and consumption"],
+      links: [["combat", "event", "combat:itemUsed"], ["town", "api", "quest item counts/consume"], ["events", "api", "item rewards/requirements"], ["bestiary", "event", "items:add"]] },
+    { key: "survival", category: "survival", name: "Survival", version: "1.0", kind: "module",
+      role: "Hunger, thirst, fatigue, rations, water decay and starvation damage.",
+      slice: "hunger, thirst, fatigue, rations, water, lastMinutes, lastDamageMinute",
+      features: ["Needs decay with time; zero hunger/thirst causes damage", "Eat/drink consume supplies", "Rest/sleep restore fatigue", "Survival modifiers feed combat"],
+      links: [["mainCharacter", "api", "damage / needs"], ["actions", "event", "action:resolved supplies"], ["town", "event", "town:slept / camp services"], ["combat", "api", "survival modifiers"]] },
+
+    // ---------------------------------------------------------------- combat
+    { key: "combat", category: "combat", name: "Combat", version: "1.1", kind: "module",
+      role: "Duel combat: range/reach, weapon arts, body-part damage, statuses, outcomes and loot/XP handoff.",
+      slice: "active, round, turn, snapshots, cooldowns{}, log[]",
+      features: ["Distance/reach and advance/retreat", "Weapon arts, skills and cooldowns", "Body-part damage, blood, statuses", "Capture/knockout/kill outcomes", "Item use, defend, wait, dodge"],
+      links: [["characters", "event", "combat:damage / ended"], ["mainCharacter", "event", "combat:damage / ended"], ["equipment", "api", "weapon/armor"], ["items", "event", "combat:itemUsed"], ["survival", "api", "combat modifiers"], ["bestiary", "event", "combat:ended"], ["loot", "event", "combat:ended"], ["crime", "event", "combat:ended"], ["bounty", "event", "combat:ended"], ["factions", "event", "combat:ended"], ["achievement", "event", "combat:ended"], ["progression", "event", "combat:ended"], ["taming", "event", "combat:subdue"], ["named", "event", "combat:ended"], ["battle", "api", "combat:damage / ended"]] },
+    { key: "battle", category: "combat", name: "Tactical Battle", version: "0.2", kind: "module",
+      role: "Five-per-side tactical battles with formation preview, orders, morale, battle items and retreat/surrender.",
+      slice: "allies[], enemies[], order, orders{}, log[], result",
+      features: ["Formation/reach preview", "Companion orders: focus, strike, defend, protect, hold", "Turn order, AI and morale yields", "Retreat and surrender", "Weapon skill accuracy/damage"],
+      links: [["party", "api", "party combatants"], ["characters", "api", "enemy/ally stats"], ["combat", "api", "damage/heal/ended events"], ["equipment", "api", "weapon/armor"], ["items", "api", "battle items"]] },
+    { key: "summons", category: "combat", name: "Summons", version: "0.1", kind: "module",
+      role: "Dormant pet/summon foundation; stores active records but is not yet wired into combat or battle.",
+      slice: "active{}",
+      features: ["Create/dismiss/expire records", "Owner, template and state tracking", "Future combat hook", "No current combat integration"],
+      links: [["engine", "dep", "tick and state slice"]] },
+    { key: "war", category: "combat", name: "War Sandbox", version: "1.1", kind: "standalone module",
+      role: "Deterministic squad battles with formations, morale, volleys, charges and army abilities in war.html.",
+      slice: "active, phase, sides, squads{}, log[], result",
+      features: ["Not registered in the main game", "Units, abilities, formations, terrain and presets", "ASCII command page war.html", "Own deterministic battle loop"],
+      links: [["editor", "dep", "war data files"]] },
+
+    // ---------------------------------------------------------------- flow
+    { key: "game", category: "flow", name: "Game Flow", version: "0.1", kind: "module",
+      role: "Page game loop: HUD, journal objectives, encounter enemies, combat starts and travel driving.",
+      slice: "started, visited{}, completed{}, sequence, actions, victories, defeats",
+      features: ["Five-objective game arc", "Tracks visits, actions, victories and defeats", "Drives scene/journal UI", "Emits game:progress"],
+      links: [["mainCharacter", "event", "mainCharacter:saved"], ["locations", "event", "location:visited"], ["actions", "event", "action:resolved"], ["combat", "event", "combat:ended"], ["travel", "event", "travel:completed"], ["creator", "event", "creator:created"], ["save", "api", "save/load menu"], ["tutorial", "ui", "first-hour flow"]] },
+    { key: "tutorial", category: "flow", name: "Tutorial", version: "0.1", kind: "module",
+      role: "Persistent first-hour checklist covering creation, arrival, actions, tavern, talking, quests, danger, companions and battle.",
+      slice: "started, steps{}, updatedAtTick, completedAtTick",
+      features: ["Nine first-hour steps", "Event-driven checkbox progress", "Hints filled from content/venues", "Visible First steps panel"],
+      links: [["creator", "event", "creator:created"], ["mainCharacter", "event", "mainCharacter:saved"], ["locations", "event", "location:visited"], ["actions", "event", "action:resolved"], ["travel", "event", "travel:completed"], ["party", "event", "party:recruited"], ["town", "event", "town:companionJoined / quest:accepted"], ["taming", "event", "taming:tamed"], ["combat", "event", "combat:started / ended"], ["battle", "event", "battle:started / ended"]] }
+  ];
+
+  const byKey = new Map(MODULES.map((m) => [m.key, m]));
+  // Validate links and build a merged undirected edge map.
+  const edgeMap = new Map();
+  for (const m of MODULES) {
+    for (const link of m.links || []) {
+      const to = link[0], type = link[1] || "dep", label = link[2] || "";
+      if (!byKey.has(to) || to === m.key) continue;
+      const [a, b] = m.key < to ? [m.key, to] : [to, m.key];
+      const id = a + "|" + b + "|" + type;
+      if (!edgeMap.has(id)) edgeMap.set(id, { id, a, b, type, labels: new Set() });
+      if (label) edgeMap.get(id).labels.add(label);
+    }
+  }
+  const EDGES = [...edgeMap.values()].map((edge) => ({ ...edge, labels: [...edge.labels] }));
+  const adjacency = new Map(MODULES.map((m) => [m.key, new Set()]));
+  for (const edge of EDGES) {
+    adjacency.get(edge.a).add(edge.b);
+    adjacency.get(edge.b).add(edge.a);
+  }
+
+  // ---------------------------------------------------------------- layout
+  const ROOT = { key: "root", x: 0, y: 0, w: 196, h: 76 };
+  const catGroups = CATEGORY_ORDER.map((id) => ({
+    id,
+    modules: MODULES.filter((m) => m.category === id),
+    def: CATEGORIES[id]
+  }));
+  const gapUnits = 1.45;
+  const totalUnits = MODULES.length + catGroups.length * gapUnits;
+  const unitAngle = 360 / totalUnits;
+  let cursor = -90 - (MODULES.length * unitAngle) / 2;
+  const categoryNodes = new Map();
+  const positions = new Map();
+  for (const group of catGroups) {
+    const start = cursor;
+    const span = group.modules.length * unitAngle;
+    cursor += span + gapUnits * unitAngle;
+    const centerAngle = start + span / 2;
+    const centerRad = centerAngle * Math.PI / 180;
+    const catNode = {
+      key: "cat:" + group.id, category: group.id, name: group.def.short || group.def.label, kind: "category",
+      x: Math.cos(centerRad) * 235, y: Math.sin(centerRad) * 235, w: 102, h: 34
+    };
+    categoryNodes.set(group.id, catNode);
+    group.modules.forEach((m, i) => {
+      const angle = (start + (i + 0.5) * unitAngle) * Math.PI / 180;
+      const radius = 360 + (i % 5) * 58;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      positions.set(m.key, { x, y, w: 150, h: 42 });
+    });
+  }
+
+  // ---------------------------------------------------------------- SVG setup
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("mindmap");
+  const viewport = document.getElementById("viewport");
+  const treeLayer = document.getElementById("treeEdges");
+  const edgeLayer = document.getElementById("edges");
+  const nodeLayer = document.getElementById("nodes");
+  const detail = document.getElementById("detail");
+  const statsEl = document.getElementById("stats");
+  const searchEl = document.getElementById("search");
+  const moduleList = document.getElementById("moduleList");
+  const filtersEl = document.getElementById("categoryFilters");
+  const showAllEl = document.getElementById("showAll");
+
+  function el(name, attrs, text) {
+    const node = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function truncate(str, len) { str = String(str || ""); return str.length > len ? str.slice(0, len - 1) + "…" : str; }
+
+  const nodeEls = new Map();
+  const edgeEls = new Map();
+  const treeEdgeEls = [];
+
+  function drawTreeEdge(x1, y1, x2, y2, category, activeKey) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const path = el("path", {
+      d: `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`,
+      class: "tree-edge",
+      "data-a": activeKey,
+      "data-b": roleTargetKey(activeKey, category)
+    });
+    treeLayer.append(path);
+    treeEdgeEls.push(path);
+  }
+  function roleTargetKey(key, category) { return key === "root" ? "cat:" + category : "root"; }
+
+  // Root -> category branches
+  for (const group of catGroups) {
+    const cat = categoryNodes.get(group.id);
+    drawTreeEdge(ROOT.x, ROOT.y, cat.x, cat.y, group.id, "root");
+  }
+  // Category -> module branches
+  for (const group of catGroups) {
+    const cat = categoryNodes.get(group.id);
+    for (const m of group.modules) {
+      const p = positions.get(m.key);
+      drawTreeEdge(cat.x, cat.y, p.x, p.y, group.id, "cat:" + group.id);
+    }
+  }
+
+  // Interaction edges
+  for (const edge of EDGES) {
+    const a = positions.get(edge.a), b = positions.get(edge.b);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const bend = Math.min(70, dist * 0.12) * ((edge.a < edge.b) ? 1 : -1);
+    const cx = mx - dy / dist * bend, cy = my + dx / dist * bend;
+    const path = el("path", {
+      d: `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`,
+      class: "edge " + edge.type,
+      "data-a": edge.a, "data-b": edge.b
+    });
+    path.append(el("title", {}, edge.labels.join(" · ")));
+    edgeLayer.append(path);
+    edgeEls.set(edge.id, path);
+  }
+
+  // Nodes
+  function addNode(key, node, className, color) {
+    const g = el("g", {
+      class: "node " + className,
+      transform: `translate(${node.x},${node.y})`,
+      "data-key": key,
+      tabindex: "0",
+      role: "button",
+      "aria-label": node.name
+    });
+    const w = node.w, h = node.h;
+    g.append(el("rect", {
+      x: -w / 2, y: -h / 2, width: w, height: h, rx: className === "root" ? 18 : 10,
+      fill: className === "root" ? "#2b1f13" : className === "category" ? "#21180f" : "#15110d",
+      stroke: color || "#5c472e", "stroke-width": 1.5
+    }));
+    if (className === "root") {
+      g.append(el("text", { class: "node-title", x: 0, y: -8 }, "The Greyreach"));
+      g.append(el("text", { class: "node-sub", x: 0, y: 14 }, "engine · modules · events"));
+    } else if (className === "category") {
+      g.append(el("text", { class: "node-title", x: 0, y: 0 }, truncate(node.name, 24)));
+    } else {
+      g.append(el("text", { class: "node-title", x: 0, y: -4 }, truncate(node.name, 19)));
+      g.append(el("text", { class: "node-sub", x: 0, y: 11 }, "v" + node.version));
+    }
+    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectKey(key, true); });
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectKey(key, true); } });
+    nodeLayer.append(g);
+    nodeEls.set(key, g);
+  }
+
+  // Root
+  const rootG = el("g", { class: "node root", transform: "translate(0,0)", "data-key": "root", tabindex: "0", role: "button", "aria-label": "The Greyreach" });
+  rootG.append(el("rect", { x: -ROOT.w / 2, y: -ROOT.h / 2, width: ROOT.w, height: ROOT.h, rx: 18, fill: "#2b1f13", stroke: "#b9985a", "stroke-width": 2 }));
+  rootG.append(el("text", { class: "node-title", x: 0, y: -8 }, "The Greyreach"));
+  rootG.append(el("text", { class: "node-sub", x: 0, y: 15 }, "engine · modules · events"));
+  rootG.addEventListener("click", (ev) => { ev.stopPropagation(); selectKey("root", true); });
+  rootG.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectKey("root", true); } });
+  nodeLayer.append(rootG);
+  nodeEls.set("root", rootG);
+  positions.set("root", ROOT);
+
+  for (const group of catGroups) {
+    const cat = categoryNodes.get(group.id);
+    positions.set(cat.key, cat);
+    addNode(cat.key, cat, "category", group.def.color);
+  }
+  for (const m of MODULES) {
+    const p = positions.get(m.key);
+    addNode(m.key, { ...m, ...p }, "module", CATEGORIES[m.category].color);
+  }
+
+  statsEl.textContent = `${MODULES.length} nodes · ${EDGES.length} interaction links · ${catGroups.length} branches`;
+
+  // ---------------------------------------------------------------- controls / pan / zoom
+  const view = { scale: 1, tx: 0, ty: 0 };
+  function applyView() {
+    viewport.setAttribute("transform", `translate(${view.tx} ${view.ty}) scale(${view.scale})`);
+  }
+  function zoomBy(factor) {
+    view.scale = Math.max(0.55, Math.min(3.2, view.scale * factor));
+    applyView();
+  }
+  function focusOn(key) {
+    const p = positions.get(key === "root" ? "root" : key);
+    if (!p) return;
+    const targetScale = Math.max(1.25, view.scale);
+    view.scale = targetScale;
+    view.tx = -p.x * targetScale;
+    view.ty = -p.y * targetScale;
+    applyView();
+  }
+  function resetView() { view.scale = 1; view.tx = 0; view.ty = 0; applyView(); }
+  document.getElementById("zoomIn").onclick = () => zoomBy(1.18);
+  document.getElementById("zoomOut").onclick = () => zoomBy(1 / 1.18);
+  document.getElementById("resetBtn").onclick = resetView;
+  showAllEl.onchange = () => svg.classList.toggle("show-all", showAllEl.checked);
+
+  svg.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    zoomBy(ev.deltaY < 0 ? 1.1 : 1 / 1.1);
+  }, { passive: false });
+  let drag = null;
+  svg.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest && ev.target.closest(".node")) return;
+    drag = { x: ev.clientX, y: ev.clientY, tx: view.tx, ty: view.ty };
+    svg.classList.add("dragging");
+    svg.setPointerCapture && svg.setPointerCapture(ev.pointerId);
+  });
+  svg.addEventListener("pointermove", (ev) => {
+    if (!drag) return;
+    const rect = svg.getBoundingClientRect();
+    const svgUnitsPerPx = 1360 / Math.max(1, Math.min(rect.width, rect.height)) / view.scale;
+    view.tx = drag.tx + (ev.clientX - drag.x) * svgUnitsPerPx;
+    view.ty = drag.ty + (ev.clientY - drag.y) * svgUnitsPerPx;
+    applyView();
+  });
+  function endDrag() { drag = null; svg.classList.remove("dragging"); }
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerleave", endDrag);
+
+  // ---------------------------------------------------------------- selection / detail
+  let selectedKey = "root";
+  const fmtType = { api: "API / state", event: "event", dep: "dependency", ui: "UI / orchestration" };
+
+  function clearFocus() {
+    svg.classList.remove("focus-mode");
+    for (const g of nodeEls.values()) g.classList.remove("active", "neighbor");
+    for (const p of edgeEls.values()) p.classList.remove("active");
+    for (const p of treeEdgeEls) p.classList.remove("active");
+  }
+  function highlight(key) {
+    clearFocus();
+    const node = nodeEls.get(key);
+    if (!node) return;
+    if (key === "root") {
+      // Root focuses its category branches only.
+      svg.classList.add("focus-mode");
+      node.classList.add("active");
+      for (const group of catGroups) {
+        const cat = categoryNodes.get(group.id);
+        nodeEls.get(cat.key)?.classList.add("neighbor");
+      }
+      for (const p of treeEdgeEls) if (p.dataset.a === "root") p.classList.add("active");
+      return;
+    }
+    svg.classList.add("focus-mode");
+    node.classList.add("active");
+    if (key.startsWith("cat:")) {
+      const catId = key.slice(4);
+      const group = catGroups.find((g) => g.id === catId);
+      for (const m of group ? group.modules : []) nodeEls.get(m.key)?.classList.add("neighbor");
+      for (const p of treeEdgeEls) {
+        if (p.dataset.a === key || p.dataset.b === key) p.classList.add("active");
+      }
+      // Show the category's interaction links strongly too.
+      for (const edge of EDGES) {
+        if (edge.a === key || edge.b === key) edgeEls.get(edge.id)?.classList.add("active");
+      }
+      return;
+    }
+    const neighbors = adjacency.get(key) || new Set();
+    for (const other of neighbors) nodeEls.get(other)?.classList.add("neighbor");
+    for (const edge of EDGES) {
+      if (edge.a === key || edge.b === key) edgeEls.get(edge.id)?.classList.add("active");
+    }
+    for (const p of treeEdgeEls) {
+      if (p.dataset.a === key || p.dataset.b === key) p.classList.add("active");
+    }
+  }
+
+  function interactionChips(key) {
+    const rows = [];
+    const seen = new Set();
+    for (const edge of EDGES) {
+      if (edge.a !== key && edge.b !== key) continue;
+      const other = edge.a === key ? edge.b : edge.a;
+      const id = other + "|" + edge.type;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const m = byKey.get(other);
+      rows.push({ key: other, name: m ? m.name : other, type: edge.type, labels: edge.labels });
+    }
+    return rows;
+  }
+
+  function renderDetailModule(m) {
+    const cat = CATEGORIES[m.category];
+    const chips = interactionChips(m.key);
+    const grouped = { api: [], event: [], dep: [], ui: [] };
+    for (const row of chips) (grouped[row.type] || grouped.dep).push(row);
+    const sections = ["api", "event", "dep", "ui"].filter((t) => grouped[t].length).map((type) => {
+      const buttons = grouped[type].map((row) =>
+        `<button class="chip" data-select="${row.key}" title="${escapeAttr(row.labels.join(' · '))}">${escapeHtml(row.name)}<small>${escapeHtml(row.labels.join(" · ").slice(0, 42))}</small></button>`
+      ).join("");
+      return `<h2>${fmtType[type] || type}</h2><div class="chips">${buttons}</div>`;
+    }).join("");
+    detail.innerHTML = `
+      <p class="eyebrow">${escapeHtml(cat.label)}</p>
+      <h1>${escapeHtml(m.name)}</h1>
+      <div class="version">${escapeHtml(m.kind)} · v${escapeHtml(m.version)}</div>
+      <span class="badge"><span class="dot" style="background:${cat.color}"></span>${escapeHtml(m.category)}</span>
+      <p>${escapeHtml(m.role)}</p>
+      <h2>Features</h2>
+      <ul>${m.features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>
+      <h2>Owns slice</h2>
+      <code class="slice">${escapeHtml(m.slice)}</code>
+      ${sections || '<p class="empty-detail">No outgoing interaction links recorded.</p>'}
+    `;
+    bindChips();
+  }
+
+  function renderDetailCategory(catId) {
+    const group = catGroups.find((g) => g.id === catId);
+    if (!group) return;
+    const buttons = group.modules.map((m) => `<button class="chip" data-select="${m.key}">${escapeHtml(m.name)}</button>`).join("");
+    const linked = interactionChips("cat:" + catId);
+    detail.innerHTML = `
+      <p class="eyebrow">Mindmap branch</p>
+      <h1>${escapeHtml(group.def.label)}</h1>
+      <span class="badge"><span class="dot" style="background:${group.def.color}"></span>${group.modules.length} nodes</span>
+      <p>${escapeHtml(group.def.desc)}</p>
+      <h2>Modules</h2>
+      <div class="chips">${buttons}</div>
+      ${linked.length ? `<h2>Cross-branch interactions</h2><div class="chips">${linked.map((row) => `<button class="chip" data-select="${row.key}">${escapeHtml(row.name)}<small>${escapeHtml(row.labels.join(" · ").slice(0, 38))}</small></button>`).join("")}</div>` : ""}
+    `;
+    bindChips();
+  }
+
+  function renderDetailRoot() {
+    const categoryButtons = catGroups.map((g) => `<button class="chip" data-select="cat:${g.id}"><span class="dot" style="display:inline-block;margin-right:5px;background:${g.def.color}"></span>${escapeHtml(g.def.label)}</button>`).join("");
+    detail.innerHTML = `
+      <p class="eyebrow">Interactive map</p>
+      <h1>The Greyreach</h1>
+      <div class="version">${MODULES.length} modules / services / tools · ${EDGES.length} recorded interaction links</div>
+      <p>Every registered gameplay module and supporting service is a node. Click a branch or node to see its features, owned slice and interactions. Edge colors show how systems connect: direct API/state, engine events, dependencies and UI orchestration.</p>
+      <h2>Branches</h2>
+      <div class="chips">${categoryButtons}</div>
+      <div class="legend-box">
+        <div class="legend-row"><span class="legend-line api"></span> Direct API / shared state / data</div>
+        <div class="legend-row"><span class="legend-line event"></span> Engine event (dashed)</div>
+        <div class="legend-row"><span class="legend-line dep"></span> Dependency or shared facts</div>
+        <div class="legend-row"><span class="legend-line ui"></span> UI / orchestration (dotted)</div>
+      </div>
+      <h2>Notes</h2>
+      <ul>
+        <li><strong>war</strong> is a standalone module: not registered in the main game, used by <code>war.html</code>.</li>
+        <li><strong>editor</strong> and <strong>status</strong> are tools, not loaded by the game loop.</li>
+        <li><strong>named</strong> residents are persistent world identities outside the journal, cards, ledger and residences.</li>
+      </ul>
+    `;
+    bindChips();
+  }
+
+  function bindChips() {
+    for (const button of detail.querySelectorAll("[data-select]")) {
+      button.onclick = () => selectKey(button.dataset.select, true);
+    }
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function escapeAttr(value) { return escapeHtml(value).replace(/\n/g, " "); }
+  function selectKey(key, center) {
+    if (key !== "root" && !byKey.has(key) && !key.startsWith("cat:")) return;
+    selectedKey = key;
+    for (const [k, g] of nodeEls) g.classList.toggle("selected", k === key);
+    for (const btn of moduleList.querySelectorAll(".module-item")) btn.classList.toggle("active", btn.dataset.key === key);
+    for (const btn of filtersEl.querySelectorAll(".cat-btn")) btn.classList.toggle("active", btn.dataset.key === key);
+    highlight(key);
+    if (key === "root") renderDetailRoot();
+    else if (key.startsWith("cat:")) renderDetailCategory(key.slice(4));
+    else renderDetailModule(byKey.get(key));
+    if (center) {
+      focusOn(key);
+      if (window.innerWidth <= 1120) detail.classList.add("open");
+    }
+  }
+
+  // ---------------------------------------------------------------- sidebar + search
+  for (const catId of CATEGORY_ORDER) {
+    const cat = CATEGORIES[catId];
+    const button = document.createElement("button");
+    button.className = "cat-btn";
+    button.dataset.key = "cat:" + catId;
+    button.innerHTML = `<span class="dot" style="background:${cat.color}"></span>${escapeHtml(cat.label)}`;
+    button.onclick = () => selectKey("cat:" + catId, true);
+    filtersEl.append(button);
+  }
+  for (const m of MODULES) {
+    const item = document.createElement("button");
+    item.className = "module-item";
+    item.dataset.key = m.key;
+    item.dataset.search = `${m.name} ${m.kind} ${m.role} ${m.features.join(" ")} ${(m.links || []).map((l) => l[2]).join(" ")}`.toLowerCase();
+    item.innerHTML = `<span class="dot" style="background:${CATEGORIES[m.category].color}"></span>${escapeHtml(m.name)}<span class="kind">${escapeHtml(m.version)}</span>`;
+    item.onclick = () => selectKey(m.key, true);
+    moduleList.append(item);
+  }
+
+  function applySearch() {
+    const q = searchEl.value.trim().toLowerCase();
+    let matches = 0;
+    for (const item of moduleList.querySelectorAll(".module-item")) {
+      const hit = !q || item.dataset.search.includes(q) || item.textContent.toLowerCase().includes(q);
+      item.classList.toggle("hidden", !hit);
+      if (hit) matches += 1;
+    }
+    for (const m of MODULES) {
+      const node = nodeEls.get(m.key);
+      const hay = `${m.name} ${m.kind} ${m.role} ${m.features.join(" ")} ${(m.links || []).map((l) => l[2]).join(" ")}`.toLowerCase();
+      const hit = !q || hay.includes(q);
+      node.classList.toggle("search-dim", !!q && !hit);
+      node.classList.toggle("match", !!q && hit);
+    }
+    if (q && matches === 1) {
+      const first = [...moduleList.querySelectorAll(".module-item:not(.hidden)")][0];
+      if (first && first.dataset.key !== selectedKey) selectKey(first.dataset.key, true);
+    }
+  }
+  searchEl.addEventListener("input", applySearch);
+  searchEl.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") {
+      const first = [...moduleList.querySelectorAll(".module-item:not(.hidden)")][0];
+      if (first) selectKey(first.dataset.key, true);
+    }
+    if (ev.key === "Escape") { searchEl.value = ""; applySearch(); searchEl.blur(); }
+  });
+
+  // Initial state
+  renderDetailRoot();
+  highlight("root");
+  applyView();
+})();
+</script>
+</body>
+</html>
